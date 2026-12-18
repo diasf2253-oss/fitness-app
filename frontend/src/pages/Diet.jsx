@@ -10,6 +10,8 @@ import { Loading, ErrorBox, EmptyNote } from '../components/ui/States'
 import PageHero from '../components/ui/PageHero'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import NutrientBreakdown from '../components/health/NutrientBreakdown'
+import { CUT_WARNING } from '../components/onboarding/introLogic'
+import { MIN_GOAL, SAFE_MIN_GOAL, isVeteran } from '../local/settingsRules'
 
 function todayIso() {
   const d = new Date()
@@ -47,6 +49,9 @@ export default function Diet() {
   const [protein, setProtein] = useState(180)
   const [fat, setFat] = useState(100)
   const [savingGoal, setSavingGoal] = useState(false)
+  // 3+ years of training unlocks cuts faster than −0.5 kg/week (server-enforced)
+  const [veteran, setVeteran] = useState(false)
+  const [fastCutAck, setFastCutAck] = useState(false)
 
   const [actType, setActType] = useState('football')
   const [actDate, setActDate] = useState(todayIso())
@@ -64,8 +69,14 @@ export default function Diet() {
       })
       .catch(err => setError(err.message))
       .finally(() => setLoading(false))
+    apiFetch('/api/settings')
+      .then(s => setVeteran(isVeteran(s.training_experience)))
+      .catch(() => {})
   }
   useEffect(load, [])
+
+  const minGoal = veteran ? MIN_GOAL : SAFE_MIN_GOAL
+  const fastCut = goal < SAFE_MIN_GOAL
 
   async function saveGoal() {
     setSavingGoal(true)
@@ -163,18 +174,18 @@ export default function Diet() {
                 <WidgetLabel>weekly goal</WidgetLabel>
                 <div style={{ margin: '0.5rem 0 0.25rem' }}>
                   <input
-                    type="range" min="-0.5" max="0.5" step="0.01"
+                    type="range" min={minGoal} max="0.5" step="0.01"
                     value={goal}
-                    onChange={ev => setGoal(Number(ev.target.value))}
+                    onChange={ev => { setGoal(Number(ev.target.value)); setFastCutAck(false) }}
                     aria-label="Weekly bodyweight goal (kg per week)"
                     style={{ width: '100%', margin: 0 }}
                   />
                   <div className="row" style={{ justifyContent: 'space-between', marginTop: 4 }}>
-                    {[['Cut −0.5', -0.5], ['Maintain 0', 0], ['Bulk +0.5', 0.5]].map(([label, v]) => (
+                    {[[`Cut ${minGoal === -1 ? '−1.0' : '−0.5'}`, minGoal], ['Maintain 0', 0], ['Bulk +0.5', 0.5]].map(([label, v]) => (
                       <button
                         key={label}
                         className="secondary"
-                        onClick={() => setGoal(v)}
+                        onClick={() => { setGoal(v); setFastCutAck(false) }}
                         style={{
                           background: 'transparent', border: 'none', boxShadow: 'none',
                           minHeight: 0, padding: '0.15rem 0', fontSize: '0.72rem',
@@ -189,6 +200,15 @@ export default function Diet() {
                 <div className="tnum" style={{ textAlign: 'center', margin: '0.35rem 0 1rem', fontSize: '0.95rem' }}>
                   {goal > 0 ? '+' : ''}{Number(goal).toFixed(2)} kg / week · {goal < 0 ? 'cut' : goal > 0 ? 'bulk' : 'maintain'}
                 </div>
+                {fastCut && (
+                  <div className="intro-warning" role="note" style={{ margin: '0 0 1rem' }}>
+                    <p>{CUT_WARNING}</p>
+                    <label className="intro-ack">
+                      <input type="checkbox" checked={fastCutAck} onChange={ev => setFastCutAck(ev.target.checked)} />
+                      I understand
+                    </label>
+                  </div>
+                )}
                 <div className="form-row">
                   <div className="form-group">
                     <label>Protein (g)</label>
@@ -204,7 +224,7 @@ export default function Diet() {
                 </p>
                 <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem' }}>
                   <button className="secondary" onClick={() => setGoalOpen(false)}>Cancel</button>
-                  <button onClick={saveGoal} disabled={savingGoal}>{savingGoal ? 'Saving…' : 'Save goal'}</button>
+                  <button onClick={saveGoal} disabled={savingGoal || (fastCut && !fastCutAck)}>{savingGoal ? 'Saving…' : 'Save goal'}</button>
                 </div>
               </div>
             )}

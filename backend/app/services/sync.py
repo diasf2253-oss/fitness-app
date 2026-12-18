@@ -36,7 +36,7 @@ Known v1 limits (deliberate, weekly sync within one user's devices):
     match instead of crashing, keeping the local uuid.
 """
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 from sqlalchemy import inspect as sa_inspect
@@ -255,6 +255,7 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
     skipped_blocked, skipped_missing_parent}}, plus capped warnings.
     """
     from app.services.health.store import write_blocked
+    from app.services.user_settings import clamp_settings
 
     counts: dict[str, dict[str, int]] = {}
     warnings: list[str] = []
@@ -350,6 +351,17 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
                 for col_name, value in {**field_values, **resolved}.items():
                     setattr(row, col_name, value)
                 c["updated"] += 1
+
+            if spec.model is AppSettings:
+                # A synced settings row can't be refused with a 422 like the
+                # settings endpoint does, so pull bad combinations into range —
+                # and stamp the fix as newer than the device's copy, or its next
+                # pull would see an equal timestamp and keep the bad value.
+                if clamp_settings(row):
+                    pushed = incoming_ts
+                    if pushed.tzinfo is not None:  # compare as naive UTC, like the column
+                        pushed = pushed.astimezone(timezone.utc).replace(tzinfo=None)
+                    row.updated_at = max(datetime.utcnow(), pushed + timedelta(seconds=1))
 
             if spec.key == "uuid" and data.get("uuid"):
                 remap[data["uuid"]] = row

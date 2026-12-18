@@ -1,0 +1,175 @@
+/**
+ * The new-account intro's rules, kept out of the screens so they can be
+ * tested on their own: which screens show, when Continue is allowed, what
+ * happens to locked choices when experience drops, and what gets saved.
+ */
+import { parseDecimal } from '../../lib/num'
+import { MIN_CALORIES, NOT_SURE_DAYS, startingTarget } from '../../local/startingTarget'
+import { isVeteran } from '../../local/settingsRules'
+
+export const STAGES = ['Goal', 'About you', 'Your plan']
+
+/** Every screen, in order, with the stage (0-2) it belongs to. */
+const ALL_STEPS = [
+  ['reason', 0], ['goal', 0], ['experience', 0], ['speed', 0], ['days', 0],
+  ['sex', 1], ['age', 1], ['height', 1], ['weight', 1],
+  ['knowCalories', 2], ['plan', 2], ['health', 2],
+]
+export const stageOf = step => ALL_STEPS.find(([id]) => id === step)[1]
+
+export const AGGRESSIVE_CUT = -1.0
+export const SPEEDS = {
+  cut: [-0.25, -0.5, AGGRESSIVE_CUT],
+  bulk: [0.25, 0.5],
+}
+
+/** Shown (with an "I understand" tick) for −1.0 kg/week — here and on the Diet page. */
+export const CUT_WARNING = 'Losing 1 kg a week is aggressive, even for experienced lifters. You may lose muscle, sleep worse, recover slower, feel low on energy and very hungry, and see hormonal changes (e.g. lower testosterone or irregular periods). Use it for short phases only, and slow down if strength or sleep drops.'
+/** Shown (with an "I understand" tick) for 7 training days. */
+export const DAYS_WARNING = 'Training every day leaves no full recovery day. That raises the risk of overuse injuries, stalled progress and poor sleep. Keep some sessions light and listen to joint pain or fatigue.'
+
+export const initialAnswers = {
+  reason: null,
+  goal: null,          // 'cut' | 'maintain' | 'bulk' | 'unsure'
+  experience: null,    // 'new' | 'lt1' | '1to3' | '3plus'
+  speed: null,         // kg/week, signed
+  speedAck: false,     // "I understand" for −1.0
+  days: null,          // 0-7 | 'unsure'
+  daysAck: false,      // "I understand" for 7
+  sex: null,
+  age: '',
+  height: '',
+  weight: '',
+  knowCalories: null,  // 'yes' | 'no'
+  typedCalories: '',
+}
+
+/** The screens this person will see, given their answers so far. */
+export function visibleSteps(answers, { showHealth = false } = {}) {
+  return ALL_STEPS.map(([id]) => id).filter(id => {
+    if (id === 'speed') return answers.goal === 'cut' || answers.goal === 'bulk'
+    if (id === 'health') return showHealth
+    return true
+  })
+}
+
+/** Locked choices (−1.0 kg/week, 7 days) need 3+ years of training. */
+export const isLocked = (experience, { speed, days }) =>
+  !isVeteran(experience) && (speed === AGGRESSIVE_CUT || days === 7)
+
+/** Pick an experience level; dropping below 3+ clears any locked choice. */
+export function withExperience(answers, experience) {
+  const next = { ...answers, experience }
+  if (!isVeteran(experience)) {
+    if (next.speed === AGGRESSIVE_CUT) { next.speed = null; next.speedAck = false }
+    if (next.days === 7) { next.days = null; next.daysAck = false }
+  }
+  return next
+}
+
+/** Pick a goal; a cut speed means nothing for a bulk (and vice versa). */
+export function withGoal(answers, goal) {
+  if (goal === answers.goal) return answers
+  return { ...answers, goal, speed: null, speedAck: false }
+}
+
+export function goalKgPerWeek(answers) {
+  return answers.goal === 'cut' || answers.goal === 'bulk' ? answers.speed : 0
+}
+
+export const trainingDays = answers => (answers.days === 'unsure' ? NOT_SURE_DAYS : answers.days)
+
+/** Fewer training days ⇒ more rest days allowed before the streak breaks. */
+export const restGapFor = days => (days <= 3 ? 2 : 1)
+
+const int = s => {
+  const n = parseDecimal(s)
+  return n !== null && Number.isInteger(n) ? n : null
+}
+export const ageValue = a => { const n = int(a.age); return n !== null && n >= 13 && n <= 100 ? n : null }
+export const heightValue = a => { const n = parseDecimal(a.height); return n !== null && n >= 100 && n <= 250 ? n : null }
+export const weightValue = a => { const n = parseDecimal(a.weight); return n !== null && n >= 30 && n <= 300 ? n : null }
+/** A typed calorie target, or null when it's missing or under 1,600. */
+export const caloriesValue = s => { const n = int(s); return n !== null && n >= MIN_CALORIES && n <= 10000 ? n : null }
+export const proteinValue = s => { const n = int(s); return n !== null && n >= 0 && n <= 600 ? n : null }
+
+/** May the person press Continue on this screen? */
+export function canContinue(step, a) {
+  switch (step) {
+    case 'reason': return a.reason !== null
+    case 'goal': return a.goal !== null
+    case 'experience': return a.experience !== null
+    case 'speed':
+      return a.speed !== null && !isLocked(a.experience, { speed: a.speed })
+        && (a.speed !== AGGRESSIVE_CUT || a.speedAck)
+    case 'days':
+      return a.days !== null && !isLocked(a.experience, { days: a.days })
+        && (a.days !== 7 || a.daysAck)
+    case 'sex': return a.sex !== null
+    case 'age': return ageValue(a) !== null
+    case 'height': return heightValue(a) !== null
+    case 'weight': return weightValue(a) !== null
+    case 'knowCalories':
+      return a.knowCalories === 'no' || (a.knowCalories === 'yes' && caloriesValue(a.typedCalories) !== null)
+    default: return true
+  }
+}
+
+/** The suggested targets from the formula (protein is always suggested). */
+export function suggestion(a) {
+  return startingTarget({
+    sex: a.sex, age: ageValue(a), heightCm: heightValue(a), weightKg: weightValue(a),
+    daysPerWeek: trainingDays(a), goalKgPerWeek: goalKgPerWeek(a),
+  })
+}
+
+/** Starting values for the Your plan screen. */
+export function planDefaults(a) {
+  const s = suggestion(a)
+  const typed = a.knowCalories === 'yes' ? caloriesValue(a.typedCalories) : null
+  return { calories: String(typed ?? s.calories), protein: String(s.protein_g), upperLower: true }
+}
+
+const fmtRate = g => `${g > 0 ? '+' : '−'}${Number.isInteger(g) ? Math.abs(g).toFixed(1) : Math.abs(g)} kg/week`
+
+export function goalLabel(a) {
+  const g = goalKgPerWeek(a)
+  if (g === 0) return 'Maintain your weight'
+  return g < 0 ? `Lose fat · ${fmtRate(g)}` : `Build muscle · ${fmtRate(g)}`
+}
+
+/** One-line reasons shown under the calorie and protein numbers. */
+export function planReasons(a) {
+  const g = goalKgPerWeek(a)
+  const days = trainingDays(a)
+  const goalPart = g === 0 ? 'maintenance' : g < 0 ? `a ${fmtRate(g)} cut` : `a ${fmtRate(g)} bulk`
+  const calories = a.knowCalories === 'yes'
+    ? 'The target you entered'
+    : `Based on your size, ${days} training day${days === 1 ? '' : 's'} and ${goalPart}`
+  return { calories, protein: `2 g per kg of your ${weightValue(a)} kg bodyweight` }
+}
+
+/** The single PUT /api/settings body sent when the intro finishes. */
+export function settingsPayload(a, plan) {
+  const days = trainingDays(a)
+  return {
+    intro_reason: a.reason,
+    training_experience: a.experience,
+    training_days_per_week: days,
+    goal_kg_per_week: goalKgPerWeek(a),
+    sex: a.sex,
+    age: ageValue(a),
+    height_cm: heightValue(a),
+    calorie_target: caloriesValue(plan.calories),
+    protein_target_g: proteinValue(plan.protein),
+    // The adaptive engine's default floor is 1,800 — it would push a
+    // 1,600–1,790 start back up on the first Monday.
+    calorie_floor: MIN_CALORIES,
+    streak_rest_gap: restGapFor(days),
+    onboarded: true,
+  }
+}
+
+/** The 4-day Upper/Lower suggestion applies only to "I'm not sure" days. */
+export const suggestsUpperLower = a => a.days === 'unsure'
+export const UPPER_LOWER_REQUEST = { days_per_week: 4, split_type: 'upper_lower', priority_muscles: [] }

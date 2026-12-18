@@ -7,7 +7,8 @@ import { DERIVED_SOURCES, buildWeightSeries, realWeightPoints, resolvedWeightFor
 import { streakSnapshot } from './streak'
 import { weeklyAverages } from './weight_trend'
 import { dailyVolume, sessionSummary } from './workout'
-import { addDays, pearson, round, todayIso } from './util'
+import { LocalApiError, addDays, pearson, round, todayIso } from './util'
+import { settingsSaveError } from '../settingsRules'
 
 const WINDOW_DAYS = 90
 const MIN_PAIR_N = 10
@@ -21,7 +22,8 @@ const DEFAULT_SETTINGS = {
   id: 1, calorie_target: 2300, protein_target_g: 180, fat_max_g: 100,
   unit_system: 'metric', sex: 'male', rank_config: null, health_last_ingest: null,
   age: 19, height_cm: null, onboarded: false,
-  goal_kg_per_week: 0.5, adapt_step_kcal: 100, adapt_tolerance_kg: 0.15,
+  intro_reason: null, training_experience: null, training_days_per_week: null,
+  goal_kg_per_week: -0.5, adapt_step_kcal: 100, adapt_tolerance_kg: 0.15,
   calorie_floor: 1800, calorie_ceiling: null, last_adapted_week: null,
   volume_targets: null, streak_rest_gap: 1, default_rest_seconds: 120,
   goal_rate_kg_per_week: -0.25, expenditure_kcal: null, calorie_target_set_at: null,
@@ -374,6 +376,10 @@ export const overviewRoutes = [
     method: 'PUT', pattern: /^\/api\/settings$/,
     handler: async (_m, _q, body) => {
       const s = await getSettings()
+      // Same rules the server enforces (422) — the phone saves here and syncs
+      // later, so without this the server's check would never run for it.
+      const error = settingsSaveError(s, body)
+      if (error) throw new LocalApiError(422, error)
       const row = {
         ...s,
         ...Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined)),

@@ -335,7 +335,8 @@ class NutritionDayOut(OrmBase):
 # ---------------------------------------------------------------------------
 
 class AppSettingsUpdate(BaseModel):
-    calorie_target: Optional[int] = None
+    # Never below 1,600 kcal, on any save (MIN_CALORIES in starting_target.py)
+    calorie_target: Optional[int] = Field(None, ge=1600)
     protein_target_g: Optional[int] = None
     fat_max_g: Optional[int] = None
     unit_system: Optional[str] = None
@@ -345,11 +346,16 @@ class AppSettingsUpdate(BaseModel):
     age: Optional[int] = None
     height_cm: Optional[float] = Field(None, ge=100, le=250)
     onboarded: Optional[bool] = None
+    # Intro answers. Cross-field rules (below −0.5 kg/week or 7 days need
+    # "3plus") are checked in routers/settings.py on the merged row.
+    intro_reason: Optional[Literal["lose_fat", "build_muscle", "get_stronger", "get_healthier", "exploring"]] = None
+    training_experience: Optional[Literal["new", "lt1", "1to3", "3plus"]] = None
+    training_days_per_week: Optional[int] = Field(None, ge=0, le=7)
     # Adaptive calorie engine — goal is the signed slider: − cut · 0 maintain · + bulk
-    goal_kg_per_week: Optional[float] = Field(None, ge=-0.5, le=0.5)
+    goal_kg_per_week: Optional[float] = Field(None, ge=-1.0, le=0.5)
     adapt_step_kcal: Optional[int] = None
     adapt_tolerance_kg: Optional[float] = None
-    calorie_floor: Optional[int] = None
+    calorie_floor: Optional[int] = Field(None, ge=1600)
     calorie_ceiling: Optional[int] = None
     # Training
     volume_targets: Optional[dict] = None
@@ -372,6 +378,9 @@ class AppSettingsOut(OrmBase):
     age: int = 19
     height_cm: Optional[float] = None
     onboarded: bool = False
+    intro_reason: Optional[str] = None
+    training_experience: Optional[str] = None
+    training_days_per_week: Optional[int] = None
     # Adaptive calorie engine (goal is signed: − cut · 0 maintain · + bulk)
     goal_kg_per_week: float = -0.5
     adapt_step_kcal: int = 100
