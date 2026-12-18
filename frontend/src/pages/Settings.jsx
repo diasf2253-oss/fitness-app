@@ -24,6 +24,7 @@ import { friendlyAuthError, useAuth } from '../auth/auth'
 import { supabase } from '../lib/supabase'
 import { isMuted, setMuted, subscribeMuted, playTap } from '../lib/audio'
 import { confirmAction } from '../components/ui/ConfirmSheet'
+import { useTour } from '../components/onboarding/Tour'
 
 /* ------------------------------------------------------------------ */
 /* Building blocks                                                     */
@@ -220,6 +221,17 @@ function AccountSection() {
   )
 }
 
+/** Replays the "how the app works" tour from the intro. */
+function TourRow() {
+  const { startTour } = useTour()
+  return (
+    <button type="button" className="set-row set-row-button" onClick={startTour}>
+      <span className="set-row-label">Show the tour again</span>
+      <Chevron />
+    </button>
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* Profile                                                             */
 /* ------------------------------------------------------------------ */
@@ -323,6 +335,7 @@ function PreferencesSection({ s, save, savedAt }) {
         <input id="pref-gap" className="set-input set-narrow" type="number" inputMode="numeric" min="0" max="7"
           value={gap} onChange={e => setGap(e.target.value)} onBlur={commitGap} />
       </Row>
+      <TourRow />
     </Section>
   )
 }

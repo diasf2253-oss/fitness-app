@@ -556,6 +556,10 @@ class AppSettings(UpdatedAtMixin, Base):
     # new | lt1 | 1to3 | 3plus — "3plus" unlocks −1.0 kg/week and 7 training days
     training_experience: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     training_days_per_week: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # The "how the app works" tour after the intro. NULL = never offered (every
+    # account that predates the tour) and counts as seen; the intro sets False,
+    # finishing or skipping the tour sets True.
+    tour_seen: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
 
     # ---- Adaptive calorie engine (anchored weekly-trend step model) ----
     # Signed weekly bodyweight goal (kg/week): negative = cut, 0 = maintain,

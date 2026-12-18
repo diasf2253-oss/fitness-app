@@ -98,9 +98,33 @@ class TestSettingsRules:
         r = put(auth_client, sex="female", age=30, height_cm=165, intro_reason="lose_fat",
                 training_experience="3plus", training_days_per_week=7, goal_kg_per_week=-1.0,
                 calorie_target=1600, protein_target_g=120, calorie_floor=1600,
-                streak_rest_gap=1, onboarded=True)
+                streak_rest_gap=1, tour_seen=False, onboarded=True)
         assert r.status_code == 200, r.text
         assert r.json()["onboarded"] is True
+        assert r.json()["tour_seen"] is False
+
+
+# ---------------------------------------------------------------------------
+# The "how the app works" tour flag
+# ---------------------------------------------------------------------------
+
+class TestTourSeen:
+    def test_existing_accounts_have_no_answer(self, auth_client):
+        """NULL = predates the tour; the app treats it as seen."""
+        assert auth_client.get("/api/settings").json()["tour_seen"] is None
+
+    def test_intro_then_tour_round_trip(self, auth_client):
+        assert put(auth_client, tour_seen=False).json()["tour_seen"] is False
+        assert put(auth_client, tour_seen=True).json()["tour_seen"] is True
+        assert auth_client.get("/api/settings").json()["tour_seen"] is True
+
+    def test_syncs_between_devices(self, auth_client):
+        later = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
+        r = auth_client.post("/api/sync/push", json={"tables": {"settings": [{
+            "tour_seen": True, "updated_at": later,
+        }]}})
+        assert r.status_code == 200, r.text
+        assert auth_client.get("/api/settings").json()["tour_seen"] is True
 
 
 # ---------------------------------------------------------------------------

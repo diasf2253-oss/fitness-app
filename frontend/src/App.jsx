@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Routes, Route, Navigate, NavLink, useLocation } from 'react-router-dom'
 import { apiFetch } from './lib/api'
 import { AuthProvider, useAuth } from './auth/auth'
@@ -25,6 +25,8 @@ import SetNewPassword from './pages/SetNewPassword'
 import AccountStatus from './pages/AccountStatus'
 import Admin from './pages/Admin'
 import Onboarding from './components/Onboarding'
+import Tour, { TourContext } from './components/onboarding/Tour'
+import { TOUR_DONE_PAYLOAD, TOUR_TARGET_BY_ROUTE, shouldShowTour } from './components/onboarding/tourLogic'
 import StagingBadge from './components/StagingBadge'
 import HealthSyncBanner from './components/health/HealthSyncBanner'
 import { freshnessLabel, useSyncStatus } from './components/health/HealthSync'
@@ -173,6 +175,7 @@ function Sidebar({ isAdmin }) {
               key={to}
               to={to}
               end={to === '/'}
+              data-tour={TOUR_TARGET_BY_ROUTE[to]}
               className={({ isActive }) => isActive ? 'active' : undefined}
             >
               <NavIcon name={icon} />
@@ -201,18 +204,29 @@ function AuthedApp({ user }) {
   // user hasn't onboarded. `null` = still loading (render nothing wizard-wise).
   // Declared before any conditional return — hooks must run unconditionally.
   const [onboarded, setOnboarded] = useState(null)
+  // The "how the app works" tour: shown once after the intro (tour_seen ===
+  // false), or on demand from Settings via the TourContext.
+  const [touring, setTouring] = useState(false)
 
   useEffect(() => {
     apiFetch('/api/settings')
-      .then(s => setOnboarded(s.onboarded !== false))
+      .then(s => { setOnboarded(s.onboarded !== false); setTouring(shouldShowTour(s)) })
       .catch(() => setOnboarded(true))   // never block the app on a settings error
   }, [])
+
+  const endTour = useCallback(() => {
+    setTouring(false)
+    // Best effort: if this fails, the tour simply shows again next launch.
+    apiFetch('/api/settings', { method: 'PUT', body: JSON.stringify(TOUR_DONE_PAYLOAD) }).catch(() => {})
+  }, [])
+  const tour = useMemo(() => ({ startTour: () => setTouring(true) }), [])
 
   if (onboarded === false) {
     return (
       <>
         <StagingBadge />
-        <Onboarding onDone={() => setOnboarded(true)} />
+        {/* The intro saves tour_seen: false, so the tour follows it. */}
+        <Onboarding onDone={() => { setOnboarded(true); setTouring(true) }} />
       </>
     )
   }
@@ -220,7 +234,7 @@ function AuthedApp({ user }) {
   const isAdmin = user.role === 'admin'
 
   return (
-    <>
+    <TourContext.Provider value={tour}>
       <StagingBadge />
       <ScrollToTop />
       <Sidebar isAdmin={isAdmin} />
@@ -255,6 +269,7 @@ function AuthedApp({ user }) {
             key={to}
             to={to}
             end={to === '/'}
+            data-tour={TOUR_TARGET_BY_ROUTE[to]}
             className={({ isActive }) => isActive ? 'active' : undefined}
           >
             <span className="nav-icon"><NavIcon name={icon} /></span>
@@ -262,7 +277,9 @@ function AuthedApp({ user }) {
           </NavLink>
         ))}
       </nav>
-    </>
+
+      {touring && <Tour onClose={endTour} />}
+    </TourContext.Provider>
   )
 }
 

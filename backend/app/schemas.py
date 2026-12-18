@@ -351,6 +351,7 @@ class AppSettingsUpdate(BaseModel):
     intro_reason: Optional[Literal["lose_fat", "build_muscle", "get_stronger", "get_healthier", "exploring"]] = None
     training_experience: Optional[Literal["new", "lt1", "1to3", "3plus"]] = None
     training_days_per_week: Optional[int] = Field(None, ge=0, le=7)
+    tour_seen: Optional[bool] = None
     # Adaptive calorie engine — goal is the signed slider: − cut · 0 maintain · + bulk
     goal_kg_per_week: Optional[float] = Field(None, ge=-1.0, le=0.5)
     adapt_step_kcal: Optional[int] = None
@@ -381,6 +382,7 @@ class AppSettingsOut(OrmBase):
     intro_reason: Optional[str] = None
     training_experience: Optional[str] = None
     training_days_per_week: Optional[int] = None
+    tour_seen: Optional[bool] = None
     # Adaptive calorie engine (goal is signed: − cut · 0 maintain · + bulk)
     goal_kg_per_week: float = -0.5
     adapt_step_kcal: int = 100
