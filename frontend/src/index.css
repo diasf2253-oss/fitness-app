@@ -1171,3 +1171,194 @@ button.link-button {
   color: var(--color-accent); font: inherit; font-weight: 600; cursor: pointer;
 }
 button.link-button:hover { background: none; color: var(--color-text); }
+
+/* ==========================================================================
+   New-account intro (components/Onboarding.jsx) — one question per screen:
+   a coloured band with the question, a rounded sheet with a 3-stage stepper
+   and big answer cards, and one pill button pinned to the bottom.
+   Selectors are written as `button.intro-*` so they out-rank the global
+   `button` rules (min-height, shadow, primary fill, hover colour).
+   ========================================================================== */
+.intro {
+  position: fixed; inset: 0; z-index: 300;
+  display: flex; flex-direction: column;
+  background: var(--color-elevated);
+  color: var(--color-text);
+}
+.intro-band {
+  padding: calc(env(safe-area-inset-top) + 0.75rem) 1.25rem 1.6rem;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(248, 215, 148, 0.18), transparent 60%),
+    var(--color-elevated);
+}
+.intro-band-top {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: var(--tap-min); margin-bottom: 0.5rem;
+}
+.intro-back-spacer { width: var(--tap-min); }
+button.intro-back {
+  width: var(--tap-min); min-height: var(--tap-min); padding: 0; margin-left: -0.6rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; box-shadow: none; color: var(--color-text); border-radius: 50%;
+}
+button.intro-back:hover { background: rgba(241, 234, 217, 0.08); }
+button.intro-skip {
+  background: none; box-shadow: none; border: none; min-height: var(--tap-min);
+  padding: 0 0.25rem; color: var(--color-text); opacity: 0.8;
+  font: inherit; font-size: 0.9rem; font-weight: 600; text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button.intro-skip:hover { background: none; opacity: 1; }
+.intro-title {
+  font-family: var(--font-display); font-size: clamp(1.55rem, 6.4vw, 2rem);
+  line-height: 1.18; margin: 0 0 0.45rem; letter-spacing: -0.01em;
+}
+.intro-subtitle { margin: 0; color: var(--color-text); opacity: 0.72; font-size: 0.95rem; }
+
+.intro-sheet {
+  flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: var(--color-surface);
+  border-radius: 28px 28px 0 0;
+  padding: 1.25rem 1.25rem 1rem;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25);
+}
+.intro-sheet > * { max-width: 520px; margin-left: auto; margin-right: auto; }
+.intro-body { animation: intro-in 0.32s var(--ease); }
+@keyframes intro-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .intro-body { animation: none; } }
+
+/* Stepper: 1 Goal · 2 About you · 3 Your plan */
+.intro-stepper {
+  list-style: none; padding: 0; margin-top: 0; margin-bottom: 1.25rem;
+  display: flex; align-items: center; gap: 0.4rem;
+}
+.intro-stage { display: flex; align-items: center; gap: 0.4rem; flex: 1; min-width: 0; }
+.intro-stage:not(:last-child)::after {
+  content: ''; flex: 1; height: 2px; border-radius: 2px; background: var(--color-border-str);
+}
+.intro-stage.is-done:not(:last-child)::after { background: var(--color-primary); }
+.intro-stage:last-child { flex: 0 0 auto; }
+.intro-stage-dot {
+  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; font-weight: 700;
+  border: 2px solid var(--color-border-str); color: var(--color-muted);
+}
+.intro-stage.is-current .intro-stage-dot { border-color: var(--color-primary); color: var(--color-primary); }
+.intro-stage.is-done .intro-stage-dot {
+  background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary);
+}
+.intro-stage-label { font-size: 0.78rem; font-weight: 600; color: var(--color-muted); white-space: nowrap; }
+.intro-stage.is-current .intro-stage-label { color: var(--color-text); }
+
+/* Answer cards */
+.intro-choices { display: flex; flex-direction: column; gap: 0.6rem; }
+button.intro-card {
+  display: flex; align-items: center; gap: 0.85rem; width: 100%;
+  min-height: 64px; padding: 0.7rem 0.9rem; text-align: left;
+  background: var(--color-surface2); color: var(--color-text);
+  border: 1.5px solid var(--color-border); border-radius: var(--radius);
+  box-shadow: none; font: inherit;
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.12s var(--ease);
+}
+button.intro-card:hover { background: var(--color-elevated); }
+button.intro-card.is-selected {
+  background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary);
+}
+button.intro-card.is-locked, button.intro-card:disabled {
+  opacity: 0.55; background: transparent; border-style: dashed; cursor: not-allowed;
+}
+.intro-card-icon {
+  flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--tint-primary); color: var(--color-primary);
+}
+.is-selected .intro-card-icon { background: rgba(17, 26, 25, 0.12); color: var(--color-on-primary); }
+.intro-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.intro-card-label { font-weight: 700; font-size: 1rem; }
+.intro-card-hint { font-size: 0.8rem; opacity: 0.75; }
+.intro-card-mark {
+  flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--color-border-str);
+}
+.is-selected .intro-card-mark { background: var(--color-on-primary); border-color: var(--color-on-primary); color: var(--color-primary); }
+.is-locked .intro-card-mark { visibility: hidden; }
+
+/* Training-day tiles: 0–7 in a 4-column grid */
+.intro-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+button.intro-tile {
+  min-height: 58px; padding: 0; border-radius: var(--radius);
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--color-surface2); color: var(--color-text);
+  border: 1.5px solid var(--color-border); box-shadow: none;
+  font: inherit; font-size: 1.3rem; font-weight: 700;
+}
+button.intro-tile:hover { background: var(--color-elevated); }
+button.intro-tile.is-selected { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+button.intro-tile.is-locked { opacity: 0.55; background: transparent; border-style: dashed; }
+
+/* Risk warning + "I understand" */
+.intro-warning {
+  margin-top: 0.9rem; padding: 0.9rem 1rem; border-radius: var(--radius);
+  background: var(--tint-danger); border: 1px solid rgba(207, 125, 69, 0.4);
+}
+.intro-warning p { margin: 0 0 0.7rem; font-size: 0.88rem; line-height: 1.45; }
+.intro-ack { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; min-height: var(--tap-min); cursor: pointer; }
+.intro-ack input { width: 22px; height: 22px; accent-color: var(--color-primary); margin: 0; }
+
+/* Big number entry */
+.intro-number { padding-top: 0.5rem; }
+.intro-number-row {
+  display: flex; align-items: baseline; gap: 0.6rem; padding: 0.6rem 1rem;
+  background: var(--color-surface2); border: 1.5px solid var(--color-border-str); border-radius: var(--radius);
+}
+.intro-number-row:focus-within { border-color: var(--color-primary); }
+.intro-number-row input {
+  flex: 1; min-width: 0; border: none; background: none; padding: 0; margin: 0;
+  font-family: var(--font-display); font-size: 2.2rem; font-weight: 700;
+  color: var(--color-text); font-variant-numeric: tabular-nums; box-shadow: none; outline: none;
+}
+.intro-unit { color: var(--color-muted); font-weight: 600; white-space: nowrap; }
+.intro-hint { margin: 0.45rem 0 0; font-size: 0.82rem; color: var(--color-muted); }
+.intro-hint.is-error { color: var(--color-danger); }
+
+/* Your plan */
+.intro-plan-card {
+  padding: 0.95rem 1rem; border-radius: var(--radius);
+  background: var(--color-surface2); border: 1px solid var(--color-border);
+}
+.intro-plan-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0; }
+.intro-plan-row + .intro-hint { margin-bottom: 0.85rem; }
+.intro-plan-name { font-weight: 700; }
+.intro-plan-input { display: inline-flex; align-items: baseline; gap: 0.4rem; }
+.intro-plan-input input {
+  width: 6.5rem; text-align: right; padding: 0.35rem 0.6rem; margin: 0;
+  font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.intro-plan-input input[aria-invalid="true"] { border-color: var(--color-danger); }
+.intro-plan-goal { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.intro-plan-toggle { display: flex; align-items: center; gap: 0.85rem; }
+a.intro-link-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap-min);
+  padding: 0 1.1rem; border-radius: var(--radius-pill); font-weight: 700; text-decoration: none;
+  background: var(--tint-primary); color: var(--color-primary); border: 1px solid rgba(248, 215, 148, 0.35);
+}
+
+.intro-error {
+  margin-top: 1rem; padding: 0.75rem 0.9rem; border-radius: var(--radius-sm);
+  background: var(--tint-danger); color: var(--color-text); font-size: 0.88rem;
+}
+
+/* Bottom: one big pill */
+.intro-footer {
+  background: var(--color-surface);
+  padding: 0.75rem 1.25rem calc(env(safe-area-inset-bottom) + 0.9rem);
+  display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
+  border-top: 1px solid var(--color-border);
+}
+button.intro-cta {
+  width: 100%; max-width: 520px; min-height: 56px; border-radius: var(--radius-pill);
+  font-size: 1.05rem; font-weight: 700;
+}
+button.intro-skip-footer { color: var(--color-muted); text-decoration: none; font-size: 0.88rem; }

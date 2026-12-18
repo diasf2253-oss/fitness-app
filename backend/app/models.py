@@ -550,10 +550,17 @@ class AppSettings(UpdatedAtMixin, Base):
     # First-run onboarding: the wizard flips this after the profile questions.
     # Existing installs are backfilled to True by the migration.
     onboarded: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Intro answers (nullable: accounts onboarded before the intro have none).
+    # intro_reason: lose_fat | build_muscle | get_stronger | get_healthier | exploring
+    intro_reason: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    # new | lt1 | 1to3 | 3plus — "3plus" unlocks −1.0 kg/week and 7 training days
+    training_experience: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    training_days_per_week: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     # ---- Adaptive calorie engine (anchored weekly-trend step model) ----
     # Signed weekly bodyweight goal (kg/week): negative = cut, 0 = maintain,
-    # positive = bulk. Matches the Diet goal slider (workbook H1a).
+    # positive = bulk. Matches the Diet goal slider (workbook H1a). Range
+    # −1.0…+0.5; below −0.5 only with training_experience == "3plus".
     goal_kg_per_week: Mapped[float] = mapped_column(Float, default=-0.5, nullable=False)
     # How far the target moves in one adaptation, and the dead-band around the
     # target rate inside which the target holds.
