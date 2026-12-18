@@ -11,10 +11,12 @@ import {
 } from 'recharts'
 import { apiFetch } from '../lib/api'
 import { Loading, ErrorBox, EmptyState } from '../components/ui/States'
+import { useT } from '../i18n/I18nProvider'
 
 export default function ExerciseDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { t, term, fmtNumber } = useT()
   const [exercise, setExercise] = useState(null)
   const [pr, setPr] = useState(null)
   const [history, setHistory] = useState([])
@@ -41,7 +43,7 @@ export default function ExerciseDetail() {
   return (
     <div className="page">
       <div className="row">
-        <button className="secondary" onClick={() => navigate(-1)}>‹ Back</button>
+        <button className="secondary" onClick={() => navigate(-1)}>{t('log.back')}</button>
         <span className="spacer" />
       </div>
 
@@ -51,7 +53,7 @@ export default function ExerciseDetail() {
         <>
           <h1 style={{ marginTop: '0.5rem' }}>{exercise.name}</h1>
           <p className="muted">
-            {exercise.primary_muscle}{exercise.equipment ? ` · ${exercise.equipment}` : ''}
+            {term('muscles', exercise.primary_muscle)}{exercise.equipment ? ` · ${term('equipment', exercise.equipment)}` : ''}
           </p>
         </>
       )}
@@ -59,57 +61,57 @@ export default function ExerciseDetail() {
       {/* PRs */}
       {pr ? (
         <div className="card">
-          <h2>Personal records</h2>
+          <h2>{t('exDetail.prsTitle')}</h2>
           <div className="row" style={{ justifyContent: 'space-around', textAlign: 'center', marginTop: '0.5rem' }}>
             <div>
-              <div className="stat-num" style={{ fontSize: '1.8rem' }}>{pr.heaviest_weight_kg}</div>
-              <div className="muted" style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>kg heaviest</div>
+              <div className="stat-num" style={{ fontSize: '1.8rem' }}>{fmtNumber(pr.heaviest_weight_kg)}</div>
+              <div className="muted" style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{t('exDetail.heaviest')}</div>
             </div>
             <div>
-              <div className="stat-num" style={{ fontSize: '1.8rem' }}>{pr.best_estimated_1rm}</div>
-              <div className="muted" style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>est. 1RM</div>
+              <div className="stat-num" style={{ fontSize: '1.8rem' }}>{fmtNumber(pr.best_estimated_1rm)}</div>
+              <div className="muted" style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{t('exDetail.e1rm')}</div>
             </div>
             <div>
-              <div className="stat-num" style={{ fontSize: '1.8rem' }}>{pr.best_set_volume}</div>
-              <div className="muted" style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>best set vol</div>
+              <div className="stat-num" style={{ fontSize: '1.8rem' }}>{fmtNumber(pr.best_set_volume)}</div>
+              <div className="muted" style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{t('exDetail.bestVol')}</div>
             </div>
           </div>
         </div>
       ) : (
-        <EmptyState>No completed working sets yet for this exercise.</EmptyState>
+        <EmptyState>{t('exDetail.noSets')}</EmptyState>
       )}
 
       {/* Charts */}
       {history.length > 0 ? (
         <>
           <div className="card">
-            <h3>Estimated 1RM over time</h3>
+            <h3>{t('exDetail.e1rmChart')}</h3>
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={history} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(241, 234, 217,0.07)" />
                 <XAxis dataKey="date" stroke="#93a08c" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis stroke="#93a08c" fontSize={11} domain={['auto', 'auto']} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={{ background: '#172320', border: '1px solid rgba(241, 234, 217,0.12)', borderRadius: 12, color: '#f1ead9' }} />
-                <Line type="monotone" dataKey="estimated_1rm" stroke="#9db08f" strokeWidth={2} dot={{ r: 3, fill: '#9db08f', strokeWidth: 0 }} name="Est. 1RM (kg)" />
+                <Line type="monotone" dataKey="estimated_1rm" stroke="#9db08f" strokeWidth={2} dot={{ r: 3, fill: '#9db08f', strokeWidth: 0 }} name={t('exDetail.e1rmSeries')} />
               </LineChart>
             </ResponsiveContainer>
           </div>
 
           <div className="card">
-            <h3>Volume per session</h3>
+            <h3>{t('exDetail.volumeChart')}</h3>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={history} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(241, 234, 217,0.07)" />
                 <XAxis dataKey="date" stroke="#93a08c" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis stroke="#93a08c" fontSize={11} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={{ background: '#172320', border: '1px solid rgba(241, 234, 217,0.12)', borderRadius: 12, color: '#f1ead9' }} cursor={{ fill: 'rgba(241, 234, 217,0.05)' }} />
-                <Bar dataKey="volume_kg" fill="#809076" name="Volume (kg)" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="volume_kg" fill="#809076" name={t('exDetail.volumeSeries')} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </>
       ) : (
-        <EmptyState>Log some sets to see your progress charts here.</EmptyState>
+        <EmptyState>{t('exDetail.noHistory')}</EmptyState>
       )}
     </div>
   )

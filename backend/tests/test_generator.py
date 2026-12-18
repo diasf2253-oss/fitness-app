@@ -151,3 +151,18 @@ def test_apply_rejects_bad_split(auth_client, db_with_exercises):
     r = auth_client.post("/api/generator/apply",
                          json={"priority_muscles": [], "days_per_week": 3, "split_type": "nope"})
     assert r.status_code == 422
+
+
+def test_notes_come_with_codes_for_translation():
+    prog = gen(["Quads"], 3, "bro")
+    assert len(prog.note_items) == len(prog.notes)
+    assert {"code": "priority_untrained", "params": {"muscle": "Quads", "days": 3, "split": "bro"}} in prog.note_items
+
+    prog = generate(
+        priority=["Chest"], days_per_week=1, split_type="bro",
+        targets=DEFAULT_VOLUME_TARGETS, exercises_by_group={"Chest": [ex(1, "Bench Press")]},
+    )
+    assert {"code": "few_exercises", "params": {"count": 1, "muscle": "Chest"}} in prog.note_items
+    # Muscles with no tagged exercises are noted once, however many days train them.
+    codes = [i["code"] for i in prog.note_items]
+    assert codes.count("no_exercises") == len({i["params"]["muscle"] for i in prog.note_items if i["code"] == "no_exercises"})

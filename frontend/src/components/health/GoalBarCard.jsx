@@ -16,6 +16,7 @@
 import React, { useMemo, useState } from 'react'
 import { fmtDay } from '../../lib/chartTheme'
 import WidgetLabel from '../ui/WidgetLabel'
+import { useT } from '../../i18n/I18nProvider'
 
 export const RANGES = [30, 60, 90]
 const DEFAULT_RANGE = 30
@@ -69,8 +70,9 @@ const W = 340, H = 150, TOP = 6, LABEL_H = 18
 
 export default function GoalBarCard({
   label, points, goal, unit, formatValue, formatAvg = formatValue,
-  goalLabel, storageKey, empty, onLog,
+  goalLabel, storageKey, empty, onLog, logLabel,
 }) {
+  const { t } = useT()
   const [range, setRange] = useState(() => readRange(storageKey))
   const [active, setActive] = useState(null)       // index of the bar being read
 
@@ -112,10 +114,10 @@ export default function GoalBarCard({
       <div className="weight-card-head">
         <WidgetLabel>{label}</WidgetLabel>
         <span className="card-head-actions">
-          {onLog && <button type="button" className="range-chip log-chip" onClick={onLog} aria-label={`Log ${unit === 'steps' ? 'steps' : 'sleep'}`}>+ Log</button>}
+          {onLog && <button type="button" className="range-chip log-chip" onClick={onLog} aria-label={logLabel || t('charts.log')}>{t('charts.log')}</button>}
           <button type="button" className="range-chip" onClick={cycleRange}
-            aria-label={`Showing ${range} days. Tap to change range.`}>
-            {range}D
+            aria-label={t('charts.rangeAria', { n: range })}>
+            {t('charts.range', { n: range })}
           </button>
         </span>
       </div>
@@ -131,17 +133,17 @@ export default function GoalBarCard({
             ) : (
               <>
                 <span className="stat-num weight-card-num" data-testid="goal-avg">{formatAvg(summary.avg)}</span>
-                <span className="weight-card-unit">{unit} / day · avg</span>
+                <span className="weight-card-unit">{t('goalBar.perDayAvg', { unit })}</span>
               </>
             )}
           </div>
           <div className="weight-card-change tnum" data-testid="goal-hits">
-            {summary.hits} of {summary.logged} days ≥ {goalLabel}
-            <span className="muted"> · last {range} days</span>
+            {t('goalBar.hits', { hits: summary.hits, logged: summary.logged, goal: goalLabel })}
+            <span className="muted">{t('charts.lastDays', { n: range })}</span>
           </div>
 
           <svg key={range} className="goal-chart" viewBox={`0 0 ${W} ${H}`} role="img"
-            aria-label={`${label}: average ${formatAvg(summary.avg)} ${unit} per day over ${range} days; goal ${goalLabel} hit on ${summary.hits} days.`}
+            aria-label={t('goalBar.aria', { label, avg: formatAvg(summary.avg), unit, n: range, goal: goalLabel, hits: summary.hits })}
             onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setActive(null)}>
             {days.map((d, i) => {
               const x = i * slot + (slot - barW) / 2
@@ -172,14 +174,14 @@ export default function GoalBarCard({
                 textAnchor={k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}
                 fontSize="10" fontWeight={k === 2 ? 700 : 500} letterSpacing="0.06em"
                 fill={k === 2 ? '#9db08f' : '#93a08c'}>
-                {k === 2 ? 'TODAY' : fmtDay(days[i].date)}
+                {k === 2 ? t('charts.today') : fmtDay(days[i].date)}
               </text>
             ))}
           </svg>
 
           <div className="goal-legend">
-            <span><i style={{ background: FILL }} /> up to {goalLabel}</span>
-            <span><i style={{ background: OVER }} /> over goal</span>
+            <span><i style={{ background: FILL }} /> {t('goalBar.upTo', { goal: goalLabel })}</span>
+            <span><i style={{ background: OVER }} /> {t('goalBar.over')}</span>
           </div>
         </>
       ) : (

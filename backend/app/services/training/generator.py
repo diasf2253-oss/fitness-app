@@ -85,6 +85,8 @@ class GenProgram:
     weekly_sets: dict[str, int]            # effective weekly working sets / muscle
     targets: dict[str, tuple[int, int]]
     notes: list[str] = field(default_factory=list)
+    # The same notes as {code, params}, for the app to show in the user's language.
+    note_items: list[dict] = field(default_factory=list)
 
 
 def arrange(split_type: str, days_per_week: int) -> list[str]:
@@ -130,13 +132,20 @@ def generate(
                 trained.append(m)
 
     notes: list[str] = []
+    note_items: list[dict] = []
+
+    def note(code: str, text: str, **params) -> None:
+        notes.append(text)
+        note_items.append({"code": code, "params": params})
 
     # Priority muscles the split/frequency can't reach at all.
     for m in priority:
         if m not in trained:
-            notes.append(
+            note(
+                "priority_untrained",
                 f"{m} is a priority but isn't trained by a {days_per_week}-day "
-                f"{SPLIT_LABELS[split_type]} — add a day or pick another split."
+                f"{SPLIT_LABELS[split_type]} — add a day or pick another split.",
+                muscle=m, days=days_per_week, split=split_type,
             )
 
     # Sessions/week each muscle is trained, and its per-session set count.
@@ -152,7 +161,7 @@ def generate(
         weekly_sets[m] = per_session[m] * s
 
     if any(m in priority for m in trained):
-        notes.append("Priority muscles set to the top of their target range (capped at the maximum).")
+        note("priority_top", "Priority muscles set to the top of their target range (capped at the maximum).")
 
     # Build one routine per distinct day-type.
     routines: list[GenRoutine] = []
@@ -168,16 +177,17 @@ def generate(
                 continue
             pool = exercises_by_group.get(m, [])
             if not pool:
-                if f"no-ex-{m}" not in notes:
-                    notes.append(f"No exercises tagged for {m} — add some in the library.")
-                    notes.append(f"no-ex-{m}")   # de-dupe marker, stripped below
+                if not any(i["code"] == "no_exercises" and i["params"]["muscle"] == m for i in note_items):
+                    note("no_exercises", f"No exercises tagged for {m} — add some in the library.", muscle=m)
                 continue
 
             want = max(1, math.ceil(total / MAX_SETS_PER_EXERCISE))
             n_ex = min(want, MAX_EXERCISES_PER_MUSCLE_PER_DAY, len(pool))
             if len(pool) < want:
-                notes.append(
-                    f"Only {len(pool)} exercise(s) tagged for {m}; add more for variety."
+                note(
+                    "few_exercises",
+                    f"Only {len(pool)} exercise(s) tagged for {m}; add more for variety.",
+                    count=len(pool), muscle=m,
                 )
 
             # Compounds first, then isolation; stable by name for determinism.
@@ -192,8 +202,6 @@ def generate(
                 ))
         routines.append(routine)
 
-    notes = [n for n in notes if not n.startswith("no-ex-")]   # strip de-dupe markers
-
     return GenProgram(
         split_type=split_type,
         split_label=SPLIT_LABELS[split_type],
@@ -203,4 +211,5 @@ def generate(
         weekly_sets=weekly_sets,
         targets=targets,
         notes=notes,
+        note_items=note_items,
     )

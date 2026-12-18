@@ -29,6 +29,7 @@ from app.core.db import get_db
 from app.core.ratelimit import rate_limit
 from app.models import InviteCode, User, _new_ingest_token
 from app.schemas import JoinOut, JoinRequest, UpdateMeRequest, UserMeOut
+from app.core.errors import AppError
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -136,7 +137,7 @@ def update_me(
     changed there, not here)."""
     name = body.name.strip()
     if not name:
-        raise HTTPException(status_code=400, detail="Name can't be empty.")
+        raise AppError(400, "name_required", "Name can't be empty.")
     current_user.name = name
     db.commit()
     db.refresh(current_user)

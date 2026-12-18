@@ -12,21 +12,32 @@ import WidgetLabel from '../components/ui/WidgetLabel'
 import NutrientBreakdown from '../components/health/NutrientBreakdown'
 import { CUT_WARNING } from '../components/onboarding/introLogic'
 import { MIN_GOAL, SAFE_MIN_GOAL, isVeteran } from '../local/settingsRules'
+import { useT } from '../i18n/I18nProvider'
+import { fmtDate, fmtNumber, t, term } from '../i18n'
 
 function todayIso() {
   const d = new Date()
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
-function fmtShort(iso) {
-  return new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
+const fmtShort = iso => fmtDate(iso, { month: 'short', day: 'numeric' })
 // Goal is signed: negative = cut, 0 = maintain, positive = bulk (H1a slider)
 function goalText(rate) {
-  if (rate < 0) return `Aiming to lose ${Math.abs(rate)} kg / week`
-  if (rate > 0) return `Aiming to gain ${rate} kg / week`
-  return 'Maintaining weight'
+  if (rate < 0) return t('diet.goal.lose', { n: fmtNumber(Math.abs(rate)) })
+  if (rate > 0) return t('diet.goal.gain', { n: fmtNumber(rate) })
+  return t('diet.goal.maintain')
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1)
+const activityName = type => { const n = term('activities', type); return n === type ? cap(type) : n }
+
+/** The server's English note about the adaptive engine, in the current language.
+ * Its numbers are read back out of the English text; anything unrecognised shows as is. */
+function noteText(note, e) {
+  const min = note.match(/at least (\d+)|(\d+) are needed/)
+  const minN = min ? Number(min[1] || min[2]) : null
+  if (minN != null && note.startsWith('Gathering')) return t('diet.note.gathering', { min: minN, target: fmtNumber(e.calorie_target) })
+  if (minN != null && note.startsWith('Holding')) return t('diet.note.holding', { count: e.entries_last_week ?? 0, min: minN })
+  return note
+}
 
 const ACTIVITY_TYPES = ['football', 'judo', 'padel']
 
@@ -40,6 +51,7 @@ function Metric({ label, value }) {
 }
 
 export default function Diet() {
+  const { t, fmtNumber } = useT()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -118,11 +130,11 @@ export default function Diet() {
   return (
     <div className="page">
       <PageHero
-        meta="Diet"
+        meta={t('diet.meta')}
         live={e?.adaptive_ready}
-        aside={e ? `floor ${e.floor.toLocaleString()}${e.ceiling ? ` · ceiling ${e.ceiling.toLocaleString()}` : ''}` : null}
-        title={<>Your <em>diet</em></>}
-        lede="An adaptive calorie target that nudges itself each week from your weight trend, and how your micronutrients stack up."
+        aside={e ? `${t('diet.floor', { n: fmtNumber(e.floor) })}${e.ceiling ? t('diet.ceiling', { n: fmtNumber(e.ceiling) }) : ''}` : null}
+        title={<>{t('diet.title', { em: <em>{t('diet.titleEm')}</em> })}</>}
+        lede={t('diet.lede')}
       />
 
       <ErrorBox error={error} />
@@ -133,8 +145,8 @@ export default function Diet() {
           {/* ---- Energy ---- */}
           <div className="card">
             <div className="row" style={{ alignItems: 'baseline', gap: '0.5rem' }}>
-              <div className="stat-num" style={{ fontSize: '2.6rem' }}>{e.calorie_target.toLocaleString()}</div>
-              <span className="muted">kcal · daily target</span>
+              <div className="stat-num" style={{ fontSize: '2.6rem' }}>{fmtNumber(e.calorie_target)}</div>
+              <span className="muted">{t('diet.dailyTarget')}</span>
             </div>
             <div className="inst" style={{ marginTop: 2 }}>{goalText(e.goal_kg_per_week)}</div>
 
@@ -142,11 +154,11 @@ export default function Diet() {
 
             <div className="row" style={{ gap: '0.75rem' }}>
               <Metric
-                label="weekly change"
-                value={change != null ? `${change > 0 ? '+' : ''}${change} kg` : '—'}
+                label={t('diet.weeklyChange')}
+                value={change != null ? `${change > 0 ? '+' : ''}${fmtNumber(change)} kg` : '—'}
               />
-              <Metric label="trend weight" value={e.weight_trend_kg != null ? `${e.weight_trend_kg} kg` : '—'} />
-              <Metric label="7-day intake" value={e.avg_intake_7d ? e.avg_intake_7d.toLocaleString() : '—'} />
+              <Metric label={t('diet.trendWeight')} value={e.weight_trend_kg != null ? `${fmtNumber(e.weight_trend_kg)} kg` : '—'} />
+              <Metric label={t('diet.intake7')} value={e.avg_intake_7d ? fmtNumber(e.avg_intake_7d) : '—'} />
             </div>
 
             <hr className="rule" style={{ margin: '1rem 0' }} />
@@ -155,33 +167,33 @@ export default function Diet() {
               <div>
                 <div className="muted" style={{ fontSize: '0.78rem' }}>
                   {e.adaptive_ready
-                    ? <>Adapts Mondays · next {e.next_adapt ? fmtShort(e.next_adapt) : '—'}</>
-                    : 'Adaptive target · gathering data'}
+                    ? t('diet.adaptsMondays', { date: e.next_adapt ? fmtShort(e.next_adapt) : '—' })
+                    : t('diet.gathering')}
                 </div>
                 {e.adaptive_ready && e.entries_last_week != null && (
                   <div className="muted" style={{ fontSize: '0.74rem', marginTop: 2 }}>
-                    {e.entries_last_week} weigh-in{e.entries_last_week === 1 ? '' : 's'} last completed week
+                    {t('diet.weighIns', { count: e.entries_last_week })}
                   </div>
                 )}
               </div>
-              <button className="secondary" onClick={() => setGoalOpen(o => !o)}>Change goal</button>
+              <button className="secondary" onClick={() => setGoalOpen(o => !o)}>{t('diet.changeGoal')}</button>
             </div>
 
-            {e.note && <p className="muted" style={{ fontSize: '0.8rem', marginTop: '0.75rem' }}>{e.note}</p>}
+            {e.note && <p className="muted" style={{ fontSize: '0.8rem', marginTop: '0.75rem' }}>{noteText(e.note, e)}</p>}
 
             {goalOpen && (
               <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
-                <WidgetLabel>weekly goal</WidgetLabel>
+                <WidgetLabel>{t('diet.weeklyGoal')}</WidgetLabel>
                 <div style={{ margin: '0.5rem 0 0.25rem' }}>
                   <input
                     type="range" min={minGoal} max="0.5" step="0.01"
                     value={goal}
                     onChange={ev => { setGoal(Number(ev.target.value)); setFastCutAck(false) }}
-                    aria-label="Weekly bodyweight goal (kg per week)"
+                    aria-label={t('diet.sliderAria')}
                     style={{ width: '100%', margin: 0 }}
                   />
                   <div className="row" style={{ justifyContent: 'space-between', marginTop: 4 }}>
-                    {[[`Cut ${minGoal === -1 ? '−1.0' : '−0.5'}`, minGoal], ['Maintain 0', 0], ['Bulk +0.5', 0.5]].map(([label, v]) => (
+                    {[[t('diet.presets.cut', { n: `−${fmtNumber(Math.abs(minGoal), { minimumFractionDigits: 1 })}` }), minGoal], [t('diet.presets.maintain'), 0], [t('diet.presets.bulk'), 0.5]].map(([label, v]) => (
                       <button
                         key={label}
                         className="secondary"
@@ -198,33 +210,36 @@ export default function Diet() {
                   </div>
                 </div>
                 <div className="tnum" style={{ textAlign: 'center', margin: '0.35rem 0 1rem', fontSize: '0.95rem' }}>
-                  {goal > 0 ? '+' : ''}{Number(goal).toFixed(2)} kg / week · {goal < 0 ? 'cut' : goal > 0 ? 'bulk' : 'maintain'}
+                  {t('diet.goalReadout', {
+                    value: `${goal > 0 ? '+' : ''}${fmtNumber(Number(goal), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                    mode: t(`diet.modes.${goal < 0 ? 'cut' : goal > 0 ? 'bulk' : 'maintain'}`),
+                  })}
                 </div>
                 {fastCut && (
                   <div className="intro-warning" role="note" style={{ margin: '0 0 1rem' }}>
-                    <p>{CUT_WARNING}</p>
+                    <p>{t(CUT_WARNING)}</p>
                     <label className="intro-ack">
                       <input type="checkbox" checked={fastCutAck} onChange={ev => setFastCutAck(ev.target.checked)} />
-                      I understand
+                      {t('common.iUnderstand')}
                     </label>
                   </div>
                 )}
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Protein (g)</label>
+                    <label>{t('diet.proteinG')}</label>
                     <input type="number" inputMode="numeric" min="0" value={protein} onChange={ev => setProtein(ev.target.value)} />
                   </div>
                   <div className="form-group">
-                    <label>Fat (g)</label>
+                    <label>{t('diet.fatG')}</label>
                     <input type="number" inputMode="numeric" min="0" value={fat} onChange={ev => setFat(ev.target.value)} />
                   </div>
                 </div>
                 <p className="muted" style={{ fontSize: '0.74rem', margin: '0 0 0.75rem' }}>
-                  The target moves ±100 kcal per week toward this goal — it never drops below the {e.floor.toLocaleString()} kcal floor.
+                  {t('diet.moves', { floor: fmtNumber(e.floor) })}
                 </p>
                 <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem' }}>
-                  <button className="secondary" onClick={() => setGoalOpen(false)}>Cancel</button>
-                  <button onClick={saveGoal} disabled={savingGoal || (fastCut && !fastCutAck)}>{savingGoal ? 'Saving…' : 'Save goal'}</button>
+                  <button className="secondary" onClick={() => setGoalOpen(false)}>{t('common.cancel')}</button>
+                  <button onClick={saveGoal} disabled={savingGoal || (fastCut && !fastCutAck)}>{savingGoal ? t('common.saving') : t('diet.saveGoal')}</button>
                 </div>
               </div>
             )}
@@ -233,51 +248,50 @@ export default function Diet() {
           {/* ---- Macro targets ---- */}
           <div className="card">
             <div className="row" style={{ marginBottom: '0.75rem' }}>
-              <h3 style={{ margin: 0, flex: 1 }}>Macro targets</h3>
-              <WidgetLabel>per day</WidgetLabel>
+              <h3 style={{ margin: 0, flex: 1 }}>{t('diet.macros.title')}</h3>
+              <WidgetLabel>{t('diet.macros.perDay')}</WidgetLabel>
             </div>
             <div className="row" style={{ gap: '0.75rem' }}>
-              <Metric label="protein" value={`${e.protein_target_g} g`} />
-              <Metric label="fat" value={`${e.fat_target_g} g`} />
-              <Metric label="carbs" value={e.carb_target_g != null ? `${e.carb_target_g} g` : '—'} />
+              <Metric label={t('diet.macros.protein')} value={`${e.protein_target_g} g`} />
+              <Metric label={t('diet.macros.fat')} value={`${e.fat_target_g} g`} />
+              <Metric label={t('diet.macros.carbs')} value={e.carb_target_g != null ? `${e.carb_target_g} g` : '—'} />
             </div>
             <p className="muted" style={{ fontSize: '0.76rem', marginTop: '0.75rem' }}>
-              Protein and fat stay fixed; carbs flex to fill the remaining calories as the target adapts. Edit them under “Change goal”.
+              {t('diet.macros.note')}
             </p>
           </div>
 
           {/* ---- Activity ---- */}
           <div className="card">
             <div className="row" style={{ marginBottom: '0.6rem' }}>
-              <h3 style={{ margin: 0, flex: 1 }}>Activity</h3>
-              <WidgetLabel>14 days</WidgetLabel>
+              <h3 style={{ margin: 0, flex: 1 }}>{t('diet.activity.title')}</h3>
+              <WidgetLabel>{t('diet.activity.days')}</WidgetLabel>
             </div>
             <form onSubmit={addActivity} className="row" style={{ gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
               <select value={actType} onChange={ev => setActType(ev.target.value)} style={{ width: 'auto', flex: '1 1 110px' }}>
-                {ACTIVITY_TYPES.map(t => <option key={t} value={t}>{cap(t)}</option>)}
+                {ACTIVITY_TYPES.map(a => <option key={a} value={a}>{activityName(a)}</option>)}
               </select>
               <input type="date" value={actDate} onChange={ev => setActDate(ev.target.value)} style={{ width: 'auto', flex: '1 1 130px' }} />
-              <input type="number" inputMode="numeric" min="1" value={actDur} onChange={ev => setActDur(ev.target.value)} aria-label="Duration in minutes" style={{ width: 'auto', flex: '1 1 70px' }} />
-              <button type="submit" disabled={addingAct} style={{ flex: '0 0 auto' }}>{addingAct ? '…' : 'Add'}</button>
+              <input type="number" inputMode="numeric" min="1" value={actDur} onChange={ev => setActDur(ev.target.value)} aria-label={t('diet.activity.duration')} style={{ width: 'auto', flex: '1 1 70px' }} />
+              <button type="submit" disabled={addingAct} style={{ flex: '0 0 auto' }}>{addingAct ? '…' : t('diet.activity.add')}</button>
             </form>
             {data.activities.length === 0 ? (
-              <EmptyNote>No sessions logged in the last 14 days.</EmptyNote>
+              <EmptyNote>{t('diet.activity.empty')}</EmptyNote>
             ) : (
               data.activities.map(a => (
                 <div key={a.id} className="row" style={{ padding: '0.4rem 0', borderBottom: '1px solid var(--color-border)' }}>
                   <div style={{ flex: 1 }}>
-                    <span style={{ fontSize: '0.9rem' }}>{cap(a.type)}</span>
-                    <span className="muted" style={{ fontSize: '0.76rem', marginLeft: 8 }}>{fmtShort(a.date)} · {a.duration_min} min</span>
+                    <span style={{ fontSize: '0.9rem' }}>{activityName(a.type)}</span>
+                    <span className="muted" style={{ fontSize: '0.76rem', marginLeft: 8 }}>{t('diet.activity.line', { date: fmtShort(a.date), n: a.duration_min })}</span>
                   </div>
-                  <span className="tnum muted" style={{ fontSize: '0.82rem', marginRight: 10 }}>~{a.calories_est} kcal</span>
-                  <button className="secondary" onClick={() => delActivity(a.id)} aria-label="Delete session"
+                  <span className="tnum muted" style={{ fontSize: '0.82rem', marginRight: 10 }}>~{fmtNumber(a.calories_est)} kcal</span>
+                  <button className="secondary" onClick={() => delActivity(a.id)} aria-label={t('diet.activity.delete')}
                     style={{ minWidth: 32, minHeight: 32, padding: 0, borderRadius: '50%', fontSize: '1rem' }}>×</button>
                 </div>
               ))
             )}
             <p className="muted" style={{ fontSize: '0.74rem', marginTop: '0.75rem' }}>
-              Burn is an estimate (METs). It doesn’t move your target directly — the weekly trend already
-              captures it, so adding it on top would double-count.
+              {t('diet.activity.note')}
             </p>
           </div>
 

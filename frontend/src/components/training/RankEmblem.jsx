@@ -14,6 +14,7 @@
  * are passed in, so the emblem, body map and badges always agree.
  */
 import React, { useId } from 'react'
+import { useT } from '../../i18n/I18nProvider'
 
 // Mirrors backend/app/services/training/ranks.py TIERS (ascending).
 export const TIERS = ['Wood', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Champion', 'Titan', 'Olympian']
@@ -135,8 +136,9 @@ function Body({ ti, fill, rim, hi }) {
  */
 export default function RankEmblem({ tier, division, color, size = 40, title }) {
   const gid = useId().replace(/:/g, '')
+  const { t, term } = useT()
   const ti = TIERS.indexOf(tier)
-  const label = title ?? (ti >= 0 ? `${tier} ${division || ''}`.trim() : 'Unranked')
+  const label = title ?? (ti >= 0 ? `${term('ranks.tiers', tier)} ${division || ''}`.trim() : t('ranks.unranked'))
 
   if (ti < 0) {
     return (

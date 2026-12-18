@@ -11,8 +11,10 @@ import { friendlyAuthError } from '../auth/auth'
 import AuthScreen, { GoogleButton, OrDivider } from '../auth/AuthScreen'
 import { ErrorBox } from '../components/ui/States'
 import { appRedirectUrl, landing, supabase } from '../lib/supabase'
+import { useT } from '../i18n/I18nProvider'
 
 export default function Login() {
+  const { t } = useT()
   const [mode, setMode] = useState('signin')   // 'signin' | 'forgot'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -47,31 +49,30 @@ export default function Login() {
 
   if (mode === 'forgot') {
     return (
-      <AuthScreen title="Reset your password" subtitle="We'll email you a link to set a new one.">
+      <AuthScreen title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')}>
         {resetSent ? (
           <div className="card">
             <p className="muted" style={{ margin: 0 }}>
-              If there's an account for <strong>{email.trim()}</strong>, a reset link is on
-              its way. Open it on this device to choose a new password.
+              {t('auth.reset.sent', { email: <strong>{email.trim()}</strong> })}
             </p>
           </div>
         ) : (
           <form onSubmit={sendReset} className="col" style={{ gap: '0.9rem' }}>
             <ErrorBox error={error} />
             <div className="form-group">
-              <label htmlFor="reset-email">Email</label>
+              <label htmlFor="reset-email">{t('common.email')}</label>
               <input id="reset-email" type="email" autoComplete="email"
                 value={email} onChange={e => setEmail(e.target.value)} required />
             </div>
             <button type="submit" disabled={busy || !email}>
-              {busy ? 'Sending…' : 'Send reset link'}
+              {busy ? t('auth.reset.sending') : t('auth.reset.send')}
             </button>
           </form>
         )}
         <p className="muted" style={{ marginTop: '1.25rem', fontSize: '0.85rem' }}>
           <button type="button" className="link-button"
             onClick={() => { setMode('signin'); setError(null); setResetSent(false) }}>
-            Back to sign in
+            {t('auth.reset.back')}
           </button>
         </p>
       </AuthScreen>
@@ -79,37 +80,36 @@ export default function Login() {
   }
 
   return (
-    <AuthScreen title="Log in" subtitle="Welcome back.">
+    <AuthScreen title={t('auth.login.title')} subtitle={t('auth.login.subtitle')}>
       <ErrorBox error={error} />
       <GoogleButton onError={setError} />
       <OrDivider />
       <form onSubmit={signIn} className="col" style={{ gap: '0.9rem' }}>
         <div className="form-group">
-          <label htmlFor="login-email">Email</label>
+          <label htmlFor="login-email">{t('common.email')}</label>
           <input id="login-email" type="email" autoComplete="email"
             value={email} onChange={e => setEmail(e.target.value)} required />
         </div>
         <div className="form-group">
-          <label htmlFor="login-password">Password</label>
+          <label htmlFor="login-password">{t('common.password')}</label>
           <input id="login-password" type="password" autoComplete="current-password"
             value={password} onChange={e => setPassword(e.target.value)} required />
         </div>
         <button type="submit" disabled={busy || !email || !password}>
-          {busy ? 'Logging in…' : 'Log in'}
+          {busy ? t('auth.login.loggingIn') : t('common.logIn')}
         </button>
       </form>
 
       <p className="muted" style={{ marginTop: '1rem', fontSize: '0.85rem' }}>
         <button type="button" className="link-button" onClick={() => { setMode('forgot'); setError(null) }}>
-          Forgot password?
+          {t('auth.login.forgot')}
         </button>
       </p>
       <p className="muted" style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>
-        New here, or have an invite? <Link to="/join">Create an account</Link>
+        {t('auth.login.newHere', { link: <Link to="/join">{t('auth.login.createAccount')}</Link> })}
       </p>
       <p className="muted" style={{ marginTop: '1.25rem', fontSize: '0.78rem' }}>
-        Used the app before the login update? Create your account again with the
-        same email — or use Continue with Google — and all your data comes with you.
+        {t('auth.login.legacyNote')}
       </p>
     </AuthScreen>
   )

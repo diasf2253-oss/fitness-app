@@ -6,14 +6,11 @@
  */
 
 /** The five stops, in order. `target` matches a `data-tour="…"` attribute on
- * the navigation links (bottom bar on a phone, sidebar on a computer). */
-export const TOUR_STEPS = [
-  { target: 'home',     title: 'Home',     text: 'Your day at a glance: weight trend, calories left and your streak.' },
-  { target: 'workout',  title: 'Workout',  text: 'Start a session here and log each set as you go.' },
-  { target: 'diet',     title: 'Diet',     text: 'Your calorie target, your goal and how your weight is really moving.' },
-  { target: 'history',  title: 'History',  text: 'Every workout you’ve logged, with your records along the way.' },
-  { target: 'settings', title: 'Settings', text: 'Connect Apple Health and adjust your targets any time.' },
-]
+ * the navigation links (bottom bar on a phone, sidebar on a computer).
+ * `title`/`text` are message keys (tour.steps.<target>.title/.text). */
+export const TOUR_STEPS = ['home', 'workout', 'diet', 'history', 'settings'].map(target => ({
+  target, title: `tour.steps.${target}.title`, text: `tour.steps.${target}.text`,
+}))
 
 /** Which nav link gets which tour stop. Links not listed get no attribute. */
 export const TOUR_TARGET_BY_ROUTE = {

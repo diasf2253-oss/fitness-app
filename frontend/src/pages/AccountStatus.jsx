@@ -6,35 +6,21 @@
 import React, { useState } from 'react'
 import { useAuth } from '../auth/auth'
 import AuthScreen from '../auth/AuthScreen'
+import { useT } from '../i18n/I18nProvider'
 
+// Copy lives in the message files under auth.status.<kind> (title, body);
+// `retry` names the retry button's key, when the screen has one.
 const COPY = {
-  pending: {
-    title: 'Waiting for approval',
-    body: "You're in the queue. You'll be let in personally once your account is approved — check back a bit later.",
-    retry: 'Check again',
-  },
-  disabled: {
-    title: 'Account disabled',
-    body: 'This account has been switched off. If that seems wrong, ask whoever invited you.',
-  },
-  unreachable: {
-    title: "Can't reach the server",
-    body: "You're signed in, but the app's server didn't answer. Check your connection and try again.",
-    retry: 'Try again',
-  },
-  server_error: {
-    title: 'Something went wrong on our side',
-    body: "You're signed in, but the app's server hit an error. It's not your connection — try again in a moment, and if it keeps happening, tell whoever invited you.",
-    retry: 'Try again',
-  },
-  unconfigured: {
-    title: "Login isn't set up",
-    body: 'This build has no Supabase settings (VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY). See notes/runbooks/SUPABASE.md.',
-  },
+  pending: { key: 'pending', retry: 'auth.status.pending.retry' },
+  disabled: { key: 'disabled' },
+  unreachable: { key: 'unreachable', retry: 'common.tryAgain' },
+  server_error: { key: 'serverError', retry: 'common.tryAgain' },
+  unconfigured: { key: 'unconfigured' },
 }
 
 export default function AccountStatus({ kind }) {
   const { refresh, logout } = useAuth()
+  const { t } = useT()
   const [busy, setBusy] = useState(false)
   const copy = COPY[kind] || COPY.unreachable
 
@@ -45,17 +31,17 @@ export default function AccountStatus({ kind }) {
   }
 
   return (
-    <AuthScreen title={copy.title}>
+    <AuthScreen title={t(`auth.status.${copy.key}.title`)}>
       <div className="card">
-        <p className="muted" style={{ marginTop: 0 }}>{copy.body}</p>
+        <p className="muted" style={{ marginTop: 0 }}>{t(`auth.status.${copy.key}.body`)}</p>
         {copy.retry && (
           <button style={{ width: '100%' }} onClick={retry} disabled={busy}>
-            {busy ? 'Checking…' : copy.retry}
+            {busy ? t('common.checking') : t(copy.retry)}
           </button>
         )}
         {kind !== 'unconfigured' && (
           <button className="secondary" style={{ width: '100%', marginTop: '0.6rem' }} onClick={logout}>
-            Log out
+            {t('common.logOut')}
           </button>
         )}
       </div>

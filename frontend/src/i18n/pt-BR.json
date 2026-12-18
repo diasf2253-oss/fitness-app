@@ -1,0 +1,1255 @@
+{
+  "common": {
+    "or": "ou",
+    "email": "E-mail",
+    "password": "Senha",
+    "name": "Nome",
+    "confirmPassword": "Confirmar senha",
+    "inviteCode": "Código de convite",
+    "logIn": "Entrar",
+    "logOut": "Sair",
+    "loggingOut": "Saindo…",
+    "save": "Salvar",
+    "saved": "✓ Salvo",
+    "reset": "Redefinir",
+    "tryAgain": "Tentar de novo",
+    "checking": "Verificando…",
+    "language": "Idioma",
+    "passwordsDontMatch": "As senhas não coincidem.",
+    "passwordTooShort": "A senha precisa ter pelo menos 8 caracteres.",
+    "back": "Voltar",
+    "next": "Próximo",
+    "done": "Concluir",
+    "continue": "Continuar",
+    "saving": "Salvando…",
+    "iUnderstand": "Entendi",
+    "male": "Masculino",
+    "female": "Feminino",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "edit": "Editar",
+    "close": "Fechar",
+    "loading": "Carregando…",
+    "today": "Hoje",
+    "yesterday": "Ontem",
+    "somethingWrong": "Algo deu errado — tente de novo."
+  },
+  "nav": {
+    "home": "Início",
+    "dashboard": "Painel",
+    "workout": "Treino",
+    "routines": "Rotinas",
+    "history": "Histórico",
+    "diet": "Dieta",
+    "insights": "Análises",
+    "report": "Relatório",
+    "ranks": "Ranks",
+    "settings": "Ajustes",
+    "generator": "Gerador de treino",
+    "exercises": "Biblioteca de exercícios",
+    "manualLog": "Registro manual",
+    "admin": "Admin",
+    "sectionGeneral": "Geral",
+    "sectionTools": "Ferramentas",
+    "sectionAdmin": "Admin"
+  },
+  "health": {
+    "freshness": {
+      "none": "sem dados",
+      "today": "hoje",
+      "yesterday": "ontem",
+      "daysAgo": {
+        "one": "há {count} dia",
+        "other": "há {count} dias"
+      }
+    },
+    "sidebar": {
+      "checkFailed": "Falha ao verificar a sincronização",
+      "status": "Saúde: {when}",
+      "notSynced": "Ainda não sincronizado"
+    },
+    "syncNow": "Sincronizar Saúde agora"
+  },
+  "auth": {
+    "google": {
+      "continue": "Continuar com o Google",
+      "signUp": "Cadastrar com o Google",
+      "opening": "Abrindo o Google…"
+    },
+    "errors": {
+      "invalidCredentials": "E-mail ou senha incorretos.",
+      "emailNotConfirmed": "Confirme seu e-mail primeiro — abra o link que enviamos e depois entre.",
+      "weakPassword": "Escolha uma senha mais forte (8+ caracteres).",
+      "tooManyAttempts": "Muitas tentativas — espere um minuto e tente de novo.",
+      "unreachable": "Não foi possível acessar o serviço de login — verifique sua conexão e tente de novo.",
+      "generic": "Algo deu errado — tente de novo."
+    },
+    "login": {
+      "title": "Entrar",
+      "subtitle": "Que bom te ver de novo.",
+      "loggingIn": "Entrando…",
+      "forgot": "Esqueceu a senha?",
+      "newHere": "É novo por aqui ou tem um convite? {link}",
+      "createAccount": "Criar uma conta",
+      "legacyNote": "Usava o app antes da atualização do login? Crie sua conta de novo com o mesmo e-mail — ou use Continuar com o Google — e todos os seus dados vêm junto."
+    },
+    "reset": {
+      "title": "Redefinir sua senha",
+      "subtitle": "Vamos te enviar por e-mail um link para criar uma nova.",
+      "sent": "Se existir uma conta para {email}, um link de redefinição está a caminho. Abra-o neste aparelho para escolher uma nova senha.",
+      "sending": "Enviando…",
+      "send": "Enviar link de redefinição",
+      "back": "Voltar para o login"
+    },
+    "join": {
+      "title": "Crie sua conta",
+      "subtitle": "Passo 1 de 2 — seu login.",
+      "codePlaceholder": "Pule se você já tinha uma conta",
+      "creating": "Criando conta…",
+      "create": "Criar conta",
+      "haveAccount": "Já tem uma conta? {link}",
+      "checkEmailTitle": "Confira seu e-mail",
+      "checkEmailBody": "Enviamos um link de confirmação para {email}. Abra-o neste aparelho — ele te traz de volta aqui, já conectado, para o último passo.",
+      "checkEmailHelp": "Nada depois de alguns minutos? Confira o spam ou {link}.",
+      "tryLoggingIn": "tente entrar"
+    },
+    "finish": {
+      "title": "Só mais um passo",
+      "subtitle": "Passo 2 de 2 — seu convite.",
+      "signedInAs": "Você está conectado como {email}. Digite o código de convite que você recebeu para entrar.",
+      "newLogin": "seu novo login",
+      "invalidCode": "Esse código de convite não é válido ou já foi usado.",
+      "joining": "Entrando…",
+      "join": "Entrar",
+      "wrongAccount": "Conta errada? {button}"
+    },
+    "newPassword": {
+      "title": "Crie uma nova senha",
+      "subtitle": "Escolha uma nova senha para concluir a redefinição.",
+      "label": "Nova senha",
+      "saving": "Salvando…",
+      "submit": "Salvar senha",
+      "cancel": "Cancelar e sair"
+    },
+    "status": {
+      "pending": {
+        "title": "Aguardando aprovação",
+        "body": "Você está na fila. Você vai ser liberado pessoalmente assim que sua conta for aprovada — volte daqui a pouco.",
+        "retry": "Verificar de novo"
+      },
+      "disabled": {
+        "title": "Conta desativada",
+        "body": "Esta conta foi desativada. Se isso parecer errado, fale com quem te convidou."
+      },
+      "unreachable": {
+        "title": "Não foi possível acessar o servidor",
+        "body": "Você está conectado, mas o servidor do app não respondeu. Verifique sua conexão e tente de novo."
+      },
+      "serverError": {
+        "title": "Algo deu errado do nosso lado",
+        "body": "Você está conectado, mas o servidor do app teve um erro. Não é a sua conexão — tente de novo em instantes e, se continuar, avise quem te convidou."
+      },
+      "unconfigured": {
+        "title": "O login não está configurado",
+        "body": "Esta versão não tem as configurações do Supabase (VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY). Veja notes/runbooks/SUPABASE.md."
+      }
+    }
+  },
+  "settings": {
+    "title": "Ajustes",
+    "account": {
+      "title": "Conta",
+      "password": "Senha",
+      "change": "Alterar",
+      "updated": "✓ Atualizada",
+      "new": "Nova",
+      "confirm": "Confirmar",
+      "newPlaceholder": "8+ caracteres",
+      "confirmPlaceholder": "Repita",
+      "newTooShort": "A nova senha precisa ter pelo menos 8 caracteres.",
+      "noMatch": "As novas senhas não coincidem.",
+      "updating": "Atualizando…",
+      "update": "Atualizar senha",
+      "othersLoggedOut": "Seus outros aparelhos conectados serão desconectados."
+    },
+    "language": {
+      "title": "Idioma",
+      "footer": "Muda o app na hora, em todos os aparelhos que você usa."
+    },
+    "profile": {
+      "title": "Perfil",
+      "footer": "Usado para ajustar as referências de força dos Ranks e as metas de micronutrientes na aba Dieta.",
+      "sex": "Sexo",
+      "male": "Masculino",
+      "female": "Feminino",
+      "age": "Idade",
+      "height": "Altura"
+    },
+    "preferences": {
+      "title": "Preferências",
+      "footer": "Rotinas com tempo de descanso próprio usam esse tempo em vez do padrão. A sequência aguenta essa quantidade de dias de descanso entre treinos.",
+      "sound": "Efeitos sonoros",
+      "soundHint": "Toques, fim de treino, subida de rank",
+      "restTimer": "Timer de descanso",
+      "minutes": "Minutos",
+      "seconds": "Segundos",
+      "min": "min",
+      "sec": "s",
+      "restDays": "Dias de descanso permitidos",
+      "tourAgain": "Ver o tour de novo"
+    },
+    "volume": {
+      "title": "Metas de volume semanal",
+      "footer": "Séries válidas por músculo por semana. A visão de séries por semana e o gerador de treino usam essas faixas.",
+      "minSets": "Mínimo de séries: {muscle}",
+      "maxSets": "Máximo de séries: {muscle}",
+      "save": "Salvar metas"
+    },
+    "trackers": {
+      "title": "Rastreadores",
+      "footer": "Tudo o que vale acompanhar ganha um rastreador — hábitos, humor de 1 a 5, números como minutos de leitura ou uma linha de diário. Eles aparecem no check-in do painel e no calendário.",
+      "kinds": {
+        "habit": "Hábito — feito / não feito, com sequências",
+        "number": "Número — qualquer métrica com unidade",
+        "scale": "Escala — nota de 1 a 5",
+        "text": "Texto — uma anotação tipo diário"
+      },
+      "kindBadge": {
+        "habit": "hábito",
+        "number": "número",
+        "scale": "escala",
+        "text": "texto"
+      },
+      "deleteTitle": "Excluir \"{name}\"?",
+      "deleteMessage": "O rastreador e todo o seu histórico serão removidos.",
+      "deleteConfirm": "Excluir rastreador",
+      "restore": "Restaurar",
+      "archive": "Arquivar",
+      "deleteHint": "Excluir rastreador e histórico",
+      "deleteLabel": "Excluir {name}",
+      "empty": "Nenhum rastreador ainda.",
+      "type": "Tipo",
+      "namePlaceholder": "ex.: Meditar",
+      "unit": "Unidade (opcional)",
+      "unitPlaceholder": "ex.: min, páginas, mg",
+      "add": "Adicionar rastreador"
+    },
+    "data": {
+      "title": "Dados",
+      "footer": "Adicione ou corrija dias à mão — registros manuais sempre valem mais que os dados sincronizados.",
+      "manualLog": "Registro manual"
+    }
+  },
+  "units": {
+    "kgPerWeek": "{value} kg/semana",
+    "kcal": "kcal",
+    "kcalPerDay": "kcal / dia",
+    "years": "anos"
+  },
+  "intro": {
+    "stages": {
+      "goal": "Objetivo",
+      "about": "Sobre você",
+      "plan": "Seu plano"
+    },
+    "progress": "Progresso",
+    "lockNote": "Libera com 3+ anos de treino",
+    "skip": "Pular por enquanto",
+    "saveError": "Algo deu errado. Suas respostas continuam aqui — tente de novo.",
+    "saveContinue": "Salvar e continuar",
+    "finish": "Concluir",
+    "skipHealth": "Pular — conecto depois",
+    "q": {
+      "reason": {
+        "title": "O que te traz aqui?",
+        "sub": "Escolha a opção que mais combina com você."
+      },
+      "goal": {
+        "title": "Qual é o seu objetivo?",
+        "sub": "Isso define a direção da sua meta de calorias."
+      },
+      "experience": {
+        "title": "Há quanto tempo você treina?",
+        "sub": "Algumas opções mais rápidas são liberadas com experiência."
+      },
+      "speed": {
+        "title": "Em que ritmo?",
+        "titleGain": "Em que ritmo você quer ganhar?",
+        "titleLose": "Em que ritmo você quer perder?",
+        "sub": "Você pode mudar isso quando quiser na página Dieta."
+      },
+      "days": {
+        "title": "Quantos dias por semana você treina?",
+        "sub": "Conte academia e esportes."
+      },
+      "sex": {
+        "title": "Qual é o seu sexo?",
+        "sub": "Usado na estimativa de calorias e nos ranks de força."
+      },
+      "age": {
+        "title": "Quantos anos você tem?",
+        "sub": "Usado na estimativa de calorias."
+      },
+      "height": {
+        "title": "Qual é a sua altura?",
+        "sub": "Usado na estimativa de calorias."
+      },
+      "weight": {
+        "title": "Quanto você pesa hoje?",
+        "sub": "Salvo como a pesagem de hoje."
+      },
+      "knowCalories": {
+        "title": "Você sabe sua meta diária de calorias?",
+        "sub": "Se não, sugerimos uma com base nas suas respostas."
+      },
+      "plan": {
+        "title": "Seu plano",
+        "sub": "Seu ponto de partida. Ele se ajusta toda semana pela tendência do seu peso."
+      },
+      "health": {
+        "title": "Conectar o Apple Saúde",
+        "sub": "Envie peso, passos e sono do seu iPhone automaticamente."
+      }
+    },
+    "reasons": {
+      "lose_fat": "Perder gordura",
+      "build_muscle": "Ganhar músculo",
+      "get_stronger": "Ficar mais forte",
+      "get_healthier": "Ficar mais saudável",
+      "exploring": "Só conhecendo"
+    },
+    "goals": {
+      "cut": "Perder gordura",
+      "cutHint": "cutting",
+      "maintain": "Manter",
+      "maintainHint": "manter o seu peso",
+      "bulk": "Ganhar músculo",
+      "bulkHint": "bulking",
+      "unsure": "Não tenho certeza",
+      "unsureHint": "começar na manutenção"
+    },
+    "experience": {
+      "new": "Começando agora",
+      "lt1": "Menos de 1 ano",
+      "1to3": "1–3 anos",
+      "3plus": "3+ anos"
+    },
+    "speeds": {
+      "steady": "Constante",
+      "moderate": "Moderado",
+      "aggressive": "Agressivo",
+      "leanBulk": "Bulking limpo",
+      "fasterBulk": "Bulking mais rápido"
+    },
+    "days": {
+      "label": {
+        "one": "{count} dia",
+        "other": "{count} dias"
+      },
+      "lockedLabel": {
+        "one": "{count} dia — {note}",
+        "other": "{count} dias — {note}"
+      },
+      "sevenLocked": "7 dias: libera com 3+ anos de treino.",
+      "unsure": "Não tenho certeza",
+      "unsureHint": "Vamos sugerir um plano de 4 dias"
+    },
+    "ageHint": "Entre 13 e 100.",
+    "heightHint": "Entre 100 e 250 cm.",
+    "weightHint": "Pode usar vírgula, ex.: 82,5.",
+    "knowYes": "Sim, vou digitar",
+    "knowNo": "Não, sugira uma para mim",
+    "caloriesEnterMin": "Digite pelo menos {min} kcal.",
+    "caloriesMin": "Pelo menos {min} kcal.",
+    "healthBody": "O iPhone não deixa apps web lerem o Apple Saúde, então um Atalho gratuito envia seus dados para cá. Instale uma vez; você pode rodá-lo quando quiser pelos Ajustes.",
+    "getShortcut": "Baixar o Atalho",
+    "plan": {
+      "calories": "Calorias",
+      "protein": "Proteína",
+      "proteinBad": "Digite um número inteiro de gramas.",
+      "goal": "Objetivo",
+      "upperLower": "Sugestão: Upper/Lower em 4 dias",
+      "upperLowerCreated": "Já criado — você pode mudar isso na página Rotinas.",
+      "upperLowerWill": "Nós criamos as rotinas para você.",
+      "upperLowerToggle": "Criar o plano Upper/Lower de 4 dias"
+    },
+    "goalLabel": {
+      "maintain": "Manter o seu peso",
+      "cut": "Perder gordura · {rate}",
+      "bulk": "Ganhar músculo · {rate}"
+    },
+    "reasonsText": {
+      "maintenance": "manutenção",
+      "cut": "um cutting de {rate}",
+      "bulk": "um bulking de {rate}",
+      "entered": "A meta que você digitou",
+      "based": {
+        "one": "Com base no seu porte, {count} dia de treino e {goal}",
+        "other": "Com base no seu porte, {count} dias de treino e {goal}"
+      },
+      "protein": "2 g por kg dos seus {weight} kg de peso corporal"
+    },
+    "warnings": {
+      "cut": "Perder 1 kg por semana é agressivo, mesmo para quem treina há anos. Você pode perder músculo, dormir pior, se recuperar mais devagar, ficar sem energia e com muita fome, e ter alterações hormonais (ex.: testosterona mais baixa ou menstruação irregular). Use só em fases curtas e desacelere se a força ou o sono caírem.",
+      "days": "Treinar todo dia não deixa nenhum dia inteiro de recuperação. Isso aumenta o risco de lesões por sobrecarga, estagnação e sono ruim. Mantenha algumas sessões leves e preste atenção a dores nas articulações ou cansaço."
+    }
+  },
+  "tour": {
+    "count": "{n} de {total}",
+    "skip": "Pular tour",
+    "steps": {
+      "home": {
+        "title": "Início",
+        "text": "Seu dia num relance: tendência do peso, calorias restantes e sua sequência."
+      },
+      "workout": {
+        "title": "Treino",
+        "text": "Comece uma sessão aqui e registre cada série enquanto treina."
+      },
+      "diet": {
+        "title": "Dieta",
+        "text": "Sua meta de calorias, seu objetivo e como seu peso está realmente mudando."
+      },
+      "history": {
+        "title": "Histórico",
+        "text": "Todos os treinos que você registrou, com seus recordes pelo caminho."
+      },
+      "settings": {
+        "title": "Ajustes",
+        "text": "Conecte o Apple Saúde e ajuste suas metas quando quiser."
+      }
+    }
+  },
+  "muscles": {
+    "chest": "Peito",
+    "back": "Costas",
+    "shoulders": "Ombros",
+    "biceps": "Bíceps",
+    "triceps": "Tríceps",
+    "quads": "Quadríceps",
+    "hamstrings": "Posteriores",
+    "glutes": "Glúteos",
+    "calves": "Panturrilhas",
+    "abs": "Abdômen",
+    "core": "Core",
+    "adductors": "Adutores",
+    "forearms": "Antebraços",
+    "traps": "Trapézio",
+    "full body": "Corpo inteiro",
+    "other": "Outros",
+    "front delts": "deltoide anterior",
+    "rear delts": "deltoide posterior",
+    "side delts": "deltoide lateral",
+    "brachialis": "braquial",
+    "lats": "dorsais",
+    "lower back": "lombar"
+  },
+  "equipment": {
+    "barbell": "barra",
+    "dumbbell": "halter",
+    "cable": "polia",
+    "machine": "máquina",
+    "bodyweight": "peso corporal",
+    "kettlebell": "kettlebell",
+    "band": "elástico",
+    "other": "outro",
+    "smith": "Smith"
+  },
+  "ranks": {
+    "tiers": {
+      "wood": "Madeira",
+      "bronze": "Bronze",
+      "silver": "Prata",
+      "gold": "Ouro",
+      "platinum": "Platina",
+      "diamond": "Diamante",
+      "champion": "Campeão",
+      "titan": "Titã",
+      "olympian": "Olímpico"
+    },
+    "unranked": "Sem rank"
+  },
+  "nutrients": {
+    "vitamin_a": "Vitamina A",
+    "vitamin_c": "Vitamina C",
+    "vitamin_d": "Vitamina D",
+    "vitamin_e": "Vitamina E",
+    "vitamin_k": "Vitamina K",
+    "thiamin": "Vitamina B1",
+    "riboflavin": "Vitamina B2",
+    "niacin": "Vitamina B3",
+    "pantothenic": "Vitamina B5",
+    "vitamin_b6": "Vitamina B6",
+    "folate": "Folato (B9)",
+    "vitamin_b12": "Vitamina B12",
+    "choline": "Colina",
+    "calcium": "Cálcio",
+    "iron": "Ferro",
+    "magnesium": "Magnésio",
+    "zinc": "Zinco",
+    "potassium": "Potássio",
+    "phosphorus": "Fósforo",
+    "selenium": "Selênio",
+    "iodine": "Iodo",
+    "manganese": "Manganês",
+    "copper": "Cobre",
+    "title": "Micronutrientes",
+    "empty": "Ainda sem dados de micronutrientes — registre alguns dias de alimentação no registro manual e o detalhamento aparece aqui.",
+    "avg": "média de {days} dias",
+    "vitamins": "Vitaminas",
+    "minerals": "Minerais",
+    "status": {
+      "low": "Baixo (abaixo de 70%)",
+      "slightly_low": "Um pouco baixo (70–99%)",
+      "meets": "Atinge a IDR",
+      "above": "Acima da IDR"
+    }
+  },
+  "states": {
+    "loading": "Carregando…",
+    "noData": "Ainda sem dados. {link}",
+    "logManually": "Registrar à mão ›",
+    "logIt": "Registrar ›",
+    "noHealthData": "Ainda sem dados de saúde.",
+    "noWeight": "Ainda sem pesagens.",
+    "noSteps": "Ainda sem dados de passos.",
+    "noSleep": "Ainda sem dados de sono.",
+    "noWeightPeriod": "Ainda sem pesagens neste período.",
+    "noSleepPeriod": "Ainda sem dados de sono neste período."
+  },
+  "confirm": {
+    "title": "Tem certeza?",
+    "confirm": "Confirmar"
+  },
+  "calendar": {
+    "prev": "Mês anterior",
+    "next": "Próximo mês"
+  },
+  "staging": {
+    "label": "Ambiente de testes"
+  },
+  "banner": {
+    "noWeight": "Peso não registrado hoje.",
+    "logWeight": "Registrar peso",
+    "dismiss": "Dispensar por hoje"
+  },
+  "charts": {
+    "range": "{n}D",
+    "rangeAria": "Mostrando {n} dias. Toque para mudar o período.",
+    "log": "+ Registrar",
+    "now": "AGORA",
+    "today": "HOJE",
+    "lastDays": " · últimos {n} dias"
+  },
+  "weight": {
+    "title": "⚖ Peso",
+    "logAria": "Registrar peso",
+    "avg7": "média 7 dias",
+    "noChange": "— sem mudança",
+    "estimated": "{value} (estim.)",
+    "avgSeries": "média 7d",
+    "hollowNote": "Pontos vazados são estimativas para os dias em que você não se pesou."
+  },
+  "goalBar": {
+    "logSteps": "Registrar passos",
+    "logSleep": "Registrar sono",
+    "perDayAvg": "{unit} / dia · média",
+    "hits": "{hits} de {logged} dias ≥ {goal}",
+    "aria": "{label}: média de {avg} {unit} por dia em {n} dias; meta de {goal} atingida em {hits} dias.",
+    "upTo": "até {goal}",
+    "over": "acima da meta"
+  },
+  "checkIn": {
+    "title": "Check-in diário",
+    "manage": "Gerenciar ›",
+    "empty": "Nenhum rastreador ainda — adicione hábitos, escalas ou métricas em {link}.",
+    "streak": "{n}d",
+    "scaleAria": "{name} {n} de 5",
+    "textPlaceholder": "Uma linha sobre hoje…"
+  },
+  "quickLog": {
+    "title": "Registro rápido",
+    "what": "O que registrar",
+    "metrics": {
+      "weight": "Peso",
+      "steps": "Passos",
+      "sleep": "Sono"
+    },
+    "day": "Dia",
+    "decrease": "Diminuir {what}",
+    "increase": "Aumentar {what}",
+    "weightStep": "peso em 0,1 kg",
+    "sleepStep": "sono em 15 minutos",
+    "weightAria": "Peso em kg",
+    "estimatedHint": "≈ estimado pelos dias próximos — ajuste ou digite seu peso real",
+    "stepsAria": "Passos",
+    "stepsUnit": "passos",
+    "hoursAria": "Horas dormidas",
+    "minutesAria": "Minutos dormidos",
+    "save": {
+      "weight": "Salvar peso",
+      "steps": "Salvar passos",
+      "sleep": "Salvar sono"
+    },
+    "more": "Mais opções (nutrição, tempo na cama) ›",
+    "errors": {
+      "weight": "Digite um peso primeiro",
+      "steps": "Digite os passos primeiro",
+      "sleep": "Digite quanto tempo você dormiu"
+    }
+  },
+  "restTimer": {
+    "complete": "Descanso concluído",
+    "nextSet": "Hora da próxima série.",
+    "pause": "Pausar timer",
+    "resume": "Retomar timer"
+  },
+  "picker": {
+    "newTitle": "Novo exercício",
+    "addTitle": "Adicionar exercício",
+    "search": "Buscar exercícios…",
+    "allMuscles": "Todos os grupos musculares",
+    "new": "+ Novo exercício",
+    "newNamed": "+ Novo exercício \"{name}\"",
+    "noMatch": "Nenhum exercício encontrado. Use “Novo exercício” acima para adicionar um.",
+    "nameRequired": "O nome é obrigatório",
+    "primaryMuscle": "Músculo principal",
+    "equipment": "Equipamento",
+    "namePlaceholder": "ex.: Supino na Smith",
+    "createAdd": "Criar e adicionar"
+  },
+  "dashboard": {
+    "greeting": {
+      "morning": "Bom {word}",
+      "morningWord": "dia",
+      "afternoon": "Boa {word}",
+      "afternoonWord": "tarde",
+      "evening": "Boa {word}",
+      "eveningWord": "noite"
+    },
+    "lede": "Veja como as coisas estão. {link}",
+    "insightsLink": "Análises ›",
+    "intake": {
+      "title": "Consumo de hoje",
+      "carbs": "{n} g carboidratos",
+      "calories": "Calorias",
+      "protein": "Proteína",
+      "fatCap": "Gordura (limite)",
+      "empty": "Nada registrado hoje. {link}"
+    },
+    "micros": "Micronutrientes ({n})",
+    "training": {
+      "title": "Treino",
+      "last7": "últimos 7 dias",
+      "volume": "kg de volume",
+      "sessions": "sessões",
+      "streak": "sequência",
+      "atRisk": "sequência · em risco",
+      "empty": "Nenhum treino nesta semana. {link}",
+      "startOne": "Começar um ›"
+    },
+    "steps": "👟 Passos",
+    "sleep": "☾ Sono",
+    "asleep": "dormindo",
+    "stepsUnit": "passos",
+    "hours": "{h}h {m}min"
+  },
+  "prs": {
+    "heaviest": "Mais pesado",
+    "best_1rm": "1RM estimado",
+    "best_volume": "Volume da série"
+  },
+  "day": {
+    "edit": "Editar ›",
+    "sessionLine": {
+      "one": "{volume} kg · {count} série",
+      "other": "{volume} kg · {count} séries"
+    },
+    "minutes": " · {n} min",
+    "weight": "Peso",
+    "est": "estim.",
+    "steps": "Passos",
+    "sleep": "Sono",
+    "intake": "Consumo",
+    "macros": "{kcal} kcal · {p}P/{c}C/{f}G",
+    "done": "✓ feito",
+    "nothing": "Nada registrado neste dia."
+  },
+  "micros": {
+    "fiber": "Fibras",
+    "sugar": "Açúcar",
+    "sat_fat": "Gordura saturada",
+    "mono_fat": "Gord. monoinsat.",
+    "poly_fat": "Gord. poli-insat.",
+    "cholesterol": "Colesterol",
+    "sodium": "Sódio",
+    "potassium": "Potássio",
+    "calcium": "Cálcio",
+    "magnesium": "Magnésio",
+    "iron": "Ferro",
+    "zinc": "Zinco",
+    "vitamin_a": "Vitamina A",
+    "vitamin_c": "Vitamina C",
+    "vitamin_d": "Vitamina D",
+    "vitamin_e": "Vitamina E",
+    "vitamin_k": "Vitamina K",
+    "vitamin_b6": "Vitamina B6",
+    "vitamin_b12": "Vitamina B12",
+    "thiamin": "Tiamina",
+    "riboflavin": "Riboflavina",
+    "niacin": "Niacina",
+    "folate": "Folato",
+    "caffeine": "Cafeína",
+    "water": "Água"
+  },
+  "diet": {
+    "meta": "Dieta",
+    "title": "Sua {em}",
+    "titleEm": "dieta",
+    "lede": "Uma meta de calorias adaptativa que se ajusta toda semana pela tendência do seu peso, e como estão seus micronutrientes.",
+    "floor": "mínimo {n}",
+    "ceiling": " · teto {n}",
+    "dailyTarget": "kcal · meta diária",
+    "goal": {
+      "lose": "Meta: perder {n} kg / semana",
+      "gain": "Meta: ganhar {n} kg / semana",
+      "maintain": "Mantendo o peso"
+    },
+    "weeklyChange": "mudança semanal",
+    "trendWeight": "peso de tendência",
+    "intake7": "consumo 7 dias",
+    "adaptsMondays": "Ajusta às segundas · próxima {date}",
+    "gathering": "Meta adaptativa · coletando dados",
+    "weighIns": {
+      "one": "{count} pesagem na última semana completa",
+      "other": "{count} pesagens na última semana completa"
+    },
+    "changeGoal": "Mudar objetivo",
+    "note": {
+      "gathering": "Coletando dados — a meta se ajusta toda segunda quando houver duas semanas seguidas com pelo menos {min} pesagens. Mantendo sua âncora de {target} kcal.",
+      "holding": {
+        "one": "Mantendo — a última semana completa teve só {count} pesagem; são necessárias {min} para ajustar.",
+        "other": "Mantendo — a última semana completa teve só {count} pesagens; são necessárias {min} para ajustar."
+      }
+    },
+    "weeklyGoal": "objetivo semanal",
+    "sliderAria": "Objetivo semanal de peso (kg por semana)",
+    "presets": {
+      "cut": "Cutting {n}",
+      "maintain": "Manter 0",
+      "bulk": "Bulking +0,5"
+    },
+    "goalReadout": "{value} kg / semana · {mode}",
+    "modes": {
+      "cut": "cutting",
+      "bulk": "bulking",
+      "maintain": "manter"
+    },
+    "proteinG": "Proteína (g)",
+    "fatG": "Gordura (g)",
+    "moves": "A meta se move ±100 kcal por semana rumo a esse objetivo — nunca fica abaixo do mínimo de {floor} kcal.",
+    "saveGoal": "Salvar objetivo",
+    "macros": {
+      "title": "Metas de macros",
+      "perDay": "por dia",
+      "protein": "proteína",
+      "fat": "gordura",
+      "carbs": "carboidratos",
+      "note": "Proteína e gordura ficam fixas; os carboidratos variam para completar as calorias restantes conforme a meta se ajusta. Edite em “Mudar objetivo”."
+    },
+    "activity": {
+      "title": "Atividade",
+      "days": "14 dias",
+      "duration": "Duração em minutos",
+      "add": "Adicionar",
+      "empty": "Nenhuma sessão registrada nos últimos 14 dias.",
+      "line": "{date} · {n} min",
+      "delete": "Excluir sessão",
+      "note": "O gasto é uma estimativa (METs). Ele não muda sua meta diretamente — a tendência semanal já o captura, então somá-lo contaria em dobro."
+    }
+  },
+  "activities": {
+    "football": "Futebol",
+    "judo": "Judô",
+    "padel": "Padel"
+  },
+  "history": {
+    "title": "Histórico",
+    "deleteTitle": "Excluir \"{name}\"?",
+    "deleteMessage": "{date} — as séries registradas serão removidas de vez, e os recordes e ranks serão recalculados sem elas.",
+    "deleteConfirm": "Excluir treino",
+    "empty": "Nenhum treino registrado ainda. Comece um pela aba Treino.",
+    "minutes": " · {n} min",
+    "inProgress": " · em andamento",
+    "deleteAria": "Excluir {name}",
+    "deleteHint": "Excluir sessão",
+    "select": "Selecione uma sessão.",
+    "loadingDetail": "Carregando detalhes…",
+    "noExercises": "Nenhum exercício registrado."
+  },
+  "sets": {
+    "warmup": "Aquecimento",
+    "set": "Série {n}"
+  },
+  "log": {
+    "back": "‹ Voltar",
+    "title": "Registro {em}",
+    "titleEm": "manual",
+    "lede": "Adicione ou corrija um dia. Salvar a mesma data de novo substitui o registro.",
+    "date": "Data",
+    "saved": "Salvo ✓",
+    "required": "Digite {what} primeiro",
+    "what": {
+      "weight": "um peso",
+      "steps": "os passos",
+      "asleep": "as horas dormidas",
+      "calories": "as calorias",
+      "protein": "a proteína",
+      "carbs": "os carboidratos",
+      "fat": "a gordura"
+    },
+    "weight": "Peso",
+    "weightKg": "Peso (kg)",
+    "estimateNote": "≈ estimativa interpolada — salva como estimativa a menos que você a edite",
+    "steps": "Passos",
+    "sleep": "Sono",
+    "asleepH": "Dormindo (h)",
+    "inBedH": "Na cama (h, opcional)",
+    "nutrition": "Nutrição",
+    "caloriesKcal": "Calorias (kcal)",
+    "proteinG": "Proteína (g)",
+    "carbsG": "Carboidratos (g)",
+    "fatG": "Gordura (g)"
+  },
+  "workout": {
+    "notes": {
+      "fromLast": "da última vez",
+      "placeholder": "Nota para a próxima vez…",
+      "add": "Adicionar"
+    },
+    "rank": {
+      "aria": "Seu rank: {rank}. Abrir ranks.",
+      "label": "seu rank",
+      "cta": "Ranks ›"
+    },
+    "start": {
+      "defaultName": "Treino {date}",
+      "title": "Comece um {em}",
+      "titleEm": "treino",
+      "empty": "+ Começar treino vazio",
+      "fromRoutine": "Ou comece a partir de uma rotina",
+      "exCount": "{n} ex"
+    },
+    "remove": {
+      "title": "Remover este exercício?",
+      "message": "As séries dele neste treino serão removidas.",
+      "confirm": "Remover"
+    },
+    "finish": {
+      "title": "Finalizar este treino?",
+      "message": "Ele será salvo no seu histórico.",
+      "confirm": "Finalizar treino",
+      "button": "Finalizar"
+    },
+    "discard": {
+      "title": "Descartar este treino?",
+      "message": "Todas as séries registradas serão excluídas. Isso não pode ser desfeito.",
+      "confirm": "Descartar"
+    },
+    "nameAria": "Nome do treino",
+    "renameHint": "Toque para renomear este treino",
+    "elapsed": "{time} decorridos",
+    "noExercises": "Nenhum exercício ainda. Adicione um para começar.",
+    "addExercise": "+ Adicionar exercício",
+    "discardButton": "Descartar treino",
+    "cols": {
+      "set": "Nº",
+      "kg": "kg",
+      "reps": "reps"
+    },
+    "addSet": "+ Adicionar série",
+    "set": {
+      "warmupHint": "Toque para marcar como aquecimento",
+      "warmupShort": "A",
+      "weightAria": "Peso (kg)",
+      "repsAria": "Repetições",
+      "markIncomplete": "Marcar série como incompleta",
+      "markComplete": "Marcar série como concluída",
+      "delete": "Excluir série"
+    },
+    "summary": {
+      "title": "Treino {em}",
+      "titleEm": "concluído",
+      "minutes": "minutos",
+      "volume": "kg de volume",
+      "sets": "séries",
+      "newPrs": "Novos recordes {em}",
+      "prev": "anterior {value}",
+      "noPrs": "Nenhum recorde novo nesta sessão — aparecer já é a vitória.",
+      "viewHistory": "Ver histórico"
+    }
+  },
+  "prsLong": {
+    "heaviest": "Maior peso",
+    "best_1rm": "Melhor 1RM estimado",
+    "best_volume": "Melhor volume de série"
+  },
+  "routines": {
+    "deleteTitle": "Excluir esta rotina?",
+    "deleteConfirm": "Excluir rotina",
+    "deleteSplitTitle": "Excluir a divisão \"{name}\"?",
+    "deleteSplitMessage": {
+      "one": "O {count} dia dela é mantido — só fica sem grupo.",
+      "other": "Os {count} dias dela são mantidos — só ficam sem grupo."
+    },
+    "deleteSplitConfirm": "Excluir divisão",
+    "splits": "Divisões",
+    "exercises": "Exercícios",
+    "newSplit": "+ Nova divisão",
+    "noSplits": "Nenhuma divisão ainda. Crie uma — ou comece por uma divisão pronta.",
+    "days": {
+      "one": "{count} dia",
+      "other": "{count} dias"
+    },
+    "open": "Abrir",
+    "deleteSplitAria": "Excluir divisão {name}",
+    "ungrouped": "Sem grupo",
+    "ungroupedNote": "Rotinas que ainda não estão em uma divisão.",
+    "backSplits": "‹ Divisões",
+    "newRoutine": "+ Nova rotina",
+    "noRoutines": "Nenhuma rotina nesta divisão ainda. Crie uma para começar.",
+    "exerciseCount": {
+      "one": "{count} exercício",
+      "other": "{count} exercícios"
+    },
+    "start": "Começar",
+    "newSplitTitle": "Nova divisão",
+    "nameOwn": "Dê um nome à sua",
+    "splitPlaceholder": "ex.: Upper / Lower",
+    "createEmpty": "Criar divisão vazia",
+    "orTemplate": "…ou comece por uma divisão pronta — os dias e seus exercícios são montados para você.",
+    "nameRequired": "O nome da rotina é obrigatório",
+    "editTitle": "Editar rotina",
+    "newTitle": "Nova rotina",
+    "nameLabel": "Nome da rotina",
+    "namePlaceholder": "ex.: Upper A",
+    "exercisesHeading": "Exercícios",
+    "noExercises": "Nenhum exercício ainda. Adicione abaixo.",
+    "replaceHint": "Trocar exercício",
+    "replaceAria": "Trocar {name}",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo",
+    "removeExercise": "Remover {name}",
+    "setWeight": "Peso da série {n}",
+    "setReps": "Repetições da série {n}",
+    "setRir": "RIR da série {n}",
+    "removeSet": "Remover série {n}",
+    "save": "Salvar rotina"
+  },
+  "exercises": {
+    "title": "Biblioteca de exercícios",
+    "routines": "Rotinas",
+    "new": "+ Novo",
+    "custom": "personalizado",
+    "also": " · também: {list}",
+    "brandAria": "Marca de {name}",
+    "brandPlaceholder": "marca (ex.: Hammer Strength)",
+    "deleteTitle": "Excluir este exercício personalizado?",
+    "deleteHint": "Excluir exercício",
+    "noMatch": "Nenhum exercício encontrado.",
+    "newTitle": "Novo exercício personalizado",
+    "name": "Nome",
+    "notes": "Notas (opcional)",
+    "create": "Criar exercício"
+  },
+  "exDetail": {
+    "prsTitle": "Recordes pessoais",
+    "heaviest": "kg máximo",
+    "e1rm": "1RM estimado",
+    "bestVol": "melhor vol. série",
+    "noSets": "Nenhuma série de trabalho concluída ainda neste exercício.",
+    "e1rmChart": "1RM estimado ao longo do tempo",
+    "e1rmSeries": "1RM est. (kg)",
+    "volumeChart": "Volume por sessão",
+    "volumeSeries": "Volume (kg)",
+    "noHistory": "Registre algumas séries para ver seus gráficos de progresso aqui."
+  },
+  "generator": {
+    "daysCount": {
+      "one": "{count} dia",
+      "other": "{count} dias"
+    },
+    "weekPlan": "plano semanal",
+    "weeklySets": "séries semanais vs meta",
+    "saving": "Salvando…",
+    "saveAs": "Salvar como minhas rotinas",
+    "replacesNote": "Substitui apenas rotinas geradas antes — as que você criou à mão ficam.",
+    "confirmTitle": "Salvar como suas rotinas?",
+    "confirmMessage": "Isso substitui rotinas geradas antes — as que você criou à mão não são afetadas.",
+    "confirmLabel": "Salvar programa",
+    "saved": {
+      "one": "{count} rotina salva.",
+      "other": "{count} rotinas salvas."
+    },
+    "replaced": " {n} anteriores substituídas.",
+    "opening": " Abrindo rotinas…",
+    "meta": "Treino",
+    "title": "Gerador de {em}",
+    "titleEm": "treinos",
+    "lede": "Escolha suas prioridades, dias e divisão — receba um programa que respeita suas metas de volume semanal.",
+    "priority": "músculos prioritários — toque em ordem, primeiro = maior",
+    "daysWeek": "Dias / semana",
+    "split": "Divisão",
+    "generating": "Gerando…",
+    "generate": "Gerar",
+    "notes": {
+      "priority_untrained": "{muscle} é prioridade, mas não é treinado em {split} de {days} dias — adicione um dia ou escolha outra divisão.",
+      "priority_top": "Músculos prioritários no topo da faixa-alvo (limitados ao máximo).",
+      "no_exercises": "Nenhum exercício associado a {muscle} — adicione alguns na biblioteca.",
+      "few_exercises": {
+        "one": "Só {count} exercício associado a {muscle}; adicione mais para variar.",
+        "other": "Só {count} exercícios associados a {muscle}; adicione mais para variar."
+      }
+    }
+  },
+  "series": {
+    "steps": "Passos",
+    "sleep (h)": "Sono (h)",
+    "calories": "Calorias",
+    "weight (kg)": "Peso (kg)",
+    "training volume (kg)": "Volume de treino (kg)"
+  },
+  "insights": {
+    "strength": {
+      "none": "sem relação real",
+      "weak": "fraca",
+      "moderate": "moderada",
+      "strong": "forte"
+    },
+    "positive": " positiva",
+    "negative": " negativa",
+    "pairLine": "{a} × {b}: {strength}{dir} · {n} dias",
+    "sets": {
+      "title": "Séries semanais / músculo",
+      "label": "séries de trabalho · só primário",
+      "week": "semana de {date}",
+      "thisWeek": " · esta semana",
+      "prev": "Semana anterior",
+      "next": "Próxima semana",
+      "note": "Cada série de trabalho concluída conta uma vez para o músculo primário do exercício (o envolvimento secundário nunca conta). As marcas indicam a faixa-alvo."
+    },
+    "rows": {
+      "volume": "Volume de treino",
+      "sessions": "Sessões",
+      "steps": "Passos / dia",
+      "sleep": "Sono / noite",
+      "calories": "Calorias / dia",
+      "protein": "Proteína / dia",
+      "weight": "Mudança de peso",
+      "scaleAvg": "{name} (média)"
+    },
+    "title": "O que os dados {em}",
+    "titleEm": "dizem",
+    "lede": "Esta semana contra a anterior, e quais números andam juntos.",
+    "weekly": {
+      "title": "Esta semana vs anterior",
+      "windows": "janelas de 7 dias",
+      "thisWeek": "esta semana",
+      "lastWeek": "semana passada"
+    },
+    "habits": "hábitos",
+    "splits": {
+      "title": "Em dias de treino",
+      "line": "{name} tem média de {with} em dias de treino contra {without} em dias de descanso",
+      "days": " · {a}/{b} dias"
+    },
+    "corr": {
+      "title": "Andando juntos",
+      "window": "últimos {n} dias",
+      "empty": "Ainda não há dados sobrepostos suficientes — os insights precisam de algumas semanas de registros. Continue.",
+      "note": "Correlação não é causalidade — e amostras pequenas enganam. Os pares precisam de pelo menos 10 dias sobrepostos para aparecer."
+    }
+  },
+  "report": {
+    "meta": "Revisão",
+    "title": "Seu {em}",
+    "titleEm": "relatório",
+    "lede": "Um retrato do treino, peso, dieta e sono — com um plano para a próxima semana.",
+    "periods": {
+      "weekly": "Semanal",
+      "biweekly": "Quinzenal"
+    },
+    "export": "↓ Exportar .md",
+    "prs": {
+      "title": "Novos recordes",
+      "aside": "{n} neste período",
+      "none": "Nenhum recorde novo neste período.",
+      "e1rm": "{n} kg 1RM",
+      "was": "era {n}"
+    },
+    "streak": {
+      "title": "Sequência",
+      "current": "atual",
+      "longest": "mais longa",
+      "atRisk": "⚠️ em risco"
+    },
+    "weight": {
+      "title": "Tendência do peso",
+      "aside": "média semanal"
+    },
+    "diet": {
+      "title": "Adesão à dieta",
+      "aside": "{n} dias registrados",
+      "none": "Sem dados para este período.",
+      "calories": "calorias na meta",
+      "protein": "proteína na meta"
+    },
+    "sleep": {
+      "title": "Sono",
+      "aside": "{n} noites",
+      "vsPrior": "{n} h vs anterior"
+    },
+    "plan": {
+      "title": "Plano para a próxima semana",
+      "calorie": "Meta de calorias {value}",
+      "goal": " · objetivo {goal} kg/sem · próximo ajuste {date}",
+      "onTrack": "Volume dentro da meta em todos os grupos musculares esta semana.",
+      "flag": "{count} séries · {status} ({low}–{high})",
+      "status": {
+        "under": "abaixo",
+        "over": "acima"
+      },
+      "thinking": "Pensando…",
+      "ai": "✦ Gerar plano com IA"
+    }
+  },
+  "ranksPage": {
+    "bodyMapAlt": "Mapa anatômico do corpo",
+    "front": "Frente",
+    "back": "Costas",
+    "lp": "· {n} PL",
+    "title": "Seus {em}",
+    "titleEm": "ranks",
+    "lede": "Onde sua força está na escada — por parte do corpo, pelo seu 1RM registrado e peso corporal.",
+    "needBodyweight": "Registre seu peso corporal para ver os ranks.",
+    "overall": "rank geral",
+    "average": {
+      "one": "Média do seu {count} músculo ranqueado",
+      "other": "Média dos seus {count} músculos ranqueados"
+    },
+    "firstRank": "Registre um levantamento para ganhar seu primeiro rank.",
+    "bodyMap": "Mapa do corpo",
+    "tapMuscle": "toque em um músculo",
+    "selectMuscle": "Selecione um músculo para ver o rank dele.",
+    "avgAcross": {
+      "one": "média de {count} exercício",
+      "other": "média de {count} exercícios"
+    },
+    "notTrackedLong": " — aparece no mapa, mas ainda não conta para o rank.",
+    "unrankedLong": " — sem rank · registre um exercício deste músculo para ranqueá-lo.",
+    "tiers": "níveis",
+    "groups": "Grupos musculares",
+    "allTime": "recordes de sempre",
+    "notTracked": "não contado",
+    "lifts": {
+      "one": "{count} exercício",
+      "other": "{count} exercícios"
+    },
+    "noTagged": "Aparece no mapa por anatomia, mas nenhum exercício está associado a ele ainda — não pode ter rank.",
+    "noLifts": "Nenhum exercício registrado para este músculo ainda — o rank dele é a média de todos os exercícios com que você o treina.",
+    "e1rmLine": "{n} kg 1RM · {set}"
+  },
+  "errors": {
+    "not_found": "{what} não encontrado(a) — pode ter sido excluído(a) em outro aparelho.",
+    "exercise_exists": "Você já tem um exercício com esse nome.",
+    "builtin_exercise": "Exercícios padrão não podem ser excluídos — só os que você criou.",
+    "unknown_template": "Essa divisão pronta não está disponível.",
+    "name_required": "Dê um nome primeiro.",
+    "note_required": "Escreva a nota primeiro.",
+    "goal_needs_veteran": "Um objetivo mais rápido que −0,5 kg/semana exige 3+ anos de treino.",
+    "days_needs_veteran": "Treinar 7 dias por semana exige 3+ anos de treino.",
+    "calorie_min": "As metas de calorias não podem ficar abaixo de {min} kcal.",
+    "invalid": "Esse valor não é permitido: {fields}.",
+    "server": "Algo deu errado no servidor. Tente de novo em instantes.",
+    "network": "Não foi possível falar com o servidor — verifique sua conexão.",
+    "things": {
+      "session": "Treino",
+      "routine": "Rotina",
+      "exercise": "Exercício",
+      "set": "Série",
+      "session_exercise": "Exercício",
+      "note": "Nota",
+      "tracker": "Rastreador",
+      "split": "Divisão",
+      "activity": "Atividade",
+      "plan_item": "Item do plano"
+    },
+    "fields": {
+      "goal_kg_per_week": "objetivo semanal",
+      "training_days_per_week": "dias de treino",
+      "training_experience": "experiência de treino",
+      "protein_target_g": "proteína",
+      "fat_max_g": "gordura",
+      "weight_kg": "peso",
+      "reps": "repetições",
+      "rir": "RIR",
+      "name": "nome",
+      "age": "idade",
+      "height_cm": "altura",
+      "steps": "passos",
+      "calories": "calorias",
+      "duration_min": "duração",
+      "language": "idioma",
+      "rest_seconds": "descanso"
+    }
+  },
+  "splits": {
+    "full_body": "Corpo inteiro",
+    "upper_lower": "Upper/Lower",
+    "ppl": "PPL",
+    "bro": "Divisão por grupo"
+  },
+  "splitDays": {
+    "full body": "Corpo inteiro",
+    "upper": "Upper",
+    "lower": "Lower",
+    "push": "Push",
+    "pull": "Pull",
+    "legs": "Legs",
+    "chest": "Peito",
+    "back": "Costas",
+    "shoulders": "Ombros",
+    "arms": "Braços"
+  },
+  "reportMd": {
+    "title": {
+      "weekly": "Relatório semanal",
+      "biweekly": "Relatório quinzenal"
+    },
+    "none": "_Sem dados para este período._",
+    "prsNone": "_Nenhum recorde novo neste período._",
+    "prWas": " (antes {n} kg)",
+    "prFirst": " (primeiro recorde)",
+    "prLine": "- **{exercise}** — 1RM est. {e1rm} kg{prev}, melhor série {set}",
+    "streakCurrent": {
+      "one": "- Atual: **{count}** treino seguido{risk}",
+      "other": "- Atual: **{count}** treinos seguidos{risk}"
+    },
+    "atRisk": " · ⚠️ em risco",
+    "streakLongest": "- Mais longa: {n}",
+    "bodyweight": "- {start} kg → {end} kg ({arrow} {change} kg, média semanal)",
+    "calories": "- Calorias dentro da meta: **{pct}%** ({on}/{days} dias registrados)",
+    "protein": "- Proteína na meta: **{pct}%** ({on}/{days})",
+    "sleep": {
+      "one": "- Média de **{hours} h** em {count} noite{trend}",
+      "other": "- Média de **{hours} h** em {count} noites{trend}"
+    },
+    "sleepTrend": " ({change} h vs anterior)",
+    "calorieTarget": "- Meta de calorias: **{kcal} kcal** ({goal}; próximo ajuste {date})",
+    "flag": "- {muscle}: {count} séries — **{status}** da meta ({low}–{high})",
+    "status": {
+      "under": "abaixo",
+      "over": "acima"
+    }
+  }
+}

@@ -9,6 +9,7 @@
  */
 import React, { useEffect, useState } from 'react'
 import { apiFetch } from '../../lib/api'
+import { useT } from '../../i18n/I18nProvider'
 
 /**
  * {exercise_id: {ranked, tier, division, lp, color}} for every visible
@@ -35,14 +36,15 @@ export function rankAccent(rank) {
 
 /** "Gold II" pill in the tier colour. Renders nothing for an unranked exercise. */
 export function RankBadge({ rank, style }) {
+  const { term } = useT()
   if (!rank?.ranked) return null
   return (
     <span
       className="badge"
-      title={`${rank.tier} ${rank.division} · ${rank.lp} LP`}
+      title={`${term('ranks.tiers', rank.tier)} ${rank.division} · ${rank.lp} LP`}
       style={{ background: 'transparent', color: rank.color, borderColor: rank.color, ...style }}
     >
-      {rank.tier} {rank.division}
+      {term('ranks.tiers', rank.tier)} {rank.division}
     </span>
   )
 }

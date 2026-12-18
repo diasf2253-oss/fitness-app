@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react'
 import { apiFetch } from '../../lib/api'
 import { HEALTH_SHORTCUT_NAME, HEALTH_SHORTCUT_URL } from '../../lib/env'
 import { SYNC_COMPLETE_EVENT } from '../../local/sync'
+import { t } from '../../i18n'
 
 /**
  * iOS/iPadOS detection. The second clause catches modern iPadOS, which
@@ -59,10 +60,10 @@ export function runHealthShortcut() {
 
 /** Human phrasing for a staleness in days. */
 export function freshnessLabel(days) {
-  if (days === null || days === undefined) return 'no data'
-  if (days <= 0) return 'today'
-  if (days === 1) return 'yesterday'
-  return `${days} days ago`
+  if (days === null || days === undefined) return t('health.freshness.none')
+  if (days <= 0) return t('health.freshness.today')
+  if (days === 1) return t('health.freshness.yesterday')
+  return t('health.freshness.daysAgo', { count: days })
 }
 
 /**
@@ -158,11 +159,11 @@ export function useSyncStatus() {
  * The "Sync now" button. iOS only — everywhere else the Shortcut can't run,
  * and a dead button is worse than no button.
  */
-export function SyncNowButton({ className = 'secondary', style, label = 'Sync Health now' }) {
+export function SyncNowButton({ className = 'secondary', style, label }) {
   if (!isIOS()) return null
   return (
     <button className={className} style={style} onClick={runHealthShortcut}>
-      {label}
+      {label || t('health.syncNow')}
     </button>
   )
 }

@@ -7,14 +7,18 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { apiFetch } from '../../lib/api'
+import { useT } from '../../i18n/I18nProvider'
 
 function isoOf(year, month, day) {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
-const DOW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+// Monday-first weekday initials in the current language (2026-01-05 was a Monday).
+const weekdays = lang => Array.from({ length: 7 }, (_, i) =>
+  new Date(2026, 0, 5 + i).toLocaleDateString(lang, { weekday: 'short' }).replace('.', '').slice(0, 2))
 
 export default function MonthCalendar({ selected, onSelect }) {
+  const { t, lang, fmtDate } = useT()
   const today = new Date()
   const [year, setYear] = useState(today.getFullYear())
   const [month, setMonth] = useState(today.getMonth() + 1) // 1-12
@@ -50,19 +54,17 @@ export default function MonthCalendar({ selected, onSelect }) {
   }, [year, month])
 
   const todayIso = isoOf(today.getFullYear(), today.getMonth() + 1, today.getDate())
-  const monthLabel = new Date(year, month - 1).toLocaleDateString('en-US', {
-    month: 'long', year: 'numeric',
-  })
+  const monthLabel = fmtDate(new Date(year, month - 1), { month: 'long', year: 'numeric' })
 
   return (
     <div className="card">
       <div className="cal-head">
         <span className="cal-month">{monthLabel}</span>
-        <button className="cal-nav-btn" onClick={() => shift(-1)} aria-label="Previous month">‹</button>
-        <button className="cal-nav-btn" onClick={() => shift(1)} aria-label="Next month">›</button>
+        <button className="cal-nav-btn" onClick={() => shift(-1)} aria-label={t('calendar.prev')}>‹</button>
+        <button className="cal-nav-btn" onClick={() => shift(1)} aria-label={t('calendar.next')}>›</button>
       </div>
       <div className="cal-grid">
-        {DOW.map(d => <span key={d} className="cal-dow">{d}</span>)}
+        {weekdays(lang).map((d, i) => <span key={i} className="cal-dow">{d}</span>)}
         {cells.map((day, i) => {
           if (day === null) return <span key={`x${i}`} className="cal-cell empty" />
           const iso = isoOf(year, month, day)

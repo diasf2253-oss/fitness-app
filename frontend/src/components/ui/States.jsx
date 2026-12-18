@@ -5,9 +5,11 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { openQuickLog } from '../training/QuickLog'
+import { useT } from '../../i18n/I18nProvider'
 
-export function Loading({ label = 'Loading…' }) {
-  return <div className="loading">{label}</div>
+export function Loading({ label }) {
+  const { t } = useT()
+  return <div className="loading">{label || t('states.loading')}</div>
 }
 
 export function ErrorBox({ error }) {
@@ -41,9 +43,10 @@ export function EmptyState({ children }) {
  * EmptyState card). With no children it falls back to a "log manually" nudge.
  */
 export function EmptyNote({ children }) {
+  const { t } = useT()
   return (
     <p className="muted" style={{ textAlign: 'center', padding: '1.1rem 0' }}>
-      {children || <>No data yet. <Link to="/log">Log manually ›</Link></>}
+      {children || t('states.noData', { link: <Link to="/log">{t('states.logManually')}</Link> })}
     </p>
   )
 }
@@ -52,14 +55,16 @@ export function EmptyNote({ children }) {
  * Empty note for a weight / steps / sleep chart. Health sync is paused, so
  * the fix is logging it: `log` ('weight' | 'steps' | 'sleep') opens the
  * quick-log sheet on that tab; without it, link to the full manual log.
+ * `text` is the already-translated sentence ("No sleep data yet.").
  */
-export function NoHealthDataNote({ metric = 'health data', log }) {
+export function NoHealthDataNote({ text, log }) {
+  const { t } = useT()
   return (
     <p className="muted" style={{ textAlign: 'center', padding: '1.1rem 0' }}>
-      No {metric} yet.{' '}
+      {text || t('states.noHealthData')}{' '}
       {log
-        ? <button type="button" className="link-button" onClick={() => openQuickLog(log)}>Log it ›</button>
-        : <Link to="/log">Log it ›</Link>}
+        ? <button type="button" className="link-button" onClick={() => openQuickLog(log)}>{t('states.logIt')}</button>
+        : <Link to="/log">{t('states.logIt')}</Link>}
     </p>
   )
 }

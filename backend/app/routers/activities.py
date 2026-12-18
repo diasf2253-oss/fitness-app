@@ -14,6 +14,7 @@ from app.core.db import get_db
 from app.models import Activity, User, WeightLog
 from app.schemas import ActivityCreate, ActivityOut
 from app.services.diet.activity_burn import activity_kcal
+from app.core.errors import not_found
 
 router = APIRouter(prefix="/api/activities", tags=["activities"])
 
@@ -84,7 +85,7 @@ def delete_activity(
 ):
     a = db.get(Activity, activity_id)
     if not a or a.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Activity not found")
+        raise not_found("activity")
     db.delete(a)
     db.commit()
     return None

@@ -51,6 +51,7 @@ from app.schemas import (
     SetUpdate,
 )
 from app.services.training.routine_notes import consume_pending_notes
+from app.core.errors import not_found
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
@@ -83,7 +84,7 @@ def start_session(
     if body.routine_id:
         routine = db.get(Routine, body.routine_id)
         if not routine or routine.user_id != user_id:
-            raise HTTPException(status_code=404, detail="Routine not found")
+            raise not_found("routine")
         for re in sorted(routine.exercises, key=lambda x: x.position):
             se = SessionExercise(
                 user_id=user_id,
@@ -153,7 +154,7 @@ def get_session(
 ):
     s = db.get(Session, session_id)
     if not s or s.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Session not found")
+        raise not_found("session")
     return s
 
 
@@ -166,7 +167,7 @@ def update_session(
 ):
     s = db.get(Session, session_id)
     if not s or s.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Session not found")
+        raise not_found("session")
     for field, value in body.model_dump(exclude_unset=True).items():
         setattr(s, field, value)
     db.commit()
@@ -182,7 +183,7 @@ def delete_session(
 ):
     s = db.get(Session, session_id)
     if not s or s.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Session not found")
+        raise not_found("session")
     db.delete(s)
     db.commit()
 
@@ -205,7 +206,7 @@ def get_previous_sets(
     """
     current = db.get(Session, session_id)
     if not current or current.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Session not found")
+        raise not_found("session")
 
     # Find the latest SessionExercise for this exercise before the current session
     prev_se = (
@@ -239,13 +240,13 @@ def add_exercise_to_session(
     user_id = current_user.id
     s = db.get(Session, session_id)
     if not s or s.user_id != user_id:
-        raise HTTPException(status_code=404, detail="Session not found")
+        raise not_found("session")
     ex = db.query(Exercise).filter(
         Exercise.id == body.exercise_id,
         or_(Exercise.user_id.is_(None), Exercise.user_id == user_id),
     ).first()
     if not ex:
-        raise HTTPException(status_code=404, detail="Exercise not found")
+        raise not_found("exercise")
 
     se = SessionExercise(
         user_id=user_id,
@@ -273,7 +274,7 @@ def remove_exercise_from_session(
 ):
     se = db.get(SessionExercise, se_id)
     if not se or se.session_id != session_id or se.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Session exercise not found")
+        raise not_found("session_exercise")
     db.delete(se)
     db.commit()
 
@@ -296,7 +297,7 @@ def add_set(
 ):
     se = db.get(SessionExercise, se_id)
     if not se or se.session_id != session_id or se.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Session exercise not found")
+        raise not_found("session_exercise")
     new_set = Set(user_id=current_user.id, session_exercise_id=se_id, **body.model_dump())
     db.add(new_set)
     db.commit()
@@ -318,7 +319,7 @@ def update_set(
 ):
     s = db.get(Set, set_id)
     if not s or s.session_exercise_id != se_id or s.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Set not found")
+        raise not_found("set")
     for field, value in body.model_dump(exclude_unset=True).items():
         setattr(s, field, value)
     # Auto-set completed_at when marking complete, if not explicitly provided
@@ -342,6 +343,6 @@ def delete_set(
 ):
     s = db.get(Set, set_id)
     if not s or s.session_exercise_id != se_id or s.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Set not found")
+        raise not_found("set")
     db.delete(s)
     db.commit()

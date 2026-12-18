@@ -560,6 +560,8 @@ class AppSettings(UpdatedAtMixin, Base):
     # account that predates the tour) and counts as seen; the intro sets False,
     # finishing or skipping the tour sets True.
     tour_seen: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    # Interface language: 'en' | 'pt-BR' | 'de'. NULL = never chosen ⇒ English.
+    language: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)
 
     # ---- Adaptive calorie engine (anchored weekly-trend step model) ----
     # Signed weekly bodyweight goal (kg/week): negative = cut, 0 = maintain,

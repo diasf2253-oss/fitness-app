@@ -10,6 +10,7 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { TOUR_STEPS, cardPosition, visibleRect } from './tourLogic'
+import { useT } from '../../i18n/I18nProvider'
 
 /** Lets any screen (Settings' "Show the tour again") start the tour. */
 export const TourContext = createContext({ startTour: () => {} })
@@ -22,6 +23,7 @@ function measure(target) {
 }
 
 export default function Tour({ onClose }) {
+  const { t } = useT()
   const [index, setIndex] = useState(0)
   // Glide between stops, but appear in place the first time (no slide in
   // from the corner while the first position is being measured).
@@ -88,16 +90,16 @@ export default function Tour({ onClose }) {
         <div className="tour-dim" aria-hidden="true" />
       )}
       <div className="tour-card" ref={cardRef} style={{ top: pos.top, left: pos.left }}>
-        <div className="tour-count">{index + 1} of {TOUR_STEPS.length}</div>
-        <h2 id="tour-title" className="tour-title">{step.title}</h2>
-        <p id="tour-text" className="tour-text">{step.text}</p>
+        <div className="tour-count">{t('tour.count', { n: index + 1, total: TOUR_STEPS.length })}</div>
+        <h2 id="tour-title" className="tour-title">{t(step.title)}</h2>
+        <p id="tour-text" className="tour-text">{t(step.text)}</p>
         <div className="tour-actions">
-          {!last && <button type="button" className="tour-skip" onClick={onClose}>Skip tour</button>}
+          {!last && <button type="button" className="tour-skip" onClick={onClose}>{t('tour.skip')}</button>}
           {index > 0 && (
-            <button type="button" className="tour-back" onClick={() => setIndex(i => i - 1)}>Back</button>
+            <button type="button" className="tour-back" onClick={() => setIndex(i => i - 1)}>{t('common.back')}</button>
           )}
           <button type="button" className="tour-next" ref={nextRef} onClick={next}>
-            {last ? 'Done' : 'Next'}
+            {last ? t('common.done') : t('common.next')}
           </button>
         </div>
       </div>

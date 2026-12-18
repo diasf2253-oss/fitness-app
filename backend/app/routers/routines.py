@@ -14,6 +14,7 @@ from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import Exercise, Routine, RoutineExercise, User
 from app.schemas import RoutineCreate, RoutineOut, RoutineUpdate
+from app.core.errors import not_found
 
 router = APIRouter(prefix="/api/routines", tags=["routines"])
 
@@ -38,10 +39,7 @@ def _build_routine_exercises(
             .first()
         )
         if not ex:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Exercise {ex_def.exercise_id} not found",
-            )
+            raise not_found("exercise")
         routine.exercises.append(
             RoutineExercise(
                 user_id=user_id,
@@ -97,7 +95,7 @@ def get_routine(
 ):
     r = db.get(Routine, routine_id)
     if not r or r.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Routine not found")
+        raise not_found("routine")
     return r
 
 
@@ -110,7 +108,7 @@ def update_routine(
 ):
     r = db.get(Routine, routine_id)
     if not r or r.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Routine not found")
+        raise not_found("routine")
     if body.name is not None:
         r.name = body.name
     if body.split_id is not None:
@@ -132,6 +130,6 @@ def delete_routine(
 ):
     r = db.get(Routine, routine_id)
     if not r or r.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Routine not found")
+        raise not_found("routine")
     db.delete(r)
     db.commit()

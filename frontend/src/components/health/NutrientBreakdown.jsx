@@ -6,13 +6,15 @@
  */
 import React from 'react'
 import WidgetLabel from '../ui/WidgetLabel'
+import { useT } from '../../i18n/I18nProvider'
 
 // Calm-palette mapping of the four RDA bands.
+// Legend text: nutrients.status.<band> in the message files.
 const STATUS = {
-  low:          { legend: 'Low (under 70%)',        color: '#cf7d45' },
-  slightly_low: { legend: 'Slightly low (70–99%)',  color: '#f8d794' },
-  meets:        { legend: 'Meets RDA',              color: '#8fae74' },
-  above:        { legend: 'Above RDA',              color: '#7aa6cf' },
+  low:          { color: '#cf7d45' },
+  slightly_low: { color: '#f8d794' },
+  meets:        { color: '#8fae74' },
+  above:        { color: '#7aa6cf' },
 }
 
 function fmtAmount(v) {
@@ -22,14 +24,15 @@ function fmtAmount(v) {
 }
 
 function NutrientRow({ n }) {
+  const { t, term, fmtNumber } = useT()
   const s = STATUS[n.status] || STATUS.meets
   const pctText = n.pct > 400 ? '>400%' : `${n.pct}%`
   return (
     <div style={{ marginBottom: '0.7rem' }}>
       <div className="row" style={{ justifyContent: 'space-between', gap: '0.6rem', marginBottom: 5 }}>
-        <span style={{ fontSize: '0.9rem' }}>{n.label}</span>
+        <span style={{ fontSize: '0.9rem' }}>{term('nutrients', n.name) === n.name ? n.label : term('nutrients', n.name)}</span>
         <span className="row" style={{ gap: 8, flexShrink: 0 }}>
-          <span className="tnum muted" style={{ fontSize: '0.8rem' }}>~{fmtAmount(n.amount)} {n.unit}</span>
+          <span className="tnum muted" style={{ fontSize: '0.8rem' }}>~{fmtNumber(fmtAmount(n.amount))} {n.unit}</span>
           <span
             className="nutri-pill tnum"
             style={{ color: s.color, background: `${s.color}22`, borderColor: `${s.color}55` }}
@@ -46,13 +49,13 @@ function NutrientRow({ n }) {
 }
 
 export default function NutrientBreakdown({ nutrients, days }) {
+  const { t } = useT()
   if (!nutrients || nutrients.length === 0) {
     return (
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Micronutrients</h3>
+        <h3 style={{ marginTop: 0 }}>{t('nutrients.title')}</h3>
         <p className="muted" style={{ fontSize: '0.85rem' }}>
-          No micronutrient data yet — log a few days of food in the manual log
-          and the breakdown appears here.
+          {t('nutrients.empty')}
         </p>
       </div>
     )
@@ -64,28 +67,28 @@ export default function NutrientBreakdown({ nutrients, days }) {
   return (
     <div className="card">
       <div className="row" style={{ marginBottom: '0.7rem' }}>
-        <h3 style={{ margin: 0, flex: 1 }}>Micronutrients</h3>
-        <WidgetLabel>{days}-day avg</WidgetLabel>
+        <h3 style={{ margin: 0, flex: 1 }}>{t('nutrients.title')}</h3>
+        <WidgetLabel>{t('nutrients.avg', { days })}</WidgetLabel>
       </div>
 
       <div className="row" style={{ gap: '0.9rem 1.1rem', flexWrap: 'wrap', marginBottom: '1.15rem' }}>
         {Object.entries(STATUS).map(([k, s]) => (
           <span key={k} className="row" style={{ gap: 6 }}>
             <span style={{ width: 10, height: 10, borderRadius: 3, background: s.color, flexShrink: 0 }} />
-            <span className="muted" style={{ fontSize: '0.72rem' }}>{s.legend}</span>
+            <span className="muted" style={{ fontSize: '0.72rem' }}>{t(`nutrients.status.${k}`)}</span>
           </span>
         ))}
       </div>
 
       {vitamins.length > 0 && (
         <div style={{ marginBottom: '1.1rem' }}>
-          <div className="inst" style={{ marginBottom: '0.7rem' }}>Vitamins</div>
+          <div className="inst" style={{ marginBottom: '0.7rem' }}>{t('nutrients.vitamins')}</div>
           {vitamins.map(n => <NutrientRow key={n.name} n={n} />)}
         </div>
       )}
       {minerals.length > 0 && (
         <div>
-          <div className="inst" style={{ marginBottom: '0.7rem' }}>Minerals</div>
+          <div className="inst" style={{ marginBottom: '0.7rem' }}>{t('nutrients.minerals')}</div>
           {minerals.map(n => <NutrientRow key={n.name} n={n} />)}
         </div>
       )}

@@ -24,6 +24,7 @@ const DEFAULT_SETTINGS = {
   age: 19, height_cm: null, onboarded: false,
   intro_reason: null, training_experience: null, training_days_per_week: null,
   tour_seen: null,   // null = predates the tour, counts as seen
+  language: null,    // null = never chosen ⇒ English (src/i18n)
   goal_kg_per_week: -0.5, adapt_step_kcal: 100, adapt_tolerance_kg: 0.15,
   calorie_floor: 1800, calorie_ceiling: null, last_adapted_week: null,
   volume_targets: null, streak_rest_gap: 1, default_rest_seconds: 120,
@@ -380,7 +381,7 @@ export const overviewRoutes = [
       // Same rules the server enforces (422) — the phone saves here and syncs
       // later, so without this the server's check would never run for it.
       const error = settingsSaveError(s, body)
-      if (error) throw new LocalApiError(422, error)
+      if (error) throw new LocalApiError(422, error.detail, error.code, error.params)
       const row = {
         ...s,
         ...Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined)),

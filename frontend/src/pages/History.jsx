@@ -11,11 +11,12 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import { Loading, ErrorBox, EmptyState } from '../components/ui/States'
 import { confirmAction } from '../components/ui/ConfirmSheet'
+import { useT } from '../i18n/I18nProvider'
+import { fmtDate as formatDay } from '../i18n'
 
 // Format an ISO datetime (stored UTC, naive) into a friendly local string
 function fmtDate(iso) {
-  const d = new Date(iso + 'Z')
-  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+  return formatDay(new Date(iso + 'Z'), { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 function durationMin(started, ended) {
@@ -52,6 +53,7 @@ function Chevron({ open }) {
 }
 
 export default function History() {
+  const { t, fmtNumber } = useT()
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -76,9 +78,9 @@ export default function History() {
 
   async function deleteSession(s) {
     if (!(await confirmAction({
-      title: `Delete "${s.name}"?`,
-      message: `${fmtDate(s.started_at)} — its logged sets are removed for good, and PRs and ranks will recompute without them.`,
-      confirmLabel: 'Delete workout', danger: true,
+      title: t('history.deleteTitle', { name: s.name }),
+      message: t('history.deleteMessage', { date: fmtDate(s.started_at) }),
+      confirmLabel: t('history.deleteConfirm'), danger: true,
     }))) return
     try {
       await apiFetch(`/api/sessions/${s.id}`, { method: 'DELETE' })
@@ -91,12 +93,12 @@ export default function History() {
 
   return (
     <div className="page wide">
-      <h1>History</h1>
+      <h1>{t('history.title')}</h1>
       <ErrorBox error={error} />
       {loading && <Loading />}
 
       {!loading && sessions.length === 0 && (
-        <EmptyState>No workouts logged yet. Start one from the Workout tab.</EmptyState>
+        <EmptyState>{t('history.empty')}</EmptyState>
       )}
 
       {sessions.length > 0 && (
@@ -117,12 +119,12 @@ export default function History() {
                       <div className="muted" style={{ fontSize: '0.8rem' }}>
                         {fmtDate(s.started_at)}
                         {s.ended_at
-                          ? ` · ${durationMin(s.started_at, s.ended_at)} min`
-                          : <span className="text-warning"> · in progress</span>}
+                          ? t('history.minutes', { n: fmtNumber(durationMin(s.started_at, s.ended_at)) })
+                          : <span className="text-warning">{t('history.inProgress')}</span>}
                       </div>
                     </div>
                     <button
-                      className="secondary" aria-label={`Delete ${s.name}`} title="Delete session"
+                      className="secondary" aria-label={t('history.deleteAria', { name: s.name })} title={t('history.deleteHint')}
                       style={{ minWidth: 36, padding: '0.25rem 0.5rem', color: 'var(--color-danger)' }}
                       onClick={e => { e.stopPropagation(); deleteSession(s) }}
                     >
@@ -148,14 +150,14 @@ export default function History() {
                       <h3 style={{ margin: 0, flex: 1 }}>{selected.name}</h3>
                       <span className="muted" style={{ fontSize: '0.8rem' }}>
                         {fmtDate(selected.started_at)}
-                        {selected.ended_at && ` · ${durationMin(selected.started_at, selected.ended_at)} min`}
+                        {selected.ended_at && t('history.minutes', { n: fmtNumber(durationMin(selected.started_at, selected.ended_at)) })}
                       </span>
                     </div>
                     <SessionDetail sessionId={selected.id} />
                   </>
                 ) : (
                   <p className="muted" style={{ textAlign: 'center', padding: '1rem 0' }}>
-                    Select a session.
+                    {t('history.select')}
                   </p>
                 )}
               </div>
@@ -169,6 +171,7 @@ export default function History() {
 
 // Expanded detail — lazy-loads the full session
 function SessionDetail({ sessionId }) {
+  const { t, fmtNumber } = useT()
   const [detail, setDetail] = useState(null)
   const [error, setError] = useState(null)
 
@@ -180,11 +183,11 @@ function SessionDetail({ sessionId }) {
   }, [sessionId])
 
   if (error) return <ErrorBox error={error} />
-  if (!detail) return <Loading label="Loading detail…" />
+  if (!detail) return <Loading label={t('history.loadingDetail')} />
 
   return (
     <div style={{ marginTop: '0.75rem', borderTop: '1px solid var(--color-border)', paddingTop: '0.75rem' }}>
-      {detail.exercises.length === 0 && <p className="muted">No exercises logged.</p>}
+      {detail.exercises.length === 0 && <p className="muted">{t('history.noExercises')}</p>}
       {detail.exercises.map(se => {
         return (
           <div key={se.id} style={{ marginBottom: '0.75rem' }}>
@@ -198,8 +201,8 @@ function SessionDetail({ sessionId }) {
             <div className="col" style={{ gap: '0.15rem', marginTop: '0.25rem' }}>
               {se.sets.map(st => (
                 <div key={st.id} className="muted" style={{ fontSize: '0.85rem' }}>
-                  {st.is_warmup ? 'Warm-up' : `Set ${st.set_number}`}: {st.weight_kg} kg × {st.reps}
-                  {st.rpe != null && ` @ RPE ${st.rpe}`}
+                  {st.is_warmup ? t('sets.warmup') : t('sets.set', { n: st.set_number })}: {fmtNumber(st.weight_kg)} kg × {st.reps}
+                  {st.rpe != null && ` @ RPE ${fmtNumber(st.rpe)}`}
                   {st.is_completed ? ' ✓' : ''}
                 </div>
               ))}

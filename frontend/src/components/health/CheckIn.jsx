@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../../lib/api'
 import { parseDecimal } from '../../lib/num'
 import { ErrorBox } from '../ui/States'
+import { useT } from '../../i18n/I18nProvider'
 
 function localTodayIso() {
   const d = new Date()
@@ -19,6 +20,7 @@ function localTodayIso() {
 }
 
 function HabitPill({ tracker, onToggle }) {
+  const { t } = useT()
   const done = (tracker.today?.value_num ?? 0) >= 1
   return (
     <button
@@ -37,7 +39,7 @@ function HabitPill({ tracker, onToggle }) {
       {done ? '✓ ' : ''}{tracker.name}
       {tracker.streak > 0 && (
         <span style={{ opacity: 0.65, marginLeft: 6, fontSize: '0.72rem' }} className="tnum">
-          {tracker.streak}d
+          {t('checkIn.streak', { n: tracker.streak })}
         </span>
       )}
     </button>
@@ -45,6 +47,7 @@ function HabitPill({ tracker, onToggle }) {
 }
 
 function ScaleRow({ tracker, onSet }) {
+  const { t } = useT()
   const current = tracker.today?.value_num ?? null
   return (
     <div className="row" style={{ justifyContent: 'space-between', padding: '0.45rem 0' }}>
@@ -56,7 +59,7 @@ function ScaleRow({ tracker, onSet }) {
             <button
               key={n}
               onClick={() => onSet(selected ? null : n)}
-              aria-label={`${tracker.name} ${n} of 5`}
+              aria-label={t('checkIn.scaleAria', { name: tracker.name, n })}
               style={{
                 width: 32, minWidth: 32, height: 32, minHeight: 32, padding: 0,
                 borderRadius: '50%', fontSize: '0.75rem', boxShadow: 'none',
@@ -100,6 +103,7 @@ function NumberRow({ tracker, onSave }) {
 }
 
 function TextRow({ tracker, onSave }) {
+  const { t } = useT()
   const value = tracker.today?.value_text ?? ''
   return (
     <div style={{ padding: '0.45rem 0' }}>
@@ -108,7 +112,7 @@ function TextRow({ tracker, onSave }) {
         key={`${tracker.id}-${value}`}
         rows={2}
         defaultValue={value}
-        placeholder="A line about today…"
+        placeholder={t('checkIn.textPlaceholder')}
         onBlur={e => {
           if (e.target.value.trim() !== value.trim()) onSave(e.target.value)
         }}
@@ -119,6 +123,7 @@ function TextRow({ tracker, onSave }) {
 }
 
 export default function CheckIn() {
+  const { t } = useT()
   const [trackers, setTrackers] = useState(null)
   const [error, setError] = useState(null)
   const today = localTodayIso()
@@ -151,14 +156,14 @@ export default function CheckIn() {
   return (
     <div className="card span-2">
       <div className="row" style={{ marginBottom: '0.6rem' }}>
-        <h3 style={{ margin: 0, flex: 1 }}>Daily check-in</h3>
-        <Link to="/settings" className="muted" style={{ fontSize: '0.75rem' }}>Manage ›</Link>
+        <h3 style={{ margin: 0, flex: 1 }}>{t('checkIn.title')}</h3>
+        <Link to="/settings" className="muted" style={{ fontSize: '0.75rem' }}>{t('checkIn.manage')}</Link>
       </div>
       <ErrorBox error={error} />
 
       {trackers && trackers.length === 0 && (
         <p className="muted" style={{ textAlign: 'center', padding: '0.75rem 0' }}>
-          No trackers yet — add habits, scales or metrics in <Link to="/settings">Settings</Link>.
+          {t('checkIn.empty', { link: <Link to="/settings">{t('nav.settings')}</Link> })}
         </p>
       )}
 

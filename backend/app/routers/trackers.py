@@ -29,6 +29,7 @@ from app.schemas import (
     TrackerOut,
     TrackerUpdate,
 )
+from app.core.errors import AppError, not_found
 
 router = APIRouter(prefix="/api/trackers", tags=["trackers"])
 
@@ -57,7 +58,7 @@ def habit_streak(db: DBSession, tracker_id: int, today: date) -> int:
 def _get_tracker(db: DBSession, tracker_id: int, user_id: int) -> Tracker:
     tracker = db.get(Tracker, tracker_id)
     if not tracker or tracker.user_id != user_id:
-        raise HTTPException(status_code=404, detail="Tracker not found")
+        raise not_found("tracker")
     return tracker
 
 
@@ -101,7 +102,7 @@ def create_tracker(
     if body.kind not in TRACKER_KINDS:
         raise HTTPException(status_code=422, detail=f"kind must be one of {TRACKER_KINDS}")
     if not body.name.strip():
-        raise HTTPException(status_code=422, detail="name is required")
+        raise AppError(422, "name_required", "name is required")
 
     max_pos = (
         db.query(Tracker.position)

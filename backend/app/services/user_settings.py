@@ -16,6 +16,8 @@ VETERAN = "3plus"
 SAFE_MIN_GOAL = -0.5
 TRAINING_EXPERIENCE = ("new", "lt1", "1to3", VETERAN)
 INTRO_REASONS = ("lose_fat", "build_muscle", "get_stronger", "get_healthier", "exploring")
+# Interface languages (NULL = never chosen ⇒ English). Twin: frontend/src/i18n/index.js.
+LANGUAGES = ("en", "pt-BR", "de")
 
 
 def get_or_create_settings(db: DBSession, user_id: int) -> AppSettings:
@@ -29,8 +31,17 @@ def get_or_create_settings(db: DBSession, user_id: int) -> AppSettings:
     return row
 
 
+# English text for each cross-field rule code; the app translates the code
+# (frontend errors.<code>). Twin: frontend/src/local/settingsRules.js.
+SETTINGS_RULE_MESSAGES = {
+    "goal_needs_veteran": "A goal faster than −0.5 kg/week needs 3+ years of training.",
+    "days_needs_veteran": "Training 7 days a week needs 3+ years of training.",
+}
+
+
 def settings_rule_error(merged: dict) -> str | None:
-    """The first broken cross-field rule in a merged settings dict, or None.
+    """The code of the first broken cross-field rule in a merged settings dict,
+    or None. Its English text is SETTINGS_RULE_MESSAGES[code].
 
     Single-field ranges (goal −1.0…+0.5, days 0…7, calories ≥ 1,600) live in
     the Pydantic schema; these are the rules that depend on another field.
@@ -38,9 +49,9 @@ def settings_rule_error(merged: dict) -> str | None:
     veteran = merged.get("training_experience") == VETERAN
     goal = merged.get("goal_kg_per_week")
     if goal is not None and goal < SAFE_MIN_GOAL and not veteran:
-        return "A goal faster than −0.5 kg/week needs 3+ years of training."
+        return "goal_needs_veteran"
     if merged.get("training_days_per_week") == 7 and not veteran:
-        return "Training 7 days a week needs 3+ years of training."
+        return "days_needs_veteran"
     return None
 
 
@@ -52,9 +63,12 @@ def clamp_settings(row: AppSettings) -> bool:
     settings endpoint does — a whole device's push would fail. The phone
     enforces the same rules before saving, so this is a safety net only.
     """
-    if row.training_experience == VETERAN:
-        return False
     changed = False
+    if row.language is not None and row.language not in LANGUAGES:
+        row.language = None  # an unknown language falls back to English
+        changed = True
+    if row.training_experience == VETERAN:
+        return changed
     if row.goal_kg_per_week is not None and row.goal_kg_per_week < SAFE_MIN_GOAL:
         row.goal_kg_per_week = SAFE_MIN_GOAL
         changed = True

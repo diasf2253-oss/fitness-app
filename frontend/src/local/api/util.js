@@ -33,15 +33,22 @@ export function naiveIso(value) {
 }
 
 /** HTTP-ish error the dispatcher surfaces exactly like apiFetch would. */
+/** The on-device twin of the server's errors. `code` + `params` mirror the
+ *  server's coded errors (backend app/core/errors.py); apiFetch turns them into
+ *  a message in the user's language, keeping the English text in `detail`. */
 export class LocalApiError extends Error {
-  constructor(status, detail) {
+  constructor(status, detail, code = null, params = {}) {
     super(detail)
     this.status = status
+    this.detail = detail
+    this.code = code
+    this.params = params
   }
 }
 
+/** 404 for a missing row, e.g. notFound('Session exercise') → what: 'session_exercise'. */
 export function notFound(what) {
-  return new LocalApiError(404, `${what} not found`)
+  return new LocalApiError(404, `${what} not found`, 'not_found', { what: what.toLowerCase().replace(/ /g, '_') })
 }
 
 /** ISO year-week key, e.g. "2026-W28" — mirrors Python isocalendar(). */

@@ -73,7 +73,7 @@ export const trackerRoutes = [
       if (!TRACKER_KINDS.includes(body.kind)) {
         throw new LocalApiError(422, `kind must be one of ${TRACKER_KINDS.join(', ')}`)
       }
-      if (!body.name?.trim()) throw new LocalApiError(422, 'name is required')
+      if (!body.name?.trim()) throw new LocalApiError(422, 'name is required', 'name_required')
       const all = await db.tracker.toArray()
       const row = stamp({
         uuid: newUuid(), name: body.name.trim(), kind: body.kind,

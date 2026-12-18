@@ -17,6 +17,8 @@ import WeightCard from '../components/health/WeightCard'
 import GoalBarCard from '../components/health/GoalBarCard'
 import { HEALTH_DATA_CHANGED, openQuickLog } from '../components/training/QuickLog'
 import CheckIn from '../components/health/CheckIn'
+import { useT } from '../i18n/I18nProvider'
+import { t as tNow, term } from '../i18n'
 
 function MacroBar({ label, value, target, over }) {
   const pct = target > 0 ? Math.min(100, (value / target) * 100) : 0
@@ -39,9 +41,7 @@ function MacroBar({ label, value, target, over }) {
 const STEP_GOAL = 9000
 const SLEEP_GOAL_H = 8
 /** 7.4 → "7h 24m" */
-const fmtHours = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` }
-
-const PR_LABEL = { heaviest: 'Heaviest', best_1rm: 'Est. 1RM', best_volume: 'Set volume' }
+const fmtHours = h => { const m = Math.round(h * 60); return tNow('dashboard.hours', { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') }) }
 
 // Local calendar date (toISOString alone would shift near midnight)
 function localTodayIso() {
@@ -54,6 +54,7 @@ function localTodayIso() {
  * Lives in the dashboard rail under the month calendar.
  */
 function DayDetail({ date }) {
+  const { t, fmtNumber, fmtDate } = useT()
   const [detail, setDetail] = useState(null)
 
   function load() {
@@ -65,9 +66,7 @@ function DayDetail({ date }) {
     load()
   }, [date])
 
-  const title = new Date(date + 'T00:00:00').toLocaleDateString('en-US', {
-    weekday: 'short', month: 'short', day: 'numeric',
-  })
+  const title = fmtDate(date, { weekday: 'short', month: 'short', day: 'numeric' })
 
   const hasAnything = detail && (
     detail.sessions.length > 0 || detail.weight_kg != null ||
@@ -86,10 +85,10 @@ function DayDetail({ date }) {
     <div className="card">
       <div className="row" style={{ marginBottom: '0.4rem' }}>
         <h3 style={{ margin: 0, flex: 1 }}>{title}</h3>
-        <Link to={`/log?date=${date}`} style={{ fontSize: '0.75rem' }}>Edit ›</Link>
+        <Link to={`/log?date=${date}`} style={{ fontSize: '0.75rem' }}>{t('day.edit')}</Link>
       </div>
 
-      {!detail && <p className="muted" style={{ fontSize: '0.8rem' }}>Loading…</p>}
+      {!detail && <p className="muted" style={{ fontSize: '0.8rem' }}>{t('common.loading')}</p>}
 
       {/* Plan section killed per workbook H8 (grade D) */}
 
@@ -97,8 +96,8 @@ function DayDetail({ date }) {
         <div key={s.id} style={{ padding: '0.35rem 0', borderBottom: '1px solid var(--color-border)' }}>
           <div style={{ fontSize: '0.88rem', fontWeight: 500 }}>{s.name}</div>
           <div className="muted" style={{ fontSize: '0.75rem' }}>
-            {Math.round(s.total_volume_kg).toLocaleString()} kg · {s.completed_sets} sets
-            {s.duration_minutes != null && ` · ${s.duration_minutes} min`}
+            {t('day.sessionLine', { volume: fmtNumber(Math.round(s.total_volume_kg)), count: s.completed_sets })}
+            {s.duration_minutes != null && t('day.minutes', { n: s.duration_minutes })}
           </div>
         </div>
       ))}
@@ -106,36 +105,38 @@ function DayDetail({ date }) {
       {detail && (
         <div style={{ marginTop: '0.35rem' }}>
           {detail.weight_kg != null && (
-            <Row label="Weight">
-              {detail.weight_kg} kg
+            <Row label={t('day.weight')}>
+              {fmtNumber(detail.weight_kg)} kg
               {detail.weight_estimated && (
-                <span className="muted" style={{ marginLeft: 5, fontSize: '0.7rem' }}>est.</span>
+                <span className="muted" style={{ marginLeft: 5, fontSize: '0.7rem' }}>{t('day.est')}</span>
               )}
             </Row>
           )}
-          {detail.steps != null && <Row label="Steps">{detail.steps.toLocaleString()}</Row>}
-          {detail.sleep && <Row label="Sleep">{Math.round(detail.sleep.asleep_minutes / 6) / 10} h</Row>}
+          {detail.steps != null && <Row label={t('day.steps')}>{fmtNumber(detail.steps)}</Row>}
+          {detail.sleep && <Row label={t('day.sleep')}>{fmtNumber(Math.round(detail.sleep.asleep_minutes / 6) / 10)} h</Row>}
           {detail.nutrition && (
-            <Row label="Intake">
-              {Math.round(detail.nutrition.calories)} kcal · {Math.round(detail.nutrition.protein_g)}P
-              /{Math.round(detail.nutrition.carbs_g)}C/{Math.round(detail.nutrition.fat_g)}F
+            <Row label={t('day.intake')}>
+              {t('day.macros', {
+                kcal: fmtNumber(Math.round(detail.nutrition.calories)), p: Math.round(detail.nutrition.protein_g),
+                c: Math.round(detail.nutrition.carbs_g), f: Math.round(detail.nutrition.fat_g),
+              })}
             </Row>
           )}
-          {(detail.trackers || []).map(t => (
-            t.kind === 'text' ? (
-              <div key={t.name} style={{ padding: '0.3rem 0' }}>
-                <span className="muted" style={{ fontSize: '0.8rem' }}>{t.name}</span>
+          {(detail.trackers || []).map(tr => (
+            tr.kind === 'text' ? (
+              <div key={tr.name} style={{ padding: '0.3rem 0' }}>
+                <span className="muted" style={{ fontSize: '0.8rem' }}>{tr.name}</span>
                 <div className="serif-italic" style={{ fontSize: '0.85rem', marginTop: 2 }}>
-                  {t.value_text}
+                  {tr.value_text}
                 </div>
               </div>
             ) : (
-              <Row key={t.name} label={t.name}>
-                {t.kind === 'habit'
-                  ? (t.value_num >= 1 ? '✓ done' : '—')
-                  : t.kind === 'scale'
-                    ? `${t.value_num}/5`
-                    : `${t.value_num}${t.unit ? ` ${t.unit}` : ''}`}
+              <Row key={tr.name} label={tr.name}>
+                {tr.kind === 'habit'
+                  ? (tr.value_num >= 1 ? t('day.done') : '—')
+                  : tr.kind === 'scale'
+                    ? `${tr.value_num}/5`
+                    : `${fmtNumber(tr.value_num)}${tr.unit ? ` ${tr.unit}` : ''}`}
               </Row>
             )
           ))}
@@ -144,7 +145,7 @@ function DayDetail({ date }) {
 
       {detail && !hasAnything && (
         <p className="muted" style={{ fontSize: '0.8rem', padding: '0.4rem 0' }}>
-          Nothing recorded this day.
+          {t('day.nothing')}
         </p>
       )}
     </div>
@@ -160,16 +161,7 @@ const MICRO_ORDER = [
   'vitamin_b6', 'vitamin_b12', 'thiamin', 'riboflavin', 'niacin',
   'folate', 'caffeine', 'water',
 ]
-const MICRO_NAMES = {
-  fiber: 'Fiber', sugar: 'Sugar', sat_fat: 'Saturated fat',
-  mono_fat: 'Monounsat. fat', poly_fat: 'Polyunsat. fat',
-  cholesterol: 'Cholesterol', sodium: 'Sodium', potassium: 'Potassium',
-  calcium: 'Calcium', magnesium: 'Magnesium', iron: 'Iron', zinc: 'Zinc',
-  vitamin_a: 'Vitamin A', vitamin_c: 'Vitamin C', vitamin_d: 'Vitamin D',
-  vitamin_e: 'Vitamin E', vitamin_k: 'Vitamin K', vitamin_b6: 'Vitamin B6',
-  vitamin_b12: 'Vitamin B12', thiamin: 'Thiamin', riboflavin: 'Riboflavin',
-  niacin: 'Niacin', folate: 'Folate', caffeine: 'Caffeine', water: 'Water',
-}
+// Names: micros.<name> in the message files (unknown names fall back to the raw key).
 const MICRO_UNITS = { g: 'g', mg: 'mg', ug: 'µg', ml: 'ml' }
 
 function microEntries(micros) {
@@ -179,7 +171,7 @@ function microEntries(micros) {
       const name = key.slice(0, idx)
       return {
         key,
-        label: MICRO_NAMES[name] || name.replace(/_/g, ' '),
+        label: term('micros', name) === name ? name.replace(/_/g, ' ') : term('micros', name),
         unit: MICRO_UNITS[key.slice(idx + 1)] || '',
         value,
         order: MICRO_ORDER.indexOf(name),
@@ -189,6 +181,7 @@ function microEntries(micros) {
 }
 
 function MicroList({ micros }) {
+  const { t, fmtNumber } = useT()
   const [open, setOpen] = useState(false)
   const entries = microEntries(micros)
   if (entries.length === 0) return null
@@ -202,7 +195,7 @@ function MicroList({ micros }) {
           letterSpacing: '0.1em', textTransform: 'uppercase',
         }}
       >
-        Micronutrients ({entries.length}) {open ? '▴' : '▾'}
+        {t('dashboard.micros', { n: entries.length })} {open ? '▴' : '▾'}
       </button>
       {open && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.3rem 1.25rem', marginTop: '0.4rem' }}>
@@ -210,7 +203,7 @@ function MicroList({ micros }) {
             <div key={e.key} className="row" style={{ justifyContent: 'space-between', gap: '0.4rem' }}>
               <span className="muted" style={{ fontSize: '0.78rem' }}>{e.label}</span>
               <span className="tnum" style={{ fontSize: '0.78rem' }}>
-                {e.value} {e.unit}
+                {fmtNumber(e.value)} {e.unit}
               </span>
             </div>
           ))}
@@ -221,6 +214,7 @@ function MicroList({ micros }) {
 }
 
 export default function Dashboard() {
+  const { t, fmtNumber, fmtDate } = useT()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -240,9 +234,10 @@ export default function Dashboard() {
   }, [])
 
   const now = new Date()
-  const dateLabel = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+  const dateLabel = fmtDate(now, { weekday: 'long', month: 'long', day: 'numeric' })
   const hour = now.getHours()
   const greeting = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
+  const greetingWord = t(`dashboard.greeting.${greeting}Word`)
 
   const nut = data?.nutrition_today
   const targets = data?.targets
@@ -252,10 +247,10 @@ export default function Dashboard() {
       {/* Editorial hero — quiet, dated, personal */}
       <span className="badge dot">{dateLabel}</span>
       <h1 style={{ fontSize: '2.4rem', marginTop: '0.9rem' }}>
-        Good <em>{greeting}</em>
+        {t(`dashboard.greeting.${greeting}`, { word: <em>{greetingWord}</em> })}
       </h1>
       <p className="muted" style={{ marginBottom: '1.5rem' }}>
-        Here's where things stand. <Link to="/insights">Insights ›</Link>
+        {t('dashboard.lede', { link: <Link to="/insights">{t('dashboard.insightsLink')}</Link> })}
       </p>
 
       <ErrorBox error={error} />
@@ -270,46 +265,46 @@ export default function Dashboard() {
           {/* ---- Nutrition today ---- */}
           <div className="card">
             <div className="row" style={{ marginBottom: '0.75rem' }}>
-              <h3 style={{ margin: 0, flex: 1 }}>Today's intake</h3>
+              <h3 style={{ margin: 0, flex: 1 }}>{t('dashboard.intake.title')}</h3>
               {nut.logged && (
                 <span className="tnum muted" style={{ fontSize: '0.8rem' }}>
-                  {Math.round(nut.carbs_g)} g carbs
+                  {t('dashboard.intake.carbs', { n: Math.round(nut.carbs_g) })}
                 </span>
               )}
             </div>
             {nut.logged ? (
               <>
-                <MacroBar label="Calories" value={nut.calories} target={targets.calorie_target} over={nut.calories > targets.calorie_target} />
-                <MacroBar label="Protein" value={nut.protein_g} target={targets.protein_target_g} />
-                <MacroBar label="Fat (cap)" value={nut.fat_g} target={targets.fat_max_g} over={nut.fat_g > targets.fat_max_g} />
+                <MacroBar label={t('dashboard.intake.calories')} value={nut.calories} target={targets.calorie_target} over={nut.calories > targets.calorie_target} />
+                <MacroBar label={t('dashboard.intake.protein')} value={nut.protein_g} target={targets.protein_target_g} />
+                <MacroBar label={t('dashboard.intake.fatCap')} value={nut.fat_g} target={targets.fat_max_g} over={nut.fat_g > targets.fat_max_g} />
                 <MicroList micros={nut.micros || {}} />
               </>
             ) : (
-              <EmptyNote>Nothing logged today. <Link to="/log">Log manually ›</Link></EmptyNote>
+              <EmptyNote>{t('dashboard.intake.empty', { link: <Link to="/log">{t('states.logManually')}</Link> })}</EmptyNote>
             )}
           </div>
 
           {/* ---- Training ---- */}
           <div className="card">
             <div className="row" style={{ marginBottom: '0.6rem' }}>
-              <h3 style={{ margin: 0, flex: 1 }}>Training</h3>
-              <WidgetLabel>last 7 days</WidgetLabel>
+              <h3 style={{ margin: 0, flex: 1 }}>{t('dashboard.training.title')}</h3>
+              <WidgetLabel>{t('dashboard.training.last7')}</WidgetLabel>
             </div>
             <div className="row" style={{ justifyContent: 'space-around', textAlign: 'center', marginBottom: '0.5rem' }}>
               <div>
-                <div className="stat-num" style={{ fontSize: '1.8rem' }}>{Math.round(data.training.week_volume_kg).toLocaleString()}</div>
-                <WidgetLabel>kg volume</WidgetLabel>
+                <div className="stat-num" style={{ fontSize: '1.8rem' }}>{fmtNumber(Math.round(data.training.week_volume_kg))}</div>
+                <WidgetLabel>{t('dashboard.training.volume')}</WidgetLabel>
               </div>
               <div>
                 <div className="stat-num" style={{ fontSize: '1.8rem' }}>{data.training.sessions_this_week}</div>
-                <WidgetLabel>sessions</WidgetLabel>
+                <WidgetLabel>{t('dashboard.training.sessions')}</WidgetLabel>
               </div>
               {data.streak && (
                 <div>
                   <div className="stat-num" style={{ fontSize: '1.8rem', color: data.streak.at_risk ? 'var(--color-warning)' : undefined }}>
                     {data.streak.current}
                   </div>
-                  <WidgetLabel>streak{data.streak.at_risk ? ' · at risk' : ''}</WidgetLabel>
+                  <WidgetLabel>{t(data.streak.at_risk ? 'dashboard.training.atRisk' : 'dashboard.training.streak')}</WidgetLabel>
                 </div>
               )}
             </div>
@@ -320,7 +315,7 @@ export default function Dashboard() {
                   <div key={i} className="row" style={{ padding: '0.3rem 0' }}>
                     <div style={{ flex: 1 }}>
                       <span style={{ fontSize: '0.9rem' }}>{pr.exercise_name}</span>
-                      <span className="muted" style={{ fontSize: '0.75rem', marginLeft: 6 }}>{PR_LABEL[pr.kind] || pr.kind}</span>
+                      <span className="muted" style={{ fontSize: '0.75rem', marginLeft: 6 }}>{term('prs', pr.kind)}</span>
                     </div>
                     <span className="text-success tnum" style={{ fontWeight: 600, fontSize: '0.9rem' }}>{pr.value}</span>
                   </div>
@@ -328,7 +323,7 @@ export default function Dashboard() {
               </>
             ) : (
               data.training.sessions_this_week === 0 && (
-                <EmptyNote>No workouts this week. <Link to="/workout">Start one ›</Link></EmptyNote>
+                <EmptyNote>{t('dashboard.training.empty', { link: <Link to="/workout">{t('dashboard.training.startOne')}</Link> })}</EmptyNote>
               )
             )}
           </div>
@@ -338,27 +333,29 @@ export default function Dashboard() {
 
           {/* ---- Steps: fill a 9k bar each day ---- */}
           <GoalBarCard
-            label="👟 Steps"
+            label={t('dashboard.steps')}
             points={data.steps.map(p => ({ date: p.date, value: p.steps }))}
             goal={STEP_GOAL}
             goalLabel="9k"
-            unit="steps"
-            formatValue={v => Math.round(v).toLocaleString()}
+            unit={t('dashboard.stepsUnit')}
+            logLabel={t('goalBar.logSteps')}
+            formatValue={v => fmtNumber(Math.round(v))}
             storageKey="steps_range_days"
-            empty={<NoHealthDataNote metric="step data" log="steps" />}
+            empty={<NoHealthDataNote text={t('states.noSteps')} log="steps" />}
             onLog={() => openQuickLog('steps')}
           />
 
           {/* ---- Sleep: fill an 8h bar each night ---- */}
           <GoalBarCard
-            label="☾ Sleep"
+            label={t('dashboard.sleep')}
             points={data.sleep.map(p => ({ date: p.date, value: p.asleep_hours }))}
             goal={SLEEP_GOAL_H}
             goalLabel="8h"
-            unit="asleep"
+            unit={t('dashboard.asleep')}
+            logLabel={t('goalBar.logSleep')}
             formatValue={fmtHours}
             storageKey="sleep_range_days"
-            empty={<NoHealthDataNote metric="sleep data" log="sleep" />}
+            empty={<NoHealthDataNote text={t('states.noSleep')} log="sleep" />}
             onLog={() => openQuickLog('sleep')}
           />
 

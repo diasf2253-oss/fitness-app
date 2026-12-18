@@ -21,9 +21,11 @@ import { parseDecimal } from '../lib/num'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import RankEmblem, { overallRank } from '../components/training/RankEmblem'
 import { confirmAction } from '../components/ui/ConfirmSheet'
+import { useT } from '../i18n/I18nProvider'
 
 // Next-session notes (surfaced from last time) + composer for the next session.
 function SessionNotes({ session }) {
+  const { t } = useT()
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [added, setAdded] = useState(false)
@@ -47,7 +49,7 @@ function SessionNotes({ session }) {
     <div className="card" style={{ margin: '1rem 0 0', borderLeft: '3px solid var(--color-accent)' }}>
       {notes.length > 0 && (
         <>
-          <WidgetLabel>from last time</WidgetLabel>
+          <WidgetLabel>{t('workout.notes.fromLast')}</WidgetLabel>
           {notes.map(n => (
             <p key={n.id} style={{ fontSize: '0.9rem', margin: '0.35rem 0' }}>• {n.text}</p>
           ))}
@@ -56,9 +58,9 @@ function SessionNotes({ session }) {
       {canAdd && (
         <div className="row" style={{ gap: '0.5rem', marginTop: notes.length ? '0.7rem' : 0 }}>
           <input value={text} onChange={e => setText(e.target.value)}
-            placeholder="Note for next time…" style={{ flex: 1 }} />
+            placeholder={t('workout.notes.placeholder')} style={{ flex: 1 }} />
           <button className="secondary" onClick={addNote} disabled={saving || !text.trim()} style={{ minWidth: 70 }}>
-            {added ? '✓' : 'Add'}
+            {added ? '✓' : t('workout.notes.add')}
           </button>
         </div>
       )}
@@ -124,6 +126,7 @@ export default function Workout() {
 
 /** Overall-rank button at the top of the Workout tab → opens the Ranks page. */
 function RankButton() {
+  const { t, term } = useT()
   const [overall, setOverall] = useState(undefined)   // undefined = loading
   useEffect(() => {
     let alive = true
@@ -134,20 +137,21 @@ function RankButton() {
   }, [])
   if (overall === undefined) return <div className="rank-button rank-button-skeleton" aria-hidden="true" />
   return (
-    <Link to="/ranks" className="rank-button" aria-label={`Your rank: ${overall ? `${overall.tier} ${overall.division}` : 'unranked'}. Open ranks.`}>
+    <Link to="/ranks" className="rank-button" aria-label={t('workout.rank.aria', { rank: overall ? `${term('ranks.tiers', overall.tier)} ${overall.division}` : t('ranks.unranked') })}>
       <RankEmblem tier={overall?.tier} division={overall?.division} color={overall?.color} size={52} />
       <span className="rank-button-text">
-        <WidgetLabel>your rank</WidgetLabel>
+        <WidgetLabel>{t('workout.rank.label')}</WidgetLabel>
         <span className="rank-button-tier" style={{ color: overall?.color }}>
-          {overall ? `${overall.tier} ${overall.division}` : 'Unranked'}
+          {overall ? `${term('ranks.tiers', overall.tier)} ${overall.division}` : t('ranks.unranked')}
         </span>
       </span>
-      <span className="rank-button-cta">Ranks ›</span>
+      <span className="rank-button-cta">{t('workout.rank.cta')}</span>
     </Link>
   )
 }
 
 function StartScreen({ onStarted, setError, error }) {
+  const { t, fmtDate } = useT()
   const [routines, setRoutines] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -162,7 +166,7 @@ function StartScreen({ onStarted, setError, error }) {
     try {
       const body = routine
         ? { name: routine.name, routine_id: routine.id }
-        : { name: `Workout ${new Date().toLocaleDateString()}` }
+        : { name: t('workout.start.defaultName', { date: fmtDate(new Date(), { day: 'numeric', month: 'numeric', year: 'numeric' }) }) }
       const session = await apiFetch('/api/sessions', { method: 'POST', body: JSON.stringify(body) })
       onStarted(session)
     } catch (err) {
@@ -172,22 +176,22 @@ function StartScreen({ onStarted, setError, error }) {
 
   return (
     <div className="page">
-      <h1>Start a <em>workout</em></h1>
+      <h1>{t('workout.start.title', { em: <em>{t('workout.start.titleEm')}</em> })}</h1>
       <ErrorBox error={error} />
 
       <RankButton />
 
       <button onClick={() => start(null)} style={{ width: '100%', marginBottom: '1rem' }}>
-        + Start empty workout
+        {t('workout.start.empty')}
       </button>
 
-      <h3>Or start from a routine</h3>
+      <h3>{t('workout.start.fromRoutine')}</h3>
       {loading && <Loading />}
       <div className="col" style={{ gap: '0.5rem', marginTop: '0.5rem' }}>
         {routines.map(r => (
           <button key={r.id} className="secondary" style={{ justifyContent: 'space-between', display: 'flex', width: '100%' }} onClick={() => start(r)}>
             <span>{r.name}</span>
-            <span className="muted">{r.exercises.length} ex</span>
+            <span className="muted">{t('workout.start.exCount', { n: r.exercises.length })}</span>
           </button>
         ))}
       </div>
@@ -200,6 +204,7 @@ function StartScreen({ onStarted, setError, error }) {
 // ---------------------------------------------------------------------------
 
 function ActiveSession({ session, setSession, refresh, onFinish, error, setError }) {
+  const { t } = useT()
   const [showPicker, setShowPicker] = useState(false)
   const [restSeconds, setRestSeconds] = useState(null)   // active rest timer duration, or null
   const [restKey, setRestKey] = useState(0)              // bumped only when a set completes, to (re)start the timer
@@ -309,8 +314,8 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
 
   async function removeExercise(seId) {
     if (!(await confirmAction({
-      title: 'Remove this exercise?', message: 'Its sets in this workout will be removed.',
-      confirmLabel: 'Remove', danger: true,
+      title: t('workout.remove.title'), message: t('workout.remove.message'),
+      confirmLabel: t('workout.remove.confirm'), danger: true,
     }))) return
     try {
       await apiFetch(`/api/sessions/${session.id}/exercises/${seId}`, { method: 'DELETE' })
@@ -322,8 +327,8 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
 
   async function finishWorkout() {
     if (!(await confirmAction({
-      title: 'Finish this workout?', message: 'It will be saved to your history.',
-      confirmLabel: 'Finish workout',
+      title: t('workout.finish.title'), message: t('workout.finish.message'),
+      confirmLabel: t('workout.finish.confirm'),
     }))) return
     try {
       const nowUtc = new Date().toISOString().slice(0, 19)  // naive UTC for backend
@@ -340,8 +345,8 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
 
   async function cancelWorkout() {
     if (!(await confirmAction({
-      title: 'Discard this workout?', message: 'All logged sets will be deleted. This can\'t be undone.',
-      confirmLabel: 'Discard', danger: true,
+      title: t('workout.discard.title'), message: t('workout.discard.message'),
+      confirmLabel: t('workout.discard.confirm'), danger: true,
     }))) return
     try {
       await apiFetch(`/api/sessions/${session.id}`, { method: 'DELETE' })
@@ -364,22 +369,22 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
                 if (e.key === 'Enter') e.target.blur()
                 if (e.key === 'Escape') setRenaming(false)
               }}
-              aria-label="Workout name"
+              aria-label={t('workout.nameAria')}
               style={{ fontSize: '1.5rem', fontWeight: 600, padding: '0.15rem 0.35rem', margin: 0, maxWidth: '100%' }}
             />
           ) : (
             <h1
               onClick={() => setRenaming(true)}
-              title="Tap to rename this workout"
+              title={t('workout.renameHint')}
               style={{ cursor: 'pointer', margin: 0 }}
             >
               {session.name}
             </h1>
           )}
-          <span className="muted tnum" style={{ fontSize: '0.78rem' }}>{elapsed} elapsed</span>
+          <span className="muted tnum" style={{ fontSize: '0.78rem' }}>{t('workout.elapsed', { time: elapsed })}</span>
         </div>
         <span className="spacer" />
-        <button onClick={finishWorkout}>Finish</button>
+        <button onClick={finishWorkout}>{t('workout.finish.button')}</button>
       </div>
 
       <ErrorBox error={error} />
@@ -405,16 +410,16 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
 
       {session.exercises.length === 0 && (
         <p className="muted" style={{ textAlign: 'center', padding: '1rem' }}>
-          No exercises yet. Add one to begin.
+          {t('workout.noExercises')}
         </p>
       )}
 
       <button className="secondary" onClick={() => setShowPicker(true)} style={{ width: '100%', marginTop: '1rem' }}>
-        + Add exercise
+        {t('workout.addExercise')}
       </button>
 
       <button className="danger" onClick={cancelWorkout} style={{ width: '100%', marginTop: '0.75rem' }}>
-        Discard workout
+        {t('workout.discardButton')}
       </button>
 
       {showPicker && <ExercisePicker onSelect={addExercise} onClose={() => setShowPicker(false)} />}
@@ -447,6 +452,7 @@ function plannedRepRange(target) {
 }
 
 function ExerciseCard({ sessionId, se, onChanged, onRemove, onSetCompleted, target, rank, brand, setError }) {
+  const { t, term } = useT()
   const [prevSets, setPrevSets] = useState([])
 
   // Fetch what was lifted last time, to pre-fill placeholders
@@ -491,7 +497,7 @@ function ExerciseCard({ sessionId, se, onChanged, onRemove, onSetCompleted, targ
         <button className="secondary" style={{ minWidth: 40, padding: '0.3rem 0.5rem' }} onClick={onRemove}>✕</button>
       </div>
       <div className="muted" style={{ fontSize: '0.75rem', marginBottom: '0.5rem' }}>
-        {se.exercise.primary_muscle}{se.exercise.equipment ? ` · ${se.exercise.equipment}` : ''}
+        {term('muscles', se.exercise.primary_muscle)}{se.exercise.equipment ? ` · ${term('equipment', se.exercise.equipment)}` : ''}
         {brand ? ` · ${brand}` : ''}
       </div>
       {target && (
@@ -503,9 +509,9 @@ function ExerciseCard({ sessionId, se, onChanged, onRemove, onSetCompleted, targ
 
       {/* Column headers */}
       <div className="row" style={{ fontSize: '0.7rem', color: 'var(--color-muted)', padding: '0 0.25rem', gap: '0.4rem' }}>
-        <span style={{ width: 28, textAlign: 'center' }}>Set</span>
-        <span style={{ flex: 1 }}>kg</span>
-        <span style={{ flex: 1 }}>reps</span>
+        <span style={{ width: 28, textAlign: 'center' }}>{t('workout.cols.set')}</span>
+        <span style={{ flex: 1 }}>{t('workout.cols.kg')}</span>
+        <span style={{ flex: 1 }}>{t('workout.cols.reps')}</span>
         <span style={{ width: 48, textAlign: 'center' }}>RIR</span>
         <span style={{ width: 44, textAlign: 'center' }}>✓</span>
         <span style={{ width: 30 }} />
@@ -529,7 +535,7 @@ function ExerciseCard({ sessionId, se, onChanged, onRemove, onSetCompleted, targ
       </div>
 
       <button className="secondary" onClick={addSet} style={{ width: '100%', marginTop: '0.5rem', padding: '0.4rem' }}>
-        + Add set
+        {t('workout.addSet')}
       </button>
     </div>
   )
@@ -540,6 +546,8 @@ function ExerciseCard({ sessionId, se, onChanged, onRemove, onSetCompleted, targ
 // ---------------------------------------------------------------------------
 
 export function SetRow({ sessionId, seId, set, prev, planned, onChanged, onCompleted, onDelete, setError }) {
+  const { t, fmtNumber } = useT()
+  const kgHint = v => fmtNumber(v, { useGrouping: false })
   // Local input state. Initialise from the set; if untouched (0) leave blank
   // so the previous-session value shows as a placeholder.
   const [weight, setWeight] = useState(set.weight_kg || '')
@@ -609,7 +617,7 @@ export function SetRow({ sessionId, seId, set, prev, planned, onChanged, onCompl
       {/* Set number — tap to toggle warmup. 44px controls: gym thumbs. */}
       <button
         onClick={toggleWarmup}
-        title="Tap to toggle warm-up"
+        title={t('workout.set.warmupHint')}
         className="secondary"
         style={{
           width: 28, minWidth: 28, height: 44, minHeight: 44, padding: 0,
@@ -618,21 +626,21 @@ export function SetRow({ sessionId, seId, set, prev, planned, onChanged, onCompl
           background: 'transparent', border: 'none',
         }}
       >
-        {isWarmup ? 'W' : set.set_number}
+        {isWarmup ? t('workout.set.warmupShort') : set.set_number}
       </button>
 
       <input
         style={{ flex: 1, minHeight: 44, textAlign: 'center' }}
-        type="text" inputMode="decimal" aria-label="Weight (kg)"
-        placeholder={planned?.weight_kg != null ? String(planned.weight_kg)
-                     : prev ? String(prev.weight_kg) : '0'}
+        type="text" inputMode="decimal" aria-label={t('workout.set.weightAria')}
+        placeholder={planned?.weight_kg != null ? kgHint(planned.weight_kg)
+                     : prev ? kgHint(prev.weight_kg) : '0'}
         value={weight}
         onChange={e => setWeight(e.target.value)}
         onBlur={saveField}
       />
       <input
         style={{ flex: 1, minHeight: 44, textAlign: 'center' }}
-        type="number" inputMode="numeric"
+        type="number" inputMode="numeric" aria-label={t('workout.set.repsAria')}
         placeholder={planned?.reps != null ? String(planned.reps)
                      : prev ? String(prev.reps) : '0'}
         value={reps}
@@ -649,7 +657,7 @@ export function SetRow({ sessionId, seId, set, prev, planned, onChanged, onCompl
       />
       <button
         onClick={toggleComplete}
-        aria-label={completed ? 'Mark set incomplete' : 'Mark set complete'}
+        aria-label={completed ? t('workout.set.markIncomplete') : t('workout.set.markComplete')}
         style={{
           width: 44, minWidth: 44, height: 44, minHeight: 44, padding: 0,
           background: completed ? 'var(--color-success)' : 'var(--color-surface2)',
@@ -663,8 +671,8 @@ export function SetRow({ sessionId, seId, set, prev, planned, onChanged, onCompl
       {/* Delete this set — muted and slim to avoid mis-taps next to ✓ */}
       <button
         onClick={onDelete}
-        title="Delete set"
-        aria-label="Delete set"
+        title={t('workout.set.delete')}
+        aria-label={t('workout.set.delete')}
         style={{
           width: 30, minWidth: 30, height: 44, minHeight: 44, padding: 0,
           background: 'transparent', border: 'none', boxShadow: 'none',
@@ -683,46 +691,46 @@ export function SetRow({ sessionId, seId, set, prev, planned, onChanged, onCompl
 
 function WorkoutSummary({ summary, onDone }) {
   const navigate = useNavigate()
-  const prLabel = { heaviest: 'Heaviest weight', best_1rm: 'Best est. 1RM', best_volume: 'Best set volume' }
+  const { t, term, fmtNumber } = useT()
 
   // Celebrate the finish once, when the summary first appears.
   useEffect(() => { playWorkoutComplete() }, [])
 
   return (
     <div className="page">
-      <h1>Workout <em>complete</em></h1>
+      <h1>{t('workout.summary.title', { em: <em>{t('workout.summary.titleEm')}</em> })}</h1>
 
       <div className="card">
         <div className="row" style={{ justifyContent: 'space-around', textAlign: 'center' }}>
           <div>
             <div className="stat-num" style={{ fontSize: '2.1rem' }}>{summary.duration_minutes ?? 0}</div>
-            <div className="muted" style={{ fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>minutes</div>
+            <div className="muted" style={{ fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{t('workout.summary.minutes')}</div>
           </div>
           <div>
-            <div className="stat-num" style={{ fontSize: '2.1rem' }}>{summary.total_volume_kg}</div>
-            <div className="muted" style={{ fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>kg volume</div>
+            <div className="stat-num" style={{ fontSize: '2.1rem' }}>{fmtNumber(summary.total_volume_kg)}</div>
+            <div className="muted" style={{ fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{t('workout.summary.volume')}</div>
           </div>
           <div>
             <div className="stat-num" style={{ fontSize: '2.1rem' }}>{summary.completed_sets}</div>
-            <div className="muted" style={{ fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>sets</div>
+            <div className="muted" style={{ fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{t('workout.summary.sets')}</div>
           </div>
         </div>
       </div>
 
       {summary.prs_hit.length > 0 ? (
         <div className="card">
-          <h2>New PRs <em>({summary.prs_hit.length})</em></h2>
+          <h2>{t('workout.summary.newPrs', { em: <em>({summary.prs_hit.length})</em> })}</h2>
           <div className="col" style={{ gap: '0.5rem', marginTop: '0.5rem' }}>
             {summary.prs_hit.map((pr, i) => (
               <div key={i} className="row">
                 <div style={{ flex: 1 }}>
                   <strong>{pr.exercise_name}</strong>
-                  <div className="muted" style={{ fontSize: '0.8rem' }}>{prLabel[pr.kind]}</div>
+                  <div className="muted" style={{ fontSize: '0.8rem' }}>{term('prsLong', pr.kind)}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <span className="text-success" style={{ fontWeight: 700 }}>{pr.value}</span>
                   {pr.previous_best != null && (
-                    <div className="muted" style={{ fontSize: '0.75rem' }}>prev {pr.previous_best}</div>
+                    <div className="muted" style={{ fontSize: '0.75rem' }}>{t('workout.summary.prev', { value: pr.previous_best })}</div>
                   )}
                 </div>
               </div>
@@ -731,15 +739,15 @@ function WorkoutSummary({ summary, onDone }) {
         </div>
       ) : (
         <div className="card">
-          <p className="muted" style={{ textAlign: 'center' }}>No new records this session — showing up is the win.</p>
+          <p className="muted" style={{ textAlign: 'center' }}>{t('workout.summary.noPrs')}</p>
         </div>
       )}
 
       <button onClick={() => { onDone(); navigate('/history') }} style={{ width: '100%' }}>
-        View history
+        {t('workout.summary.viewHistory')}
       </button>
       <button className="secondary" onClick={onDone} style={{ width: '100%', marginTop: '0.5rem' }}>
-        Done
+        {t('common.done')}
       </button>
     </div>
   )

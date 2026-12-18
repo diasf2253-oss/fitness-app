@@ -6,8 +6,10 @@
 import { parseDecimal } from '../../lib/num'
 import { MIN_CALORIES, NOT_SURE_DAYS, startingTarget } from '../../local/startingTarget'
 import { isVeteran } from '../../local/settingsRules'
+import { formatNumber, getCurrentLanguage, t } from '../../i18n'
 
-export const STAGES = ['Goal', 'About you', 'Your plan']
+/** Stage names are message keys (translated where they're drawn). */
+export const STAGES = ['intro.stages.goal', 'intro.stages.about', 'intro.stages.plan']
 
 /** Every screen, in order, with the stage (0-2) it belongs to. */
 const ALL_STEPS = [
@@ -23,10 +25,10 @@ export const SPEEDS = {
   bulk: [0.25, 0.5],
 }
 
-/** Shown (with an "I understand" tick) for −1.0 kg/week — here and on the Diet page. */
-export const CUT_WARNING = 'Losing 1 kg a week is aggressive, even for experienced lifters. You may lose muscle, sleep worse, recover slower, feel low on energy and very hungry, and see hormonal changes (e.g. lower testosterone or irregular periods). Use it for short phases only, and slow down if strength or sleep drops.'
-/** Shown (with an "I understand" tick) for 7 training days. */
-export const DAYS_WARNING = 'Training every day leaves no full recovery day. That raises the risk of overuse injuries, stalled progress and poor sleep. Keep some sessions light and listen to joint pain or fatigue.'
+/** Message key shown (with an "I understand" tick) for −1.0 kg/week — here and on the Diet page. */
+export const CUT_WARNING = 'intro.warnings.cut'
+/** Message key shown (with an "I understand" tick) for 7 training days. */
+export const DAYS_WARNING = 'intro.warnings.days'
 
 export const initialAnswers = {
   reason: null,
@@ -130,23 +132,27 @@ export function planDefaults(a) {
   return { calories: String(typed ?? s.calories), protein: String(s.protein_g), upperLower: true }
 }
 
-const fmtRate = g => `${g > 0 ? '+' : '−'}${Number.isInteger(g) ? Math.abs(g).toFixed(1) : Math.abs(g)} kg/week`
+/** A signed weekly rate in the current language: −0.5 → "−0.5 kg/week" / "−0,5 kg/Woche". */
+export const fmtRate = g => t('units.kgPerWeek', {
+  value: `${g > 0 ? '+' : '−'}${formatNumber(getCurrentLanguage(), Math.abs(g), { minimumFractionDigits: 1, maximumFractionDigits: 2 })}`,
+})
 
 export function goalLabel(a) {
   const g = goalKgPerWeek(a)
-  if (g === 0) return 'Maintain your weight'
-  return g < 0 ? `Lose fat · ${fmtRate(g)}` : `Build muscle · ${fmtRate(g)}`
+  if (g === 0) return t('intro.goalLabel.maintain')
+  return t(g < 0 ? 'intro.goalLabel.cut' : 'intro.goalLabel.bulk', { rate: fmtRate(g) })
 }
 
 /** One-line reasons shown under the calorie and protein numbers. */
 export function planReasons(a) {
   const g = goalKgPerWeek(a)
   const days = trainingDays(a)
-  const goalPart = g === 0 ? 'maintenance' : g < 0 ? `a ${fmtRate(g)} cut` : `a ${fmtRate(g)} bulk`
+  const goalPart = g === 0 ? t('intro.reasonsText.maintenance')
+    : t(g < 0 ? 'intro.reasonsText.cut' : 'intro.reasonsText.bulk', { rate: fmtRate(g) })
   const calories = a.knowCalories === 'yes'
-    ? 'The target you entered'
-    : `Based on your size, ${days} training day${days === 1 ? '' : 's'} and ${goalPart}`
-  return { calories, protein: `2 g per kg of your ${weightValue(a)} kg bodyweight` }
+    ? t('intro.reasonsText.entered')
+    : t('intro.reasonsText.based', { count: days, goal: goalPart })
+  return { calories, protein: t('intro.reasonsText.protein', { weight: formatNumber(getCurrentLanguage(), weightValue(a)) }) }
 }
 
 /** The single PUT /api/settings body sent when the intro finishes. */

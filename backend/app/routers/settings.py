@@ -11,7 +11,10 @@ from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import User
 from app.schemas import AppSettingsOut, AppSettingsUpdate
-from app.services.user_settings import get_or_create_settings, settings_rule_error
+from app.core.errors import AppError
+from app.services.user_settings import (
+    SETTINGS_RULE_MESSAGES, get_or_create_settings, settings_rule_error,
+)
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
@@ -40,9 +43,9 @@ def update_settings(
         "training_days_per_week": row.training_days_per_week,
         **changes,
     }
-    error = settings_rule_error(merged)
-    if error:
-        raise HTTPException(status_code=422, detail=error)
+    code = settings_rule_error(merged)
+    if code:
+        raise AppError(422, code, SETTINGS_RULE_MESSAGES[code])
     for field, value in changes.items():
         setattr(row, field, value)
     db.commit()
