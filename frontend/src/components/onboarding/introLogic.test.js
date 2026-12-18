@@ -81,6 +81,7 @@ describe('numbers', () => {
   })
   it('save payload carries everything, floor 1,600, onboarded', () => {
     const p = settingsPayload(base, { calories: '2250', protein: '160' })
+    expect(p.tour_seen).toBe(false)   // the tour follows the intro
     expect(p).toMatchObject({
       intro_reason: 'lose_fat', training_experience: '1to3', training_days_per_week: 4,
       goal_kg_per_week: -0.5, sex: 'male', age: 25, height_cm: 180,

@@ -166,6 +166,8 @@ export function settingsPayload(a, plan) {
     // 1,600–1,790 start back up on the first Monday.
     calorie_floor: MIN_CALORIES,
     streak_rest_gap: restGapFor(days),
+    // The "how the app works" tour follows the intro once (see tourLogic.js).
+    tour_seen: false,
     onboarded: true,
   }
 }

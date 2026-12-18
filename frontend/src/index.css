@@ -1362,3 +1362,53 @@ button.intro-cta {
   font-size: 1.05rem; font-weight: 700;
 }
 button.intro-skip-footer { color: var(--color-muted); text-decoration: none; font-size: 0.88rem; }
+
+/* ------------------------------------------------------------------ */
+/* "How the app works" tour (components/onboarding/Tour.jsx)           */
+/* ------------------------------------------------------------------ */
+.tour { position: fixed; inset: 0; z-index: 400; animation: tour-in .2s ease both; }
+@keyframes tour-in { from { opacity: 0; } to { opacity: 1; } }
+/* The spotlight: a transparent box whose giant shadow dims everything else. */
+.tour-spot {
+  position: fixed;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 9999px rgba(8, 12, 11, 0.72);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 0;
+  pointer-events: none;
+}
+.tour-dim { position: fixed; inset: 0; background: rgba(8, 12, 11, 0.72); }
+.tour-card {
+  position: fixed;
+  width: min(320px, calc(100vw - 24px));
+  padding: 16px 16px 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-str);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color: var(--color-text);
+}
+.tour-glide .tour-spot { transition: top .25s ease, left .25s ease, width .25s ease, height .25s ease; }
+.tour-glide .tour-card { transition: top .25s ease, left .25s ease; }
+.tour-count { font-size: 12px; color: var(--color-muted); letter-spacing: .02em; }
+.tour-title { margin: 4px 0 4px; font-size: 18px; font-weight: 700; }
+.tour-text { margin: 0 0 14px; font-size: 15px; line-height: 1.4; color: var(--color-text); }
+.tour-actions { display: flex; align-items: center; gap: 8px; }
+button.tour-skip, button.tour-back {
+  background: none; border: 0; padding: 10px 6px; min-height: 44px;
+  color: var(--color-muted); font: inherit; font-size: 14px; cursor: pointer; width: auto;
+}
+button.tour-skip { margin-right: auto; }
+button.tour-back:only-of-type, .tour-actions > button.tour-back:first-child { margin-right: auto; }
+button.tour-next {
+  margin-left: auto; min-height: 44px; min-width: 88px; padding: 10px 18px; width: auto;
+  background: var(--color-primary); color: var(--color-on-primary);
+  border: 0; border-radius: var(--radius-pill); font: inherit; font-weight: 700; cursor: pointer;
+}
+button.tour-next:hover { background: var(--color-primary-dk); }
+button.tour-next:focus-visible, button.tour-skip:focus-visible, button.tour-back:focus-visible {
+  outline: 2px solid var(--color-primary); outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour, .tour-glide .tour-spot, .tour-glide .tour-card { transition: none; animation: none; }
+}

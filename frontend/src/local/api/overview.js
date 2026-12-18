@@ -23,6 +23,7 @@ const DEFAULT_SETTINGS = {
   unit_system: 'metric', sex: 'male', rank_config: null, health_last_ingest: null,
   age: 19, height_cm: null, onboarded: false,
   intro_reason: null, training_experience: null, training_days_per_week: null,
+  tour_seen: null,   // null = predates the tour, counts as seen
   goal_kg_per_week: -0.5, adapt_step_kcal: 100, adapt_tolerance_kg: 0.15,
   calorie_floor: 1800, calorie_ceiling: null, last_adapted_week: null,
   volume_targets: null, streak_rest_gap: 1, default_rest_seconds: 120,
