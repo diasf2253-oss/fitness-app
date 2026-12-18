@@ -17,6 +17,7 @@ from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import Routine, RoutineNote, User
 from app.schemas import RoutineNoteCreate, RoutineNoteOut, RoutineNoteUpdate
+from app.core.errors import AppError, not_found
 
 router = APIRouter(tags=["routine-notes"])
 
@@ -30,10 +31,10 @@ def create_routine_note(
 ):
     routine = db.get(Routine, routine_id)
     if not routine or routine.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Routine not found")
+        raise not_found("routine")
     text = (body.text or "").strip()
     if not text:
-        raise HTTPException(status_code=422, detail="Note text is required")
+        raise AppError(422, "note_required", "Note text is required")
     note = RoutineNote(
         user_id=current_user.id, routine_id=routine_id, text=text,
         created_in_session_id=body.created_in_session_id,
@@ -53,7 +54,7 @@ def list_routine_notes(
 ):
     routine = db.get(Routine, routine_id)
     if not routine or routine.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Routine not found")
+        raise not_found("routine")
     q = db.query(RoutineNote).filter(
         RoutineNote.user_id == current_user.id, RoutineNote.routine_id == routine_id
     )
@@ -71,7 +72,7 @@ def update_routine_note(
 ):
     note = db.get(RoutineNote, note_id)
     if not note or note.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Note not found")
+        raise not_found("note")
     if body.text is not None:
         note.text = body.text.strip()
     if body.archived is not None:
@@ -89,6 +90,6 @@ def delete_routine_note(
 ):
     note = db.get(RoutineNote, note_id)
     if not note or note.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Note not found")
+        raise not_found("note")
     db.delete(note)
     db.commit()

@@ -10,12 +10,14 @@ import { apiFetch } from '../lib/api'
 import { clearPendingJoin, readPendingJoin, useAuth } from '../auth/auth'
 import AuthScreen from '../auth/AuthScreen'
 import { ErrorBox } from '../components/ui/States'
+import { useT } from '../i18n/I18nProvider'
 
 function codeFromUrl() {
   try { return new URLSearchParams(window.location.search).get('code') || '' } catch { return '' }
 }
 
 export default function FinishJoin() {
+  const { t } = useT()
   const { session, refresh, logout } = useAuth()
   const stash = readPendingJoin()
   const meta = session?.user?.user_metadata || {}
@@ -37,36 +39,35 @@ export default function FinishJoin() {
       await refresh()   // → "waiting for approval" (or straight in, for a reconnected account)
     } catch (err) {
       setError(err.message === 'Invalid or expired invite code'
-        ? "That invite code isn't valid, or it's been used up."
+        ? t('auth.finish.invalidCode')
         : err.message)
       setBusy(false)
     }
   }
 
   return (
-    <AuthScreen title="One last step" subtitle="Step 2 of 2 — your invite.">
+    <AuthScreen title={t('auth.finish.title')} subtitle={t('auth.finish.subtitle')}>
       <p className="muted" style={{ marginTop: 0, fontSize: '0.9rem' }}>
-        You're signed in as <strong>{session?.user?.email || 'your new login'}</strong>. Enter
-        the invite code you were given to join.
+        {t('auth.finish.signedInAs', { email: <strong>{session?.user?.email || t('auth.finish.newLogin')}</strong> })}
       </p>
       <form onSubmit={submit} className="col" style={{ gap: '0.9rem' }}>
         <ErrorBox error={error} />
         <div className="form-group">
-          <label htmlFor="finish-name">Name</label>
+          <label htmlFor="finish-name">{t('common.name')}</label>
           <input id="finish-name" autoComplete="name" autoCapitalize="words"
             value={name} onChange={e => setName(e.target.value)} required maxLength={200} />
         </div>
         <div className="form-group">
-          <label htmlFor="finish-code">Invite code</label>
+          <label htmlFor="finish-code">{t('common.inviteCode')}</label>
           <input id="finish-code" autoCapitalize="none" autoCorrect="off" spellCheck={false}
             value={code} onChange={e => setCode(e.target.value)} required maxLength={64} />
         </div>
         <button type="submit" disabled={busy || !name.trim() || !code.trim()}>
-          {busy ? 'Joining…' : 'Join'}
+          {busy ? t('auth.finish.joining') : t('auth.finish.join')}
         </button>
       </form>
       <p className="muted" style={{ marginTop: '1.25rem', fontSize: '0.85rem' }}>
-        Wrong account? <button type="button" className="link-button" onClick={logout}>Log out</button>
+        {t('auth.finish.wrongAccount', { button: <button type="button" className="link-button" onClick={logout}>{t('common.logOut')}</button> })}
       </p>
     </AuthScreen>
   )

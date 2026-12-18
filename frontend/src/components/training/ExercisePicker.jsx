@@ -11,6 +11,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { apiFetch } from '../../lib/api'
 import Modal from '../ui/Modal'
 import { Loading, ErrorBox } from '../ui/States'
+import { useT } from '../../i18n/I18nProvider'
 
 const MUSCLE_OPTIONS = [
   'chest', 'back', 'shoulders', 'biceps', 'triceps',
@@ -19,6 +20,7 @@ const MUSCLE_OPTIONS = [
 const EQUIPMENT_OPTIONS = ['barbell', 'dumbbell', 'cable', 'machine', 'bodyweight']
 
 export default function ExercisePicker({ onSelect, onClose }) {
+  const { t, term } = useT()
   const [exercises, setExercises] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -52,7 +54,7 @@ export default function ExercisePicker({ onSelect, onClose }) {
   // workout/routine) so you don't have to find it in the list again.
   if (creating) {
     return (
-      <Modal title="New exercise" onClose={onClose}>
+      <Modal title={t('picker.newTitle')} onClose={onClose}>
         <CreateExerciseForm
           initialName={search}
           onCancel={() => setCreating(false)}
@@ -63,22 +65,22 @@ export default function ExercisePicker({ onSelect, onClose }) {
   }
 
   return (
-    <Modal title="Add exercise" onClose={onClose}>
+    <Modal title={t('picker.addTitle')} onClose={onClose}>
       <div className="col" style={{ marginBottom: '0.75rem' }}>
         <input
-          placeholder="Search exercises…"
+          placeholder={t('picker.search')}
           value={search}
           onChange={e => setSearch(e.target.value)}
           autoFocus
         />
         <select value={muscle} onChange={e => setMuscle(e.target.value)}>
-          <option value="">All muscle groups</option>
-          {muscles.map(m => <option key={m} value={m}>{m}</option>)}
+          <option value="">{t('picker.allMuscles')}</option>
+          {muscles.map(m => <option key={m} value={m}>{term('muscles', m)}</option>)}
         </select>
       </div>
 
       <button onClick={() => setCreating(true)} style={{ width: '100%', marginBottom: '0.75rem' }}>
-        + New exercise{search.trim() ? ` "${search.trim()}"` : ''}
+        {search.trim() ? t('picker.newNamed', { name: search.trim() }) : t('picker.new')}
       </button>
 
       {loading && <Loading />}
@@ -86,7 +88,7 @@ export default function ExercisePicker({ onSelect, onClose }) {
 
       {!loading && filtered.length === 0 && (
         <p className="muted" style={{ textAlign: 'center', padding: '1rem' }}>
-          No exercises match. Use “New exercise” above to add one.
+          {t('picker.noMatch')}
         </p>
       )}
 
@@ -101,7 +103,7 @@ export default function ExercisePicker({ onSelect, onClose }) {
             <span style={{ flex: 1 }}>
               {ex.name}
               <span className="muted" style={{ display: 'block', fontSize: '0.75rem' }}>
-                {ex.primary_muscle}{ex.equipment ? ` · ${ex.equipment}` : ''}
+                {term('muscles', ex.primary_muscle)}{ex.equipment ? ` · ${term('equipment', ex.equipment)}` : ''}
               </span>
             </span>
           </button>
@@ -113,6 +115,7 @@ export default function ExercisePicker({ onSelect, onClose }) {
 
 // Inline form to create a custom exercise without leaving the picker.
 function CreateExerciseForm({ initialName, onCancel, onCreated }) {
+  const { t, term } = useT()
   const [name, setName] = useState(initialName || '')
   const [primaryMuscle, setPrimaryMuscle] = useState('chest')
   const [equipment, setEquipment] = useState('barbell')
@@ -121,7 +124,7 @@ function CreateExerciseForm({ initialName, onCancel, onCreated }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!name.trim()) { setError('Name is required'); return }
+    if (!name.trim()) { setError(t('picker.nameRequired')); return }
     setSaving(true)
     setError(null)
     try {
@@ -147,25 +150,25 @@ function CreateExerciseForm({ initialName, onCancel, onCreated }) {
     <form onSubmit={handleSubmit} className="col">
       <ErrorBox error={error} />
       <div className="form-group">
-        <label>Name</label>
-        <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Smith Machine Press" autoFocus />
+        <label>{t('common.name')}</label>
+        <input value={name} onChange={e => setName(e.target.value)} placeholder={t('picker.namePlaceholder')} autoFocus />
       </div>
       <div className="form-row">
         <div className="form-group">
-          <label>Primary muscle</label>
+          <label>{t('picker.primaryMuscle')}</label>
           <select value={primaryMuscle} onChange={e => setPrimaryMuscle(e.target.value)}>
-            {MUSCLE_OPTIONS.map(m => <option key={m} value={m}>{m}</option>)}
+            {MUSCLE_OPTIONS.map(m => <option key={m} value={m}>{term('muscles', m)}</option>)}
           </select>
         </div>
         <div className="form-group">
-          <label>Equipment</label>
+          <label>{t('picker.equipment')}</label>
           <select value={equipment} onChange={e => setEquipment(e.target.value)}>
-            {EQUIPMENT_OPTIONS.map(eq => <option key={eq} value={eq}>{eq}</option>)}
+            {EQUIPMENT_OPTIONS.map(eq => <option key={eq} value={eq}>{term('equipment', eq)}</option>)}
           </select>
         </div>
       </div>
-      <button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Create & add'}</button>
-      <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
+      <button type="submit" disabled={saving}>{saving ? t('common.saving') : t('picker.createAdd')}</button>
+      <button type="button" className="secondary" onClick={onCancel}>{t('common.cancel')}</button>
     </form>
   )
 }

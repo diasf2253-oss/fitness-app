@@ -30,50 +30,38 @@ import { Bars, Icon } from './onboarding/IntroIcons'
 import {
   AGGRESSIVE_CUT, CUT_WARNING, DAYS_WARNING, SPEEDS, STAGES, UPPER_LOWER_REQUEST, caloriesValue, canContinue, goalLabel,
   initialAnswers, planDefaults, planReasons, proteinValue, settingsPayload, stageOf,
-  suggestsUpperLower, visibleSteps, weightValue, withExperience, withGoal,
+  fmtRate, suggestsUpperLower, visibleSteps, weightValue, withExperience, withGoal,
 } from './onboarding/introLogic'
+import { useT } from '../i18n/I18nProvider'
 
-const LOCK_NOTE = 'Unlocks with 3+ years of training'
-
-
-const COPY = {
-  reason: ['What brings you here?', 'Pick the one that fits best.'],
-  goal: ['What’s your goal?', 'This sets the direction of your calorie target.'],
-  experience: ['How long have you been training?', 'Some faster options unlock with experience.'],
-  speed: ['How fast?', 'You can change this any time on the Diet page.'],
-  days: ['How many days a week do you train?', 'Count gym sessions and sports.'],
-  sex: ['What’s your sex?', 'Used for your calorie estimate and strength ranks.'],
-  age: ['How old are you?', 'Used for your calorie estimate.'],
-  height: ['How tall are you?', 'Used for your calorie estimate.'],
-  weight: ['What do you weigh today?', 'Saved as today’s weigh-in.'],
-  knowCalories: ['Do you know your daily calorie target?', 'If not, we’ll suggest one from your answers.'],
-  plan: ['Your plan', 'Your starting point. It adjusts each week from your weight trend.'],
-  health: ['Connect Apple Health', 'Send weight, steps and sleep from your iPhone automatically.'],
-}
-
+// Copy: intro.q.<step>.title / .sub in the message files.
+// [value, label key, icon] — the labels are message keys.
 const REASONS = [
-  ['lose_fat', 'Lose fat', 'flame'],
-  ['build_muscle', 'Build muscle', 'dumbbell'],
-  ['get_stronger', 'Get stronger', 'bolt'],
-  ['get_healthier', 'Get healthier', 'heart'],
-  ['exploring', 'Just exploring', 'compass'],
+  ['lose_fat', 'intro.reasons.lose_fat', 'flame'],
+  ['build_muscle', 'intro.reasons.build_muscle', 'dumbbell'],
+  ['get_stronger', 'intro.reasons.get_stronger', 'bolt'],
+  ['get_healthier', 'intro.reasons.get_healthier', 'heart'],
+  ['exploring', 'intro.reasons.exploring', 'compass'],
 ]
 const GOALS = [
-  ['cut', 'Lose fat', 'cut', 'down'],
-  ['maintain', 'Maintain', 'keep your weight', 'equal'],
-  ['bulk', 'Build muscle', 'bulk', 'up'],
-  ['unsure', 'I’m not sure', 'start at maintenance', 'question'],
+  ['cut', 'intro.goals.cut', 'intro.goals.cutHint', 'down'],
+  ['maintain', 'intro.goals.maintain', 'intro.goals.maintainHint', 'equal'],
+  ['bulk', 'intro.goals.bulk', 'intro.goals.bulkHint', 'up'],
+  ['unsure', 'intro.goals.unsure', 'intro.goals.unsureHint', 'question'],
 ]
 const EXPERIENCE = [
-  ['new', 'New to training', 1],
-  ['lt1', 'Under 1 year', 2],
-  ['1to3', '1–3 years', 3],
-  ['3plus', '3+ years', 4],
+  ['new', 'intro.experience.new', 1],
+  ['lt1', 'intro.experience.lt1', 2],
+  ['1to3', 'intro.experience.1to3', 3],
+  ['3plus', 'intro.experience.3plus', 4],
 ]
-const SPEED_LABELS = { '-0.25': 'Steady', '-0.5': 'Moderate', '-1': 'Aggressive', '0.25': 'Lean bulk', '0.5': 'Faster bulk' }
-const fmtSpeed = v => `${v > 0 ? '+' : '−'}${Number.isInteger(v) ? Math.abs(v).toFixed(1) : Math.abs(v)} kg/week`
+const SPEED_LABELS = {
+  '-0.25': 'intro.speeds.steady', '-0.5': 'intro.speeds.moderate', '-1': 'intro.speeds.aggressive',
+  '0.25': 'intro.speeds.leanBulk', '0.5': 'intro.speeds.fasterBulk',
+}
 
 export default function Onboarding({ onDone }) {
+  const { t } = useT()
   const showHealth = useMemo(() => isIOS() && Boolean(HEALTH_SHORTCUT_URL), [])
   const [a, setA] = useState(initialAnswers)
   const [step, setStep] = useState('reason')
@@ -126,7 +114,7 @@ export default function Onboarding({ onDone }) {
         onDone()
       }
     } catch (err) {
-      setError(err.message || 'Something went wrong. Your answers are still here — try again.')
+      setError(err.message || t('intro.saveError'))
       setBusy(false)
     }
   }
@@ -145,8 +133,10 @@ export default function Onboarding({ onDone }) {
     else go(steps[index + 1])
   }
 
-  let [title, subtitle] = COPY[step]
-  if (step === 'speed') title = a.goal === 'bulk' ? 'How fast do you want to gain?' : 'How fast do you want to lose?'
+  const title = step === 'speed'
+    ? t(a.goal === 'bulk' ? 'intro.q.speed.titleGain' : 'intro.q.speed.titleLose')
+    : t(`intro.q.${step}.title`)
+  const subtitle = t(`intro.q.${step}.sub`)
 
   return (
     <div className="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
@@ -154,12 +144,12 @@ export default function Onboarding({ onDone }) {
         <div className="intro-band-top">
           {index > 0 && !saved ? (
             <button type="button" className="intro-back" onClick={() => go(steps[index - 1])}
-              disabled={busy} aria-label="Back">
+              disabled={busy} aria-label={t('common.back')}>
               <Icon name="back" />
             </button>
           ) : <span className="intro-back-spacer" />}
           {index === 0 && (
-            <button type="button" className="intro-skip" onClick={skip}>Skip for now</button>
+            <button type="button" className="intro-skip" onClick={skip}>{t('intro.skip')}</button>
           )}
         </div>
         <h1 id="intro-title" className="intro-title">{title}</h1>
@@ -177,11 +167,12 @@ export default function Onboarding({ onDone }) {
 
       <footer className="intro-footer">
         <button type="button" className="intro-cta" onClick={next} disabled={!ready || busy}>
-          {busy ? 'Saving…' : step === 'health' ? 'Done' : step === 'plan' ? (showHealth ? 'Save and continue' : 'Finish') : 'Continue'}
+          {busy ? t('common.saving') : step === 'health' ? t('common.done')
+            : step === 'plan' ? (showHealth ? t('intro.saveContinue') : t('intro.finish')) : t('common.continue')}
         </button>
         {step === 'health' && (
           <button type="button" className="intro-skip intro-skip-footer" onClick={onDone}>
-            Skip — I’ll connect it later
+            {t('intro.skipHealth')}
           </button>
         )}
       </footer>
@@ -190,14 +181,15 @@ export default function Onboarding({ onDone }) {
 }
 
 function Stepper({ stage }) {
+  const { t } = useT()
   return (
-    <ol className="intro-stepper" aria-label="Progress">
+    <ol className="intro-stepper" aria-label={t('intro.progress')}>
       {STAGES.map((label, i) => {
         const state = i < stage ? 'done' : i === stage ? 'current' : 'todo'
         return (
           <li key={label} className={`intro-stage is-${state}`} aria-current={state === 'current' ? 'step' : undefined}>
             <span className="intro-stage-dot">{state === 'done' ? <Icon name="check" size={14} /> : i + 1}</span>
-            <span className="intro-stage-label">{label}</span>
+            <span className="intro-stage-label">{t(label)}</span>
           </li>
         )
       })}
@@ -207,6 +199,7 @@ function Stepper({ stage }) {
 
 /** A big tappable answer: icon · label (+ hint) · circle that becomes a check. */
 function Choice({ selected, onSelect, icon, label, hint, locked }) {
+  const { t } = useT()
   return (
     <button type="button" role="radio" aria-checked={selected} disabled={locked}
       className={`intro-card${selected ? ' is-selected' : ''}${locked ? ' is-locked' : ''}`}
@@ -214,7 +207,7 @@ function Choice({ selected, onSelect, icon, label, hint, locked }) {
       <span className="intro-card-icon">{locked ? <Icon name="lock" /> : icon}</span>
       <span className="intro-card-text">
         <span className="intro-card-label">{label}</span>
-        {(locked || hint) && <span className="intro-card-hint">{locked ? LOCK_NOTE : hint}</span>}
+        {(locked || hint) && <span className="intro-card-hint">{locked ? t('intro.lockNote') : hint}</span>}
       </span>
       <span className="intro-card-mark">{selected && <Icon name="check" size={16} />}</span>
     </button>
@@ -222,12 +215,13 @@ function Choice({ selected, onSelect, icon, label, hint, locked }) {
 }
 
 function Warning({ text, checked, onChange }) {
+  const { t } = useT()
   return (
     <div className="intro-warning" role="note">
-      <p>{text}</p>
+      <p>{t(text)}</p>
       <label className="intro-ack">
         <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} />
-        I understand
+        {t('common.iUnderstand')}
       </label>
     </div>
   )
@@ -249,6 +243,8 @@ function NumberField({ id, value, onChange, unit, decimal, placeholder, onEnter,
 }
 
 function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) {
+  const { t, fmtNumber } = useT()
+  const minKcal = fmtNumber(MIN_CALORIES)
   const veteran = isVeteran(a.experience)
   switch (step) {
     case 'reason':
@@ -256,7 +252,7 @@ function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) 
         <div className="intro-choices" role="radiogroup">
           {REASONS.map(([v, label, icon]) => (
             <Choice key={v} selected={a.reason === v} onSelect={() => set({ reason: v })}
-              icon={<Icon name={icon} />} label={label} />
+              icon={<Icon name={icon} />} label={t(label)} />
           ))}
         </div>
       )
@@ -265,7 +261,7 @@ function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) 
         <div className="intro-choices" role="radiogroup">
           {GOALS.map(([v, label, hint, icon]) => (
             <Choice key={v} selected={a.goal === v} onSelect={() => setA(prev => withGoal(prev, v))}
-              icon={<Icon name={icon} />} label={label} hint={hint} />
+              icon={<Icon name={icon} />} label={t(label)} hint={t(hint)} />
           ))}
         </div>
       )
@@ -274,7 +270,7 @@ function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) 
         <div className="intro-choices" role="radiogroup">
           {EXPERIENCE.map(([v, label, level]) => (
             <Choice key={v} selected={a.experience === v} onSelect={() => setA(prev => withExperience(prev, v))}
-              icon={<Bars level={level} />} label={label} />
+              icon={<Bars level={level} />} label={t(label)} />
           ))}
         </div>
       )
@@ -288,7 +284,7 @@ function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) 
                 locked={v === AGGRESSIVE_CUT && !veteran}
                 onSelect={() => set({ speed: v, speedAck: false })}
                 icon={<Bars level={i + 1} of={options.length} />}
-                label={fmtSpeed(v)} hint={SPEED_LABELS[String(v)]} />
+                label={fmtRate(v)} hint={t(SPEED_LABELS[String(v)])} />
             ))}
           </div>
           {a.speed === AGGRESSIVE_CUT && (
@@ -306,7 +302,7 @@ function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) 
               const selected = a.days === d
               return (
                 <button key={d} type="button" role="radio" aria-checked={selected} disabled={locked}
-                  aria-label={locked ? `${d} days — ${LOCK_NOTE}` : `${d} days`}
+                  aria-label={locked ? t('intro.days.lockedLabel', { count: d, note: t('intro.lockNote') }) : t('intro.days.label', { count: d })}
                   className={`intro-tile${selected ? ' is-selected' : ''}${locked ? ' is-locked' : ''}`}
                   onClick={() => set({ days: d, daysAck: false })}>
                   {locked ? <Icon name="lock" size={18} /> : d}
@@ -314,10 +310,10 @@ function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) 
               )
             })}
           </div>
-          {!veteran && <p className="intro-hint">7 days: {LOCK_NOTE.toLowerCase()}.</p>}
+          {!veteran && <p className="intro-hint">{t('intro.days.sevenLocked')}</p>}
           <div className="intro-choices" role="radiogroup" style={{ marginTop: '0.75rem' }}>
             <Choice selected={a.days === 'unsure'} onSelect={() => set({ days: 'unsure', daysAck: false })}
-              icon={<Icon name="question" />} label="I’m not sure" hint="We’ll suggest a 4-day plan" />
+              icon={<Icon name="question" />} label={t('intro.days.unsure')} hint={t('intro.days.unsureHint')} />
           </div>
           {a.days === 7 && (
             <Warning text={DAYS_WARNING} checked={a.daysAck} onChange={v => set({ daysAck: v })} />
@@ -327,31 +323,31 @@ function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) 
     case 'sex':
       return (
         <div className="intro-choices" role="radiogroup">
-          <Choice selected={a.sex === 'male'} onSelect={() => set({ sex: 'male' })} icon={<Icon name="male" />} label="Male" />
-          <Choice selected={a.sex === 'female'} onSelect={() => set({ sex: 'female' })} icon={<Icon name="female" />} label="Female" />
+          <Choice selected={a.sex === 'male'} onSelect={() => set({ sex: 'male' })} icon={<Icon name="male" />} label={t('common.male')} />
+          <Choice selected={a.sex === 'female'} onSelect={() => set({ sex: 'female' })} icon={<Icon name="female" />} label={t('common.female')} />
         </div>
       )
     case 'age':
-      return <NumberField id="intro-age" value={a.age} onChange={v => set({ age: v })} unit="years" placeholder="25" onEnter={onEnter} hint="Between 13 and 100." />
+      return <NumberField id="intro-age" value={a.age} onChange={v => set({ age: v })} unit={t('units.years')} placeholder="25" onEnter={onEnter} hint={t('intro.ageHint')} />
     case 'height':
-      return <NumberField id="intro-height" value={a.height} onChange={v => set({ height: v })} unit="cm" decimal placeholder="175" onEnter={onEnter} hint="Between 100 and 250 cm." />
+      return <NumberField id="intro-height" value={a.height} onChange={v => set({ height: v })} unit="cm" decimal placeholder="175" onEnter={onEnter} hint={t('intro.heightHint')} />
     case 'weight':
-      return <NumberField id="intro-weight" value={a.weight} onChange={v => set({ weight: v })} unit="kg" decimal placeholder="80,0" onEnter={onEnter} hint="Commas are fine, e.g. 82,5." />
+      return <NumberField id="intro-weight" value={a.weight} onChange={v => set({ weight: v })} unit="kg" decimal placeholder="80,0" onEnter={onEnter} hint={t('intro.weightHint')} />
     case 'knowCalories':
       return (
         <>
           <div className="intro-choices" role="radiogroup">
             <Choice selected={a.knowCalories === 'yes'} onSelect={() => set({ knowCalories: 'yes' })}
-              icon={<Icon name="pencil" />} label="Yes, I’ll enter it" />
+              icon={<Icon name="pencil" />} label={t('intro.knowYes')} />
             <Choice selected={a.knowCalories === 'no'} onSelect={() => set({ knowCalories: 'no' })}
-              icon={<Icon name="sparkle" />} label="No, suggest one for me" />
+              icon={<Icon name="sparkle" />} label={t('intro.knowNo')} />
           </div>
           {a.knowCalories === 'yes' && (
             <NumberField id="intro-kcal" value={a.typedCalories} onChange={v => set({ typedCalories: v })}
-              unit="kcal / day" placeholder="2200" onEnter={onEnter}
+              unit={t('units.kcalPerDay')} placeholder="2200" onEnter={onEnter}
               hint={a.typedCalories !== '' && caloriesValue(a.typedCalories) === null
-                ? `Enter at least ${MIN_CALORIES.toLocaleString()} kcal.`
-                : `At least ${MIN_CALORIES.toLocaleString()} kcal.`} />
+                ? t('intro.caloriesEnterMin', { min: minKcal })
+                : t('intro.caloriesMin', { min: minKcal })} />
           )}
         </>
       )
@@ -362,11 +358,10 @@ function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) 
         <div className="intro-plan-card">
           <span className="intro-card-icon"><Icon name="health" /></span>
           <p style={{ margin: '0.6rem 0 0.9rem' }}>
-            iPhones don’t let web apps read Apple Health, so a free Shortcut sends your
-            data here. Install it once; you can run it any time from Settings.
+            {t('intro.healthBody')}
           </p>
           <a className="intro-link-btn" href={HEALTH_SHORTCUT_URL} target="_blank" rel="noreferrer">
-            Get the Shortcut
+            {t('intro.getShortcut')}
           </a>
         </div>
       )
@@ -376,6 +371,7 @@ function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) 
 }
 
 function PlanSummary({ a, plan, setPlan, routineCreated }) {
+  const { t, fmtNumber } = useT()
   const reasons = planReasons(a)
   const calBad = caloriesValue(plan.calories) === null
   const protBad = proteinValue(plan.protein) === null
@@ -383,7 +379,7 @@ function PlanSummary({ a, plan, setPlan, routineCreated }) {
     <div className="col" style={{ gap: '0.75rem' }}>
       <div className="intro-plan-card">
         <label className="intro-plan-row" htmlFor="plan-kcal">
-          <span className="intro-plan-name">Calories</span>
+          <span className="intro-plan-name">{t('intro.plan.calories')}</span>
           <span className="intro-plan-input">
             <input id="plan-kcal" type="text" inputMode="numeric" value={plan.calories}
               aria-invalid={calBad} onChange={e => setPlan(p => ({ ...p, calories: e.target.value }))} />
@@ -391,10 +387,10 @@ function PlanSummary({ a, plan, setPlan, routineCreated }) {
           </span>
         </label>
         <p className={`intro-hint${calBad ? ' is-error' : ''}`}>
-          {calBad ? `At least ${MIN_CALORIES.toLocaleString()} kcal.` : reasons.calories}
+          {calBad ? t('intro.caloriesMin', { min: fmtNumber(MIN_CALORIES) }) : reasons.calories}
         </p>
         <label className="intro-plan-row" htmlFor="plan-protein">
-          <span className="intro-plan-name">Protein</span>
+          <span className="intro-plan-name">{t('intro.plan.protein')}</span>
           <span className="intro-plan-input">
             <input id="plan-protein" type="text" inputMode="numeric" value={plan.protein}
               aria-invalid={protBad} onChange={e => setPlan(p => ({ ...p, protein: e.target.value }))} />
@@ -402,12 +398,12 @@ function PlanSummary({ a, plan, setPlan, routineCreated }) {
           </span>
         </label>
         <p className={`intro-hint${protBad ? ' is-error' : ''}`}>
-          {protBad ? 'Enter a whole number of grams.' : reasons.protein}
+          {protBad ? t('intro.plan.proteinBad') : reasons.protein}
         </p>
       </div>
 
       <div className="intro-plan-card intro-plan-goal">
-        <span className="intro-plan-name">Goal</span>
+        <span className="intro-plan-name">{t('intro.plan.goal')}</span>
         <span>{goalLabel(a)}</span>
       </div>
 
@@ -415,13 +411,13 @@ function PlanSummary({ a, plan, setPlan, routineCreated }) {
         <div className="intro-plan-card intro-plan-toggle">
           <span className="intro-card-icon"><Icon name="calendar" /></span>
           <span className="intro-card-text">
-            <span className="intro-card-label">Suggested: 4-day Upper/Lower</span>
+            <span className="intro-card-label">{t('intro.plan.upperLower')}</span>
             <span className="intro-card-hint">
-              {routineCreated ? 'Already created — you can change it on the Routines page.' : 'We’ll create the routines for you.'}
+              {routineCreated ? t('intro.plan.upperLowerCreated') : t('intro.plan.upperLowerWill')}
             </span>
           </span>
           <button type="button" role="switch" aria-checked={plan.upperLower || routineCreated}
-            aria-label="Create the 4-day Upper/Lower plan" disabled={routineCreated}
+            aria-label={t('intro.plan.upperLowerToggle')} disabled={routineCreated}
             className="switch" onClick={() => setPlan(p => ({ ...p, upperLower: !p.upperLower }))} />
         </div>
       )}

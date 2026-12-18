@@ -13,6 +13,7 @@
  *   onClose  — called when the user dismisses/skips the timer
  */
 import React, { useEffect, useRef, useState } from 'react'
+import { t } from '../../i18n'
 
 // Play a short beep using the Web Audio API (no audio file needed)
 function beep() {
@@ -36,7 +37,7 @@ function beep() {
 
 function notify(text) {
   if ('Notification' in window && Notification.permission === 'granted') {
-    new Notification('Rest complete', { body: text })
+    new Notification(t('restTimer.complete'), { body: text })
   }
 }
 
@@ -82,7 +83,7 @@ export default function RestTimer({ seconds, onDone, onClose }) {
       firedRef.current = true
       beep()
       vibrate()
-      notify('Time to start your next set.')
+      notify(t('restTimer.nextSet'))
       onDone?.()
     }
   }, [remaining, onDone])
@@ -120,7 +121,7 @@ export default function RestTimer({ seconds, onDone, onClose }) {
       <span className="spacer" />
       {!isDone && (
         <button
-          aria-label={paused ? 'Resume timer' : 'Pause timer'}
+          aria-label={paused ? t('restTimer.resume') : t('restTimer.pause')}
           style={ctrlBtn}
           onClick={() => setPaused(p => !p)}
         >

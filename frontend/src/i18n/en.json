@@ -1,0 +1,1255 @@
+{
+  "common": {
+    "or": "or",
+    "email": "Email",
+    "password": "Password",
+    "name": "Name",
+    "confirmPassword": "Confirm password",
+    "inviteCode": "Invite code",
+    "logIn": "Log in",
+    "logOut": "Log out",
+    "loggingOut": "Logging out…",
+    "save": "Save",
+    "saved": "✓ Saved",
+    "reset": "Reset",
+    "tryAgain": "Try again",
+    "checking": "Checking…",
+    "language": "Language",
+    "passwordsDontMatch": "Passwords do not match.",
+    "passwordTooShort": "Password must be at least 8 characters.",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "continue": "Continue",
+    "saving": "Saving…",
+    "iUnderstand": "I understand",
+    "male": "Male",
+    "female": "Female",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "loading": "Loading…",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "somethingWrong": "Something went wrong — try again."
+  },
+  "nav": {
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "workout": "Workout",
+    "routines": "Routines",
+    "history": "History",
+    "diet": "Diet",
+    "insights": "Insights",
+    "report": "Report",
+    "ranks": "Ranks",
+    "settings": "Settings",
+    "generator": "Workout generator",
+    "exercises": "Exercise library",
+    "manualLog": "Manual log",
+    "admin": "Admin",
+    "sectionGeneral": "General",
+    "sectionTools": "Tools",
+    "sectionAdmin": "Admin"
+  },
+  "health": {
+    "freshness": {
+      "none": "no data",
+      "today": "today",
+      "yesterday": "yesterday",
+      "daysAgo": {
+        "one": "{count} day ago",
+        "other": "{count} days ago"
+      }
+    },
+    "sidebar": {
+      "checkFailed": "Sync check failed",
+      "status": "Health {when}",
+      "notSynced": "Not synced yet"
+    },
+    "syncNow": "Sync Health now"
+  },
+  "auth": {
+    "google": {
+      "continue": "Continue with Google",
+      "signUp": "Sign up with Google",
+      "opening": "Opening Google…"
+    },
+    "errors": {
+      "invalidCredentials": "Incorrect email or password.",
+      "emailNotConfirmed": "Confirm your email first — open the link we sent you, then sign in.",
+      "weakPassword": "Pick a stronger password (8+ characters).",
+      "tooManyAttempts": "Too many attempts — wait a minute and try again.",
+      "unreachable": "Couldn't reach the login service — check your connection and try again.",
+      "generic": "Something went wrong — try again."
+    },
+    "login": {
+      "title": "Log in",
+      "subtitle": "Welcome back.",
+      "loggingIn": "Logging in…",
+      "forgot": "Forgot password?",
+      "newHere": "New here, or have an invite? {link}",
+      "createAccount": "Create an account",
+      "legacyNote": "Used the app before the login update? Create your account again with the same email — or use Continue with Google — and all your data comes with you."
+    },
+    "reset": {
+      "title": "Reset your password",
+      "subtitle": "We'll email you a link to set a new one.",
+      "sent": "If there's an account for {email}, a reset link is on its way. Open it on this device to choose a new password.",
+      "sending": "Sending…",
+      "send": "Send reset link",
+      "back": "Back to sign in"
+    },
+    "join": {
+      "title": "Create your account",
+      "subtitle": "Step 1 of 2 — your login.",
+      "codePlaceholder": "Skip if you had an account before",
+      "creating": "Creating account…",
+      "create": "Create account",
+      "haveAccount": "Already have an account? {link}",
+      "checkEmailTitle": "Check your email",
+      "checkEmailBody": "We sent a confirmation link to {email}. Open it on this device — it brings you back here, signed in, for the last step.",
+      "checkEmailHelp": "Nothing after a few minutes? Check spam, or {link}.",
+      "tryLoggingIn": "try logging in"
+    },
+    "finish": {
+      "title": "One last step",
+      "subtitle": "Step 2 of 2 — your invite.",
+      "signedInAs": "You're signed in as {email}. Enter the invite code you were given to join.",
+      "newLogin": "your new login",
+      "invalidCode": "That invite code isn't valid, or it's been used up.",
+      "joining": "Joining…",
+      "join": "Join",
+      "wrongAccount": "Wrong account? {button}"
+    },
+    "newPassword": {
+      "title": "Set a new password",
+      "subtitle": "Choose a new password to finish resetting it.",
+      "label": "New password",
+      "saving": "Saving…",
+      "submit": "Set password",
+      "cancel": "Cancel and log out"
+    },
+    "status": {
+      "pending": {
+        "title": "Waiting for approval",
+        "body": "You're in the queue. You'll be let in personally once your account is approved — check back a bit later.",
+        "retry": "Check again"
+      },
+      "disabled": {
+        "title": "Account disabled",
+        "body": "This account has been switched off. If that seems wrong, ask whoever invited you."
+      },
+      "unreachable": {
+        "title": "Can't reach the server",
+        "body": "You're signed in, but the app's server didn't answer. Check your connection and try again."
+      },
+      "serverError": {
+        "title": "Something went wrong on our side",
+        "body": "You're signed in, but the app's server hit an error. It's not your connection — try again in a moment, and if it keeps happening, tell whoever invited you."
+      },
+      "unconfigured": {
+        "title": "Login isn't set up",
+        "body": "This build has no Supabase settings (VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY). See notes/runbooks/SUPABASE.md."
+      }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "account": {
+      "title": "Account",
+      "password": "Password",
+      "change": "Change",
+      "updated": "✓ Updated",
+      "new": "New",
+      "confirm": "Confirm",
+      "newPlaceholder": "8+ characters",
+      "confirmPlaceholder": "Repeat it",
+      "newTooShort": "New password must be at least 8 characters.",
+      "noMatch": "The new passwords do not match.",
+      "updating": "Updating…",
+      "update": "Update password",
+      "othersLoggedOut": "Your other signed-in devices will be logged out."
+    },
+    "language": {
+      "title": "Language",
+      "footer": "Changes the app right away, on every device you use."
+    },
+    "profile": {
+      "title": "Profile",
+      "footer": "Used to scale the Ranks strength references and the micronutrient targets on the Diet tab.",
+      "sex": "Sex",
+      "male": "Male",
+      "female": "Female",
+      "age": "Age",
+      "height": "Height"
+    },
+    "preferences": {
+      "title": "Preferences",
+      "footer": "Routines with their own rest time use that instead of the default. The streak survives this many rest days between workouts.",
+      "sound": "Sound effects",
+      "soundHint": "Taps, finishing a workout, ranking up",
+      "restTimer": "Rest timer",
+      "minutes": "Minutes",
+      "seconds": "Seconds",
+      "min": "min",
+      "sec": "sec",
+      "restDays": "Allowed rest days",
+      "tourAgain": "Show the tour again"
+    },
+    "volume": {
+      "title": "Weekly volume targets",
+      "footer": "Working sets per muscle per week. The sets-per-week view and the workout generator both read these ranges.",
+      "minSets": "{muscle} minimum sets",
+      "maxSets": "{muscle} maximum sets",
+      "save": "Save targets"
+    },
+    "trackers": {
+      "title": "Trackers",
+      "footer": "Anything worth tracking gets a tracker — habits, a 1–5 mood, numbers like reading minutes, or a daily journal line. They appear in the dashboard check-in and on the calendar.",
+      "kinds": {
+        "habit": "Habit — done / not done, with streaks",
+        "number": "Number — any metric with a unit",
+        "scale": "Scale — rate 1 to 5",
+        "text": "Text — a journal-style note"
+      },
+      "kindBadge": {
+        "habit": "habit",
+        "number": "number",
+        "scale": "scale",
+        "text": "text"
+      },
+      "deleteTitle": "Delete \"{name}\"?",
+      "deleteMessage": "The tracker and all of its history will be removed.",
+      "deleteConfirm": "Delete tracker",
+      "restore": "Restore",
+      "archive": "Archive",
+      "deleteHint": "Delete tracker and history",
+      "deleteLabel": "Delete {name}",
+      "empty": "No trackers yet.",
+      "type": "Type",
+      "namePlaceholder": "e.g. Meditate",
+      "unit": "Unit (optional)",
+      "unitPlaceholder": "e.g. min, pages, mg",
+      "add": "Add tracker"
+    },
+    "data": {
+      "title": "Data",
+      "footer": "Add or correct individual days by hand — manual entries always win over synced data.",
+      "manualLog": "Manual log"
+    }
+  },
+  "units": {
+    "kgPerWeek": "{value} kg/week",
+    "kcal": "kcal",
+    "kcalPerDay": "kcal / day",
+    "years": "years"
+  },
+  "intro": {
+    "stages": {
+      "goal": "Goal",
+      "about": "About you",
+      "plan": "Your plan"
+    },
+    "progress": "Progress",
+    "lockNote": "Unlocks with 3+ years of training",
+    "skip": "Skip for now",
+    "saveError": "Something went wrong. Your answers are still here — try again.",
+    "saveContinue": "Save and continue",
+    "finish": "Finish",
+    "skipHealth": "Skip — I’ll connect it later",
+    "q": {
+      "reason": {
+        "title": "What brings you here?",
+        "sub": "Pick the one that fits best."
+      },
+      "goal": {
+        "title": "What’s your goal?",
+        "sub": "This sets the direction of your calorie target."
+      },
+      "experience": {
+        "title": "How long have you been training?",
+        "sub": "Some faster options unlock with experience."
+      },
+      "speed": {
+        "title": "How fast?",
+        "titleGain": "How fast do you want to gain?",
+        "titleLose": "How fast do you want to lose?",
+        "sub": "You can change this any time on the Diet page."
+      },
+      "days": {
+        "title": "How many days a week do you train?",
+        "sub": "Count gym sessions and sports."
+      },
+      "sex": {
+        "title": "What’s your sex?",
+        "sub": "Used for your calorie estimate and strength ranks."
+      },
+      "age": {
+        "title": "How old are you?",
+        "sub": "Used for your calorie estimate."
+      },
+      "height": {
+        "title": "How tall are you?",
+        "sub": "Used for your calorie estimate."
+      },
+      "weight": {
+        "title": "What do you weigh today?",
+        "sub": "Saved as today’s weigh-in."
+      },
+      "knowCalories": {
+        "title": "Do you know your daily calorie target?",
+        "sub": "If not, we’ll suggest one from your answers."
+      },
+      "plan": {
+        "title": "Your plan",
+        "sub": "Your starting point. It adjusts each week from your weight trend."
+      },
+      "health": {
+        "title": "Connect Apple Health",
+        "sub": "Send weight, steps and sleep from your iPhone automatically."
+      }
+    },
+    "reasons": {
+      "lose_fat": "Lose fat",
+      "build_muscle": "Build muscle",
+      "get_stronger": "Get stronger",
+      "get_healthier": "Get healthier",
+      "exploring": "Just exploring"
+    },
+    "goals": {
+      "cut": "Lose fat",
+      "cutHint": "cut",
+      "maintain": "Maintain",
+      "maintainHint": "keep your weight",
+      "bulk": "Build muscle",
+      "bulkHint": "bulk",
+      "unsure": "I’m not sure",
+      "unsureHint": "start at maintenance"
+    },
+    "experience": {
+      "new": "New to training",
+      "lt1": "Under 1 year",
+      "1to3": "1–3 years",
+      "3plus": "3+ years"
+    },
+    "speeds": {
+      "steady": "Steady",
+      "moderate": "Moderate",
+      "aggressive": "Aggressive",
+      "leanBulk": "Lean bulk",
+      "fasterBulk": "Faster bulk"
+    },
+    "days": {
+      "label": {
+        "one": "{count} day",
+        "other": "{count} days"
+      },
+      "lockedLabel": {
+        "one": "{count} day — {note}",
+        "other": "{count} days — {note}"
+      },
+      "sevenLocked": "7 days: unlocks with 3+ years of training.",
+      "unsure": "I’m not sure",
+      "unsureHint": "We’ll suggest a 4-day plan"
+    },
+    "ageHint": "Between 13 and 100.",
+    "heightHint": "Between 100 and 250 cm.",
+    "weightHint": "Commas are fine, e.g. 82,5.",
+    "knowYes": "Yes, I’ll enter it",
+    "knowNo": "No, suggest one for me",
+    "caloriesEnterMin": "Enter at least {min} kcal.",
+    "caloriesMin": "At least {min} kcal.",
+    "healthBody": "iPhones don’t let web apps read Apple Health, so a free Shortcut sends your data here. Install it once; you can run it any time from Settings.",
+    "getShortcut": "Get the Shortcut",
+    "plan": {
+      "calories": "Calories",
+      "protein": "Protein",
+      "proteinBad": "Enter a whole number of grams.",
+      "goal": "Goal",
+      "upperLower": "Suggested: 4-day Upper/Lower",
+      "upperLowerCreated": "Already created — you can change it on the Routines page.",
+      "upperLowerWill": "We’ll create the routines for you.",
+      "upperLowerToggle": "Create the 4-day Upper/Lower plan"
+    },
+    "goalLabel": {
+      "maintain": "Maintain your weight",
+      "cut": "Lose fat · {rate}",
+      "bulk": "Build muscle · {rate}"
+    },
+    "reasonsText": {
+      "maintenance": "maintenance",
+      "cut": "a {rate} cut",
+      "bulk": "a {rate} bulk",
+      "entered": "The target you entered",
+      "based": {
+        "one": "Based on your size, {count} training day and {goal}",
+        "other": "Based on your size, {count} training days and {goal}"
+      },
+      "protein": "2 g per kg of your {weight} kg bodyweight"
+    },
+    "warnings": {
+      "cut": "Losing 1 kg a week is aggressive, even for experienced lifters. You may lose muscle, sleep worse, recover slower, feel low on energy and very hungry, and see hormonal changes (e.g. lower testosterone or irregular periods). Use it for short phases only, and slow down if strength or sleep drops.",
+      "days": "Training every day leaves no full recovery day. That raises the risk of overuse injuries, stalled progress and poor sleep. Keep some sessions light and listen to joint pain or fatigue."
+    }
+  },
+  "tour": {
+    "count": "{n} of {total}",
+    "skip": "Skip tour",
+    "steps": {
+      "home": {
+        "title": "Home",
+        "text": "Your day at a glance: weight trend, calories left and your streak."
+      },
+      "workout": {
+        "title": "Workout",
+        "text": "Start a session here and log each set as you go."
+      },
+      "diet": {
+        "title": "Diet",
+        "text": "Your calorie target, your goal and how your weight is really moving."
+      },
+      "history": {
+        "title": "History",
+        "text": "Every workout you’ve logged, with your records along the way."
+      },
+      "settings": {
+        "title": "Settings",
+        "text": "Connect Apple Health and adjust your targets any time."
+      }
+    }
+  },
+  "muscles": {
+    "chest": "Chest",
+    "back": "Back",
+    "shoulders": "Shoulders",
+    "biceps": "Biceps",
+    "triceps": "Triceps",
+    "quads": "Quads",
+    "hamstrings": "Hamstrings",
+    "glutes": "Glutes",
+    "calves": "Calves",
+    "abs": "Abs",
+    "core": "Core",
+    "adductors": "Adductors",
+    "forearms": "Forearms",
+    "traps": "Traps",
+    "full body": "Full body",
+    "other": "Other",
+    "front delts": "front delts",
+    "rear delts": "rear delts",
+    "side delts": "side delts",
+    "brachialis": "brachialis",
+    "lats": "lats",
+    "lower back": "lower back"
+  },
+  "equipment": {
+    "barbell": "barbell",
+    "dumbbell": "dumbbell",
+    "cable": "cable",
+    "machine": "machine",
+    "bodyweight": "bodyweight",
+    "kettlebell": "kettlebell",
+    "band": "band",
+    "other": "other",
+    "smith": "Smith machine"
+  },
+  "ranks": {
+    "tiers": {
+      "wood": "Wood",
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum",
+      "diamond": "Diamond",
+      "champion": "Champion",
+      "titan": "Titan",
+      "olympian": "Olympian"
+    },
+    "unranked": "Unranked"
+  },
+  "nutrients": {
+    "vitamin_a": "Vitamin A",
+    "vitamin_c": "Vitamin C",
+    "vitamin_d": "Vitamin D",
+    "vitamin_e": "Vitamin E",
+    "vitamin_k": "Vitamin K",
+    "thiamin": "Vitamin B1",
+    "riboflavin": "Vitamin B2",
+    "niacin": "Vitamin B3",
+    "pantothenic": "Vitamin B5",
+    "vitamin_b6": "Vitamin B6",
+    "folate": "Folate (B9)",
+    "vitamin_b12": "Vitamin B12",
+    "choline": "Choline",
+    "calcium": "Calcium",
+    "iron": "Iron",
+    "magnesium": "Magnesium",
+    "zinc": "Zinc",
+    "potassium": "Potassium",
+    "phosphorus": "Phosphorus",
+    "selenium": "Selenium",
+    "iodine": "Iodine",
+    "manganese": "Manganese",
+    "copper": "Copper",
+    "title": "Micronutrients",
+    "empty": "No micronutrient data yet — log a few days of food in the manual log and the breakdown appears here.",
+    "avg": "{days}-day avg",
+    "vitamins": "Vitamins",
+    "minerals": "Minerals",
+    "status": {
+      "low": "Low (under 70%)",
+      "slightly_low": "Slightly low (70–99%)",
+      "meets": "Meets RDA",
+      "above": "Above RDA"
+    }
+  },
+  "states": {
+    "loading": "Loading…",
+    "noData": "No data yet. {link}",
+    "logManually": "Log manually ›",
+    "logIt": "Log it ›",
+    "noHealthData": "No health data yet.",
+    "noWeight": "No weight readings yet.",
+    "noSteps": "No step data yet.",
+    "noSleep": "No sleep data yet.",
+    "noWeightPeriod": "No weight readings for this period yet.",
+    "noSleepPeriod": "No sleep data for this period yet."
+  },
+  "confirm": {
+    "title": "Are you sure?",
+    "confirm": "Confirm"
+  },
+  "calendar": {
+    "prev": "Previous month",
+    "next": "Next month"
+  },
+  "staging": {
+    "label": "Staging environment"
+  },
+  "banner": {
+    "noWeight": "Weight not logged today.",
+    "logWeight": "Log weight",
+    "dismiss": "Dismiss for today"
+  },
+  "charts": {
+    "range": "{n}D",
+    "rangeAria": "Showing {n} days. Tap to change range.",
+    "log": "+ Log",
+    "now": "NOW",
+    "today": "TODAY",
+    "lastDays": " · last {n} days"
+  },
+  "weight": {
+    "title": "⚖ Weight",
+    "logAria": "Log weight",
+    "avg7": "7-day avg",
+    "noChange": "— no change",
+    "estimated": "{value} (est.)",
+    "avgSeries": "7d avg",
+    "hollowNote": "Hollow points are interpolated estimates for days you didn't weigh in."
+  },
+  "goalBar": {
+    "logSteps": "Log steps",
+    "logSleep": "Log sleep",
+    "perDayAvg": "{unit} / day · avg",
+    "hits": "{hits} of {logged} days ≥ {goal}",
+    "aria": "{label}: average {avg} {unit} per day over {n} days; goal {goal} hit on {hits} days.",
+    "upTo": "up to {goal}",
+    "over": "over goal"
+  },
+  "checkIn": {
+    "title": "Daily check-in",
+    "manage": "Manage ›",
+    "empty": "No trackers yet — add habits, scales or metrics in {link}.",
+    "streak": "{n}d",
+    "scaleAria": "{name} {n} of 5",
+    "textPlaceholder": "A line about today…"
+  },
+  "quickLog": {
+    "title": "Quick log",
+    "what": "What to log",
+    "metrics": {
+      "weight": "Weight",
+      "steps": "Steps",
+      "sleep": "Sleep"
+    },
+    "day": "Day",
+    "decrease": "Decrease {what}",
+    "increase": "Increase {what}",
+    "weightStep": "weight by 0.1 kg",
+    "sleepStep": "sleep by 15 minutes",
+    "weightAria": "Weight in kg",
+    "estimatedHint": "≈ estimated from nearby days — nudge it or type your real weight",
+    "stepsAria": "Steps",
+    "stepsUnit": "steps",
+    "hoursAria": "Hours asleep",
+    "minutesAria": "Minutes asleep",
+    "save": {
+      "weight": "Save weight",
+      "steps": "Save steps",
+      "sleep": "Save sleep"
+    },
+    "more": "More options (nutrition, in-bed time) ›",
+    "errors": {
+      "weight": "Enter a weight first",
+      "steps": "Enter a step count first",
+      "sleep": "Enter how long you slept"
+    }
+  },
+  "restTimer": {
+    "complete": "Rest complete",
+    "nextSet": "Time to start your next set.",
+    "pause": "Pause timer",
+    "resume": "Resume timer"
+  },
+  "picker": {
+    "newTitle": "New exercise",
+    "addTitle": "Add exercise",
+    "search": "Search exercises…",
+    "allMuscles": "All muscle groups",
+    "new": "+ New exercise",
+    "newNamed": "+ New exercise \"{name}\"",
+    "noMatch": "No exercises match. Use “New exercise” above to add one.",
+    "nameRequired": "Name is required",
+    "primaryMuscle": "Primary muscle",
+    "equipment": "Equipment",
+    "namePlaceholder": "e.g. Smith Machine Press",
+    "createAdd": "Create & add"
+  },
+  "dashboard": {
+    "greeting": {
+      "morning": "Good {word}",
+      "morningWord": "morning",
+      "afternoon": "Good {word}",
+      "afternoonWord": "afternoon",
+      "evening": "Good {word}",
+      "eveningWord": "evening"
+    },
+    "lede": "Here's where things stand. {link}",
+    "insightsLink": "Insights ›",
+    "intake": {
+      "title": "Today's intake",
+      "carbs": "{n} g carbs",
+      "calories": "Calories",
+      "protein": "Protein",
+      "fatCap": "Fat (cap)",
+      "empty": "Nothing logged today. {link}"
+    },
+    "micros": "Micronutrients ({n})",
+    "training": {
+      "title": "Training",
+      "last7": "last 7 days",
+      "volume": "kg volume",
+      "sessions": "sessions",
+      "streak": "streak",
+      "atRisk": "streak · at risk",
+      "empty": "No workouts this week. {link}",
+      "startOne": "Start one ›"
+    },
+    "steps": "👟 Steps",
+    "sleep": "☾ Sleep",
+    "asleep": "asleep",
+    "stepsUnit": "steps",
+    "hours": "{h}h {m}m"
+  },
+  "prs": {
+    "heaviest": "Heaviest",
+    "best_1rm": "Est. 1RM",
+    "best_volume": "Set volume"
+  },
+  "day": {
+    "edit": "Edit ›",
+    "sessionLine": {
+      "one": "{volume} kg · {count} set",
+      "other": "{volume} kg · {count} sets"
+    },
+    "minutes": " · {n} min",
+    "weight": "Weight",
+    "est": "est.",
+    "steps": "Steps",
+    "sleep": "Sleep",
+    "intake": "Intake",
+    "macros": "{kcal} kcal · {p}P/{c}C/{f}F",
+    "done": "✓ done",
+    "nothing": "Nothing recorded this day."
+  },
+  "micros": {
+    "fiber": "Fiber",
+    "sugar": "Sugar",
+    "sat_fat": "Saturated fat",
+    "mono_fat": "Monounsat. fat",
+    "poly_fat": "Polyunsat. fat",
+    "cholesterol": "Cholesterol",
+    "sodium": "Sodium",
+    "potassium": "Potassium",
+    "calcium": "Calcium",
+    "magnesium": "Magnesium",
+    "iron": "Iron",
+    "zinc": "Zinc",
+    "vitamin_a": "Vitamin A",
+    "vitamin_c": "Vitamin C",
+    "vitamin_d": "Vitamin D",
+    "vitamin_e": "Vitamin E",
+    "vitamin_k": "Vitamin K",
+    "vitamin_b6": "Vitamin B6",
+    "vitamin_b12": "Vitamin B12",
+    "thiamin": "Thiamin",
+    "riboflavin": "Riboflavin",
+    "niacin": "Niacin",
+    "folate": "Folate",
+    "caffeine": "Caffeine",
+    "water": "Water"
+  },
+  "diet": {
+    "meta": "Diet",
+    "title": "Your {em}",
+    "titleEm": "diet",
+    "lede": "An adaptive calorie target that nudges itself each week from your weight trend, and how your micronutrients stack up.",
+    "floor": "floor {n}",
+    "ceiling": " · ceiling {n}",
+    "dailyTarget": "kcal · daily target",
+    "goal": {
+      "lose": "Aiming to lose {n} kg / week",
+      "gain": "Aiming to gain {n} kg / week",
+      "maintain": "Maintaining weight"
+    },
+    "weeklyChange": "weekly change",
+    "trendWeight": "trend weight",
+    "intake7": "7-day intake",
+    "adaptsMondays": "Adapts Mondays · next {date}",
+    "gathering": "Adaptive target · gathering data",
+    "weighIns": {
+      "one": "{count} weigh-in last completed week",
+      "other": "{count} weigh-ins last completed week"
+    },
+    "changeGoal": "Change goal",
+    "note": {
+      "gathering": "Gathering data — the target adapts each Monday once there are two consecutive weeks with at least {min} weigh-ins. Holding at your {target} kcal anchor.",
+      "holding": {
+        "one": "Holding — last completed week had only {count} weigh-in; {min} are needed to adapt.",
+        "other": "Holding — last completed week had only {count} weigh-ins; {min} are needed to adapt."
+      }
+    },
+    "weeklyGoal": "weekly goal",
+    "sliderAria": "Weekly bodyweight goal (kg per week)",
+    "presets": {
+      "cut": "Cut {n}",
+      "maintain": "Maintain 0",
+      "bulk": "Bulk +0.5"
+    },
+    "goalReadout": "{value} kg / week · {mode}",
+    "modes": {
+      "cut": "cut",
+      "bulk": "bulk",
+      "maintain": "maintain"
+    },
+    "proteinG": "Protein (g)",
+    "fatG": "Fat (g)",
+    "moves": "The target moves ±100 kcal per week toward this goal — it never drops below the {floor} kcal floor.",
+    "saveGoal": "Save goal",
+    "macros": {
+      "title": "Macro targets",
+      "perDay": "per day",
+      "protein": "protein",
+      "fat": "fat",
+      "carbs": "carbs",
+      "note": "Protein and fat stay fixed; carbs flex to fill the remaining calories as the target adapts. Edit them under “Change goal”."
+    },
+    "activity": {
+      "title": "Activity",
+      "days": "14 days",
+      "duration": "Duration in minutes",
+      "add": "Add",
+      "empty": "No sessions logged in the last 14 days.",
+      "line": "{date} · {n} min",
+      "delete": "Delete session",
+      "note": "Burn is an estimate (METs). It doesn’t move your target directly — the weekly trend already captures it, so adding it on top would double-count."
+    }
+  },
+  "activities": {
+    "football": "Football",
+    "judo": "Judo",
+    "padel": "Padel"
+  },
+  "history": {
+    "title": "History",
+    "deleteTitle": "Delete \"{name}\"?",
+    "deleteMessage": "{date} — its logged sets are removed for good, and PRs and ranks will recompute without them.",
+    "deleteConfirm": "Delete workout",
+    "empty": "No workouts logged yet. Start one from the Workout tab.",
+    "minutes": " · {n} min",
+    "inProgress": " · in progress",
+    "deleteAria": "Delete {name}",
+    "deleteHint": "Delete session",
+    "select": "Select a session.",
+    "loadingDetail": "Loading detail…",
+    "noExercises": "No exercises logged."
+  },
+  "sets": {
+    "warmup": "Warm-up",
+    "set": "Set {n}"
+  },
+  "log": {
+    "back": "‹ Back",
+    "title": "Manual {em}",
+    "titleEm": "log",
+    "lede": "Add or correct a day. Saving the same date again overwrites it.",
+    "date": "Date",
+    "saved": "Saved ✓",
+    "required": "Enter {what} first",
+    "what": {
+      "weight": "a weight",
+      "steps": "a step count",
+      "asleep": "hours asleep",
+      "calories": "calories",
+      "protein": "protein",
+      "carbs": "carbs",
+      "fat": "fat"
+    },
+    "weight": "Weight",
+    "weightKg": "Weight (kg)",
+    "estimateNote": "≈ interpolated estimate — saved as an estimate unless you edit it",
+    "steps": "Steps",
+    "sleep": "Sleep",
+    "asleepH": "Asleep (h)",
+    "inBedH": "In bed (h, optional)",
+    "nutrition": "Nutrition",
+    "caloriesKcal": "Calories (kcal)",
+    "proteinG": "Protein (g)",
+    "carbsG": "Carbs (g)",
+    "fatG": "Fat (g)"
+  },
+  "workout": {
+    "notes": {
+      "fromLast": "from last time",
+      "placeholder": "Note for next time…",
+      "add": "Add"
+    },
+    "rank": {
+      "aria": "Your rank: {rank}. Open ranks.",
+      "label": "your rank",
+      "cta": "Ranks ›"
+    },
+    "start": {
+      "defaultName": "Workout {date}",
+      "title": "Start a {em}",
+      "titleEm": "workout",
+      "empty": "+ Start empty workout",
+      "fromRoutine": "Or start from a routine",
+      "exCount": "{n} ex"
+    },
+    "remove": {
+      "title": "Remove this exercise?",
+      "message": "Its sets in this workout will be removed.",
+      "confirm": "Remove"
+    },
+    "finish": {
+      "title": "Finish this workout?",
+      "message": "It will be saved to your history.",
+      "confirm": "Finish workout",
+      "button": "Finish"
+    },
+    "discard": {
+      "title": "Discard this workout?",
+      "message": "All logged sets will be deleted. This can't be undone.",
+      "confirm": "Discard"
+    },
+    "nameAria": "Workout name",
+    "renameHint": "Tap to rename this workout",
+    "elapsed": "{time} elapsed",
+    "noExercises": "No exercises yet. Add one to begin.",
+    "addExercise": "+ Add exercise",
+    "discardButton": "Discard workout",
+    "cols": {
+      "set": "Set",
+      "kg": "kg",
+      "reps": "reps"
+    },
+    "addSet": "+ Add set",
+    "set": {
+      "warmupHint": "Tap to toggle warm-up",
+      "warmupShort": "W",
+      "weightAria": "Weight (kg)",
+      "repsAria": "Reps",
+      "markIncomplete": "Mark set incomplete",
+      "markComplete": "Mark set complete",
+      "delete": "Delete set"
+    },
+    "summary": {
+      "title": "Workout {em}",
+      "titleEm": "complete",
+      "minutes": "minutes",
+      "volume": "kg volume",
+      "sets": "sets",
+      "newPrs": "New PRs {em}",
+      "prev": "prev {value}",
+      "noPrs": "No new records this session — showing up is the win.",
+      "viewHistory": "View history"
+    }
+  },
+  "prsLong": {
+    "heaviest": "Heaviest weight",
+    "best_1rm": "Best est. 1RM",
+    "best_volume": "Best set volume"
+  },
+  "routines": {
+    "deleteTitle": "Delete this routine?",
+    "deleteConfirm": "Delete routine",
+    "deleteSplitTitle": "Delete the split \"{name}\"?",
+    "deleteSplitMessage": {
+      "one": "Its {count} day is kept — it just becomes ungrouped.",
+      "other": "Its {count} days are kept — they just become ungrouped."
+    },
+    "deleteSplitConfirm": "Delete split",
+    "splits": "Splits",
+    "exercises": "Exercises",
+    "newSplit": "+ New split",
+    "noSplits": "No splits yet. Create one — or start from a ready-made split.",
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "open": "Open",
+    "deleteSplitAria": "Delete split {name}",
+    "ungrouped": "Ungrouped",
+    "ungroupedNote": "Routines that aren’t in a split yet.",
+    "backSplits": "‹ Splits",
+    "newRoutine": "+ New routine",
+    "noRoutines": "No routines in this split yet. Create one to get started.",
+    "exerciseCount": {
+      "one": "{count} exercise",
+      "other": "{count} exercises"
+    },
+    "start": "Start",
+    "newSplitTitle": "New split",
+    "nameOwn": "Name your own",
+    "splitPlaceholder": "e.g. Upper / Lower",
+    "createEmpty": "Create empty split",
+    "orTemplate": "…or start from a ready-made split — the days and their exercises are built for you.",
+    "nameRequired": "Routine name is required",
+    "editTitle": "Edit routine",
+    "newTitle": "New routine",
+    "nameLabel": "Routine name",
+    "namePlaceholder": "e.g. Upper A",
+    "exercisesHeading": "Exercises",
+    "noExercises": "No exercises yet. Add some below.",
+    "replaceHint": "Replace exercise",
+    "replaceAria": "Replace {name}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeExercise": "Remove {name}",
+    "setWeight": "Set {n} weight",
+    "setReps": "Set {n} reps",
+    "setRir": "Set {n} RIR",
+    "removeSet": "Remove set {n}",
+    "save": "Save routine"
+  },
+  "exercises": {
+    "title": "Exercise library",
+    "routines": "Routines",
+    "new": "+ New",
+    "custom": "custom",
+    "also": " · also: {list}",
+    "brandAria": "Brand for {name}",
+    "brandPlaceholder": "brand (e.g. Hammer Strength)",
+    "deleteTitle": "Delete this custom exercise?",
+    "deleteHint": "Delete exercise",
+    "noMatch": "No exercises match.",
+    "newTitle": "New custom exercise",
+    "name": "Name",
+    "notes": "Notes (optional)",
+    "create": "Create exercise"
+  },
+  "exDetail": {
+    "prsTitle": "Personal records",
+    "heaviest": "kg heaviest",
+    "e1rm": "est. 1RM",
+    "bestVol": "best set vol",
+    "noSets": "No completed working sets yet for this exercise.",
+    "e1rmChart": "Estimated 1RM over time",
+    "e1rmSeries": "Est. 1RM (kg)",
+    "volumeChart": "Volume per session",
+    "volumeSeries": "Volume (kg)",
+    "noHistory": "Log some sets to see your progress charts here."
+  },
+  "generator": {
+    "daysCount": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "weekPlan": "week plan",
+    "weeklySets": "weekly sets vs target",
+    "saving": "Saving…",
+    "saveAs": "Save as my routines",
+    "replacesNote": "Replaces previously generated routines only — your hand-made routines stay.",
+    "confirmTitle": "Save as your routines?",
+    "confirmMessage": "This replaces any previously generated routines — your hand-made ones are untouched.",
+    "confirmLabel": "Save program",
+    "saved": {
+      "one": "Saved {count} routine.",
+      "other": "Saved {count} routines."
+    },
+    "replaced": " Replaced {n} previous.",
+    "opening": " Opening routines…",
+    "meta": "Training",
+    "title": "Workout {em}",
+    "titleEm": "generator",
+    "lede": "Pick your priorities, days, and split — get a program that respects your weekly volume targets.",
+    "priority": "priority muscles — tap in order, first = highest",
+    "daysWeek": "Days / week",
+    "split": "Split",
+    "generating": "Generating…",
+    "generate": "Generate",
+    "notes": {
+      "priority_untrained": "{muscle} is a priority but isn't trained by a {days}-day {split} — add a day or pick another split.",
+      "priority_top": "Priority muscles set to the top of their target range (capped at the maximum).",
+      "no_exercises": "No exercises tagged for {muscle} — add some in the library.",
+      "few_exercises": {
+        "one": "Only {count} exercise tagged for {muscle}; add more for variety.",
+        "other": "Only {count} exercises tagged for {muscle}; add more for variety."
+      }
+    }
+  },
+  "series": {
+    "steps": "Steps",
+    "sleep (h)": "Sleep (h)",
+    "calories": "Calories",
+    "weight (kg)": "Weight (kg)",
+    "training volume (kg)": "Training volume (kg)"
+  },
+  "insights": {
+    "strength": {
+      "none": "no real relationship",
+      "weak": "weak",
+      "moderate": "moderate",
+      "strong": "strong"
+    },
+    "positive": " positive",
+    "negative": " negative",
+    "pairLine": "{a} × {b}: {strength}{dir} · {n} days",
+    "sets": {
+      "title": "Weekly sets / muscle",
+      "label": "working sets · primary only",
+      "week": "w/c {date}",
+      "thisWeek": " · this week",
+      "prev": "Previous week",
+      "next": "Next week",
+      "note": "Each completed working set counts once toward its exercise's primary muscle (secondary involvement never counts). Ticks mark the target window."
+    },
+    "rows": {
+      "volume": "Training volume",
+      "sessions": "Sessions",
+      "steps": "Steps / day",
+      "sleep": "Sleep / night",
+      "calories": "Calories / day",
+      "protein": "Protein / day",
+      "weight": "Weight change",
+      "scaleAvg": "{name} (avg)"
+    },
+    "title": "What the data {em}",
+    "titleEm": "says",
+    "lede": "This week against last, and which numbers move together.",
+    "weekly": {
+      "title": "This week vs last",
+      "windows": "7-day windows",
+      "thisWeek": "this week",
+      "lastWeek": "last week"
+    },
+    "habits": "habits",
+    "splits": {
+      "title": "On training days",
+      "line": "{name} averages {with} on training days against {without} on rest days",
+      "days": " · {a}/{b} days"
+    },
+    "corr": {
+      "title": "Moving together",
+      "window": "last {n} days",
+      "empty": "Not enough overlapping data yet — insights need a couple of weeks of logging. Keep going.",
+      "note": "Correlation, not causation — and small samples lie. Pairs need at least 10 overlapping days to appear."
+    }
+  },
+  "report": {
+    "meta": "Review",
+    "title": "Your {em}",
+    "titleEm": "report",
+    "lede": "A snapshot of training, bodyweight, diet, and sleep — with a plan for next week.",
+    "periods": {
+      "weekly": "Weekly",
+      "biweekly": "Biweekly"
+    },
+    "export": "↓ Export .md",
+    "prs": {
+      "title": "New PRs",
+      "aside": "{n} this period",
+      "none": "No new PRs this period.",
+      "e1rm": "{n} kg 1RM",
+      "was": "was {n}"
+    },
+    "streak": {
+      "title": "Streak",
+      "current": "current",
+      "longest": "longest",
+      "atRisk": "⚠️ at risk"
+    },
+    "weight": {
+      "title": "Bodyweight trend",
+      "aside": "weekly avg"
+    },
+    "diet": {
+      "title": "Diet adherence",
+      "aside": "{n} logged days",
+      "none": "No data for this period.",
+      "calories": "calories on target",
+      "protein": "protein on target"
+    },
+    "sleep": {
+      "title": "Sleep",
+      "aside": "{n} nights",
+      "vsPrior": "{n} h vs prior"
+    },
+    "plan": {
+      "title": "Plan for next week",
+      "calorie": "Calorie target {value}",
+      "goal": " · goal {goal} kg/wk · next adapt {date}",
+      "onTrack": "Volume on track across all muscle groups this week.",
+      "flag": "{count} sets · {status} ({low}–{high})",
+      "status": {
+        "under": "under",
+        "over": "over"
+      },
+      "thinking": "Thinking…",
+      "ai": "✦ Generate AI plan"
+    }
+  },
+  "ranksPage": {
+    "bodyMapAlt": "Anatomy body map",
+    "front": "Front",
+    "back": "Back",
+    "lp": "· {n} LP",
+    "title": "Your {em}",
+    "titleEm": "ranks",
+    "lede": "Where your strength sits on the ladder — per body part, from your logged 1RM and bodyweight.",
+    "needBodyweight": "Log your bodyweight to see ranks.",
+    "overall": "overall rank",
+    "average": {
+      "one": "Average of your {count} ranked muscle",
+      "other": "Average of your {count} ranked muscles"
+    },
+    "firstRank": "Log a lift to get your first rank.",
+    "bodyMap": "Body map",
+    "tapMuscle": "tap a muscle",
+    "selectMuscle": "Select a muscle to see its rank.",
+    "avgAcross": {
+      "one": "avg across {count} lift",
+      "other": "avg across {count} lifts"
+    },
+    "notTrackedLong": " — shown on the map, but not tracked for ranking yet.",
+    "unrankedLong": " — unranked · log a lift for this muscle to rank it.",
+    "tiers": "tiers",
+    "groups": "Muscle groups",
+    "allTime": "all-time PRs",
+    "notTracked": "not tracked",
+    "lifts": {
+      "one": "{count} lift",
+      "other": "{count} lifts"
+    },
+    "noTagged": "Shown on the body map for anatomy, but no exercises are tagged to it yet — it can't rank.",
+    "noLifts": "No logged lifts for this muscle yet — its rank is the average of every exercise you train it with.",
+    "e1rmLine": "{n} kg 1RM · {set}"
+  },
+  "errors": {
+    "not_found": "{what} not found — it may have been deleted on another device.",
+    "exercise_exists": "You already have an exercise with that name.",
+    "builtin_exercise": "Built-in exercises can't be deleted — only ones you created.",
+    "unknown_template": "That ready-made split isn't available.",
+    "name_required": "Give it a name first.",
+    "note_required": "Write the note first.",
+    "goal_needs_veteran": "A goal faster than −0.5 kg/week needs 3+ years of training.",
+    "days_needs_veteran": "Training 7 days a week needs 3+ years of training.",
+    "calorie_min": "Calorie targets can't go below {min} kcal.",
+    "invalid": "That value isn't allowed: {fields}.",
+    "server": "Something went wrong on the server. Try again in a moment.",
+    "network": "Can't reach the server — check your connection.",
+    "things": {
+      "session": "Workout",
+      "routine": "Routine",
+      "exercise": "Exercise",
+      "set": "Set",
+      "session_exercise": "Exercise",
+      "note": "Note",
+      "tracker": "Tracker",
+      "split": "Split",
+      "activity": "Activity",
+      "plan_item": "Plan item"
+    },
+    "fields": {
+      "goal_kg_per_week": "weekly goal",
+      "training_days_per_week": "training days",
+      "training_experience": "training experience",
+      "protein_target_g": "protein",
+      "fat_max_g": "fat",
+      "weight_kg": "weight",
+      "reps": "reps",
+      "rir": "RIR",
+      "name": "name",
+      "age": "age",
+      "height_cm": "height",
+      "steps": "steps",
+      "calories": "calories",
+      "duration_min": "duration",
+      "language": "language",
+      "rest_seconds": "rest time"
+    }
+  },
+  "splits": {
+    "full_body": "Full Body",
+    "upper_lower": "Upper/Lower",
+    "ppl": "PPL",
+    "bro": "Bro split"
+  },
+  "splitDays": {
+    "full body": "Full Body",
+    "upper": "Upper",
+    "lower": "Lower",
+    "push": "Push",
+    "pull": "Pull",
+    "legs": "Legs",
+    "chest": "Chest",
+    "back": "Back",
+    "shoulders": "Shoulders",
+    "arms": "Arms"
+  },
+  "reportMd": {
+    "title": {
+      "weekly": "Weekly report",
+      "biweekly": "Biweekly report"
+    },
+    "none": "_No data for this period._",
+    "prsNone": "_No new PRs this period._",
+    "prWas": " (was {n} kg)",
+    "prFirst": " (first record)",
+    "prLine": "- **{exercise}** — est. 1RM {e1rm} kg{prev}, best set {set}",
+    "streakCurrent": {
+      "one": "- Current: **{count}** workout in a row{risk}",
+      "other": "- Current: **{count}** workouts in a row{risk}"
+    },
+    "atRisk": " · ⚠️ at risk",
+    "streakLongest": "- Longest ever: {n}",
+    "bodyweight": "- {start} kg → {end} kg ({arrow} {change} kg, weekly avg)",
+    "calories": "- Calories within target: **{pct}%** ({on}/{days} logged days)",
+    "protein": "- Protein on target: **{pct}%** ({on}/{days})",
+    "sleep": {
+      "one": "- Average **{hours} h** over {count} night{trend}",
+      "other": "- Average **{hours} h** over {count} nights{trend}"
+    },
+    "sleepTrend": " ({change} h vs prior)",
+    "calorieTarget": "- Calorie target: **{kcal} kcal** ({goal}; next adapt {date})",
+    "flag": "- {muscle}: {count} sets — **{status}** target ({low}–{high})",
+    "status": {
+      "under": "under",
+      "over": "over"
+    }
+  }
+}

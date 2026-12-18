@@ -17,12 +17,13 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../../lib/api'
 import { parseDecimal } from '../../lib/num'
 import Modal from '../ui/Modal'
+import { t } from '../../i18n'
 
 export const HEALTH_DATA_CHANGED = 'health-data-changed'
 const METRICS = [
-  { key: 'weight', label: 'Weight' },
-  { key: 'steps', label: 'Steps' },
-  { key: 'sleep', label: 'Sleep' },
+  { key: 'weight', label: 'quickLog.metrics.weight' },
+  { key: 'steps', label: 'quickLog.metrics.steps' },
+  { key: 'sleep', label: 'quickLog.metrics.sleep' },
 ]
 
 let showSheet = null   // set by the mounted <QuickLogHost>
@@ -42,9 +43,9 @@ const round1 = n => Math.round(n * 10) / 10
 function Stepper({ label, onStep, children }) {
   return (
     <div className="ql-stepper">
-      <button type="button" className="ql-step" onClick={() => onStep(-1)} aria-label={`Decrease ${label}`}>−</button>
+      <button type="button" className="ql-step" onClick={() => onStep(-1)} aria-label={t('quickLog.decrease', { what: label })}>−</button>
       {children}
-      <button type="button" className="ql-step" onClick={() => onStep(1)} aria-label={`Increase ${label}`}>+</button>
+      <button type="button" className="ql-step" onClick={() => onStep(1)} aria-label={t('quickLog.increase', { what: label })}>+</button>
     </div>
   )
 }
@@ -91,18 +92,18 @@ export function QuickLogForm({ initialMetric = 'weight', onDone }) {
   function request() {
     if (metric === 'weight') {
       const kg = parseDecimal(weight)
-      if (kg == null || kg <= 0) throw new Error('Enter a weight first')
+      if (kg == null || kg <= 0) throw new Error(t('quickLog.errors.weight'))
       return ['/api/health/weight', {
         date, weight_kg: kg, source: weightEstimated ? 'estimated' : 'manual',
       }]
     }
     if (metric === 'steps') {
       const n = parseDecimal(steps)
-      if (n == null || n < 0) throw new Error('Enter a step count first')
+      if (n == null || n < 0) throw new Error(t('quickLog.errors.steps'))
       return ['/api/health/steps', { date, steps: Math.round(n) }]
     }
     const minutes = (Number(sleepH) || 0) * 60 + (Number(sleepM) || 0)
-    if (minutes <= 0) throw new Error('Enter how long you slept')
+    if (minutes <= 0) throw new Error(t('quickLog.errors.sleep'))
     // In-bed time defaults to asleep time (same rule as the full log page)
     return ['/api/health/sleep', { date, asleep_minutes: minutes, in_bed_minutes: minutes }]
   }
@@ -130,54 +131,54 @@ export function QuickLogForm({ initialMetric = 'weight', onDone }) {
 
   return (
     <form onSubmit={save} className="col" style={{ gap: '0.9rem' }}>
-      <div className="ql-tabs" role="tablist" aria-label="What to log">
+      <div className="ql-tabs" role="tablist" aria-label={t('quickLog.what')}>
         {METRICS.map(m => (
           <button key={m.key} type="button" role="tab" aria-selected={metric === m.key}
             className={`ql-tab${metric === m.key ? ' on' : ''}`}
             onClick={() => { setMetric(m.key); setError(null) }}>
-            {m.label}
+            {t(m.label)}
           </button>
         ))}
       </div>
 
       <div className="row" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
-        <button type="button" className={`range-chip${isToday ? ' on' : ''}`} onClick={() => setDate(localIso(0))}>Today</button>
-        <button type="button" className={`range-chip${isYesterday ? ' on' : ''}`} onClick={() => setDate(localIso(-1))}>Yesterday</button>
-        <input type="date" aria-label="Day" className="ql-date" value={date} max={localIso(0)}
+        <button type="button" className={`range-chip${isToday ? ' on' : ''}`} onClick={() => setDate(localIso(0))}>{t('common.today')}</button>
+        <button type="button" className={`range-chip${isYesterday ? ' on' : ''}`} onClick={() => setDate(localIso(-1))}>{t('common.yesterday')}</button>
+        <input type="date" aria-label={t('quickLog.day')} className="ql-date" value={date} max={localIso(0)}
           onChange={e => e.target.value && setDate(e.target.value)} />
       </div>
 
       {metric === 'weight' && (
         <div>
-          <Stepper label="weight by 0.1 kg" onStep={stepWeight}>
+          <Stepper label={t('quickLog.weightStep')} onStep={stepWeight}>
             <div className="ql-big">
-              <input aria-label="Weight in kg" className="ql-input" type="text" inputMode="decimal"
+              <input aria-label={t('quickLog.weightAria')} className="ql-input" type="text" inputMode="decimal"
                 placeholder="80.0" value={weight}
                 onChange={e => { setWeight(e.target.value); setWeightEstimated(false) }} />
               <span className="ql-unit">kg</span>
             </div>
           </Stepper>
           {weightEstimated && (
-            <p className="muted ql-hint">≈ estimated from nearby days — nudge it or type your real weight</p>
+            <p className="muted ql-hint">{t('quickLog.estimatedHint')}</p>
           )}
         </div>
       )}
 
       {metric === 'steps' && (
         <div className="ql-big">
-          <input aria-label="Steps" className="ql-input" type="number" inputMode="numeric"
+          <input aria-label={t('quickLog.stepsAria')} className="ql-input" type="number" inputMode="numeric"
             placeholder="9000" value={steps} onChange={e => setSteps(e.target.value)} autoFocus />
-          <span className="ql-unit">steps</span>
+          <span className="ql-unit">{t('quickLog.stepsUnit')}</span>
         </div>
       )}
 
       {metric === 'sleep' && (
-        <Stepper label="sleep by 15 minutes" onStep={stepSleep}>
+        <Stepper label={t('quickLog.sleepStep')} onStep={stepSleep}>
           <div className="ql-big">
-            <input aria-label="Hours asleep" className="ql-input ql-input-sm" type="number" inputMode="numeric"
+            <input aria-label={t('quickLog.hoursAria')} className="ql-input ql-input-sm" type="number" inputMode="numeric"
               min="0" max="24" value={sleepH} onChange={e => setSleepH(e.target.value)} />
             <span className="ql-unit">h</span>
-            <input aria-label="Minutes asleep" className="ql-input ql-input-sm" type="number" inputMode="numeric"
+            <input aria-label={t('quickLog.minutesAria')} className="ql-input ql-input-sm" type="number" inputMode="numeric"
               min="0" max="59" value={sleepM} onChange={e => setSleepM(e.target.value)} />
             <span className="ql-unit">m</span>
           </div>
@@ -187,10 +188,10 @@ export function QuickLogForm({ initialMetric = 'weight', onDone }) {
       {error && <p className="set-error" role="alert" style={{ padding: 0 }}>{error}</p>}
 
       <button type="submit" disabled={busy || saved} style={{ width: '100%' }}>
-        {saved ? '✓ Saved' : busy ? 'Saving…' : `Save ${metric}`}
+        {saved ? t('common.saved') : busy ? t('common.saving') : t(`quickLog.save.${metric}`)}
       </button>
       <Link to={`/log?date=${date}`} className="muted ql-more" onClick={() => onDone?.()}>
-        More options (nutrition, in-bed time) ›
+        {t('quickLog.more')}
       </Link>
     </form>
   )
@@ -204,7 +205,7 @@ export function QuickLogHost() {
   }, [])
   if (!metric) return null
   return (
-    <Modal title="Quick log" onClose={() => setMetric(null)}>
+    <Modal title={t('quickLog.title')} onClose={() => setMetric(null)}>
       <QuickLogForm key={metric} initialMetric={metric} onDone={() => setMetric(null)} />
     </Modal>
   )

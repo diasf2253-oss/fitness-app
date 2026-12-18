@@ -14,6 +14,8 @@ import {
 import { apiFetch } from '../lib/api'
 import { Loading, ErrorBox } from '../components/ui/States'
 import WidgetLabel from '../components/ui/WidgetLabel'
+import { useT } from '../i18n/I18nProvider'
+import { fmtDate, fmtNumber, t as tNow } from '../i18n'
 
 const GRID = 'rgba(241, 234, 217,0.07)'
 const AXIS = '#93a08c'
@@ -33,17 +35,17 @@ function Delta({ cur, prev, digits = 0, suffix = '' }) {
   const arrow = diff > 0 ? '▲' : '▼'
   return (
     <span className="muted tnum" style={{ fontSize: '0.75rem' }}>
-      {arrow} {Math.abs(diff).toFixed(digits)}{suffix}
+      {arrow} {fmtNumber(Math.abs(diff), { minimumFractionDigits: digits, maximumFractionDigits: digits })}{suffix}
     </span>
   )
 }
 
 function strength(r) {
   const a = Math.abs(r)
-  if (a < 0.2) return 'no real relationship'
-  if (a < 0.4) return 'weak'
-  if (a < 0.7) return 'moderate'
-  return 'strong'
+  if (a < 0.2) return tNow('insights.strength.none')
+  if (a < 0.4) return tNow('insights.strength.weak')
+  if (a < 0.7) return tNow('insights.strength.moderate')
+  return tNow('insights.strength.strong')
 }
 
 // Signed bar centered at zero: sage right for positive, terracotta left for negative
@@ -84,7 +86,7 @@ function setStatus(count, low, high) {
 }
 
 function fmtWeekCommencing(iso) {
-  return new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return fmtDate(iso, { month: 'short', day: 'numeric' })
 }
 
 function RangeBar({ count, low, high, max, status }) {
@@ -102,6 +104,7 @@ function RangeBar({ count, low, high, max, status }) {
 }
 
 function SetsPerMuscle() {
+  const { t, term } = useT()
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [wkIdx, setWkIdx] = useState(null)
@@ -122,16 +125,16 @@ function SetsPerMuscle() {
   return (
     <div className="card">
       <div className="row" style={{ marginBottom: '0.6rem' }}>
-        <h3 style={{ margin: 0, flex: 1 }}>Weekly sets / muscle</h3>
-        <WidgetLabel>working sets · primary only</WidgetLabel>
+        <h3 style={{ margin: 0, flex: 1 }}>{t('insights.sets.title')}</h3>
+        <WidgetLabel>{t('insights.sets.label')}</WidgetLabel>
       </div>
 
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-        <button className="secondary" disabled={wkIdx === 0} onClick={() => setWkIdx(i => i - 1)} style={{ minWidth: 36, padding: '0.3rem 0.6rem' }}>‹</button>
+        <button className="secondary" disabled={wkIdx === 0} onClick={() => setWkIdx(i => i - 1)} aria-label={t('insights.sets.prev')} style={{ minWidth: 36, padding: '0.3rem 0.6rem' }}>‹</button>
         <span className="muted tnum" style={{ fontSize: '0.82rem' }}>
-          w/c {fmtWeekCommencing(week.week_start)}{week.is_current ? ' · this week' : ''}
+          {t('insights.sets.week', { date: fmtWeekCommencing(week.week_start) })}{week.is_current ? t('insights.sets.thisWeek') : ''}
         </span>
-        <button className="secondary" disabled={wkIdx === data.weeks.length - 1} onClick={() => setWkIdx(i => i + 1)} style={{ minWidth: 36, padding: '0.3rem 0.6rem' }}>›</button>
+        <button className="secondary" disabled={wkIdx === data.weeks.length - 1} onClick={() => setWkIdx(i => i + 1)} aria-label={t('insights.sets.next')} style={{ minWidth: 36, padding: '0.3rem 0.6rem' }}>›</button>
       </div>
 
       {groups.map(m => {
@@ -140,7 +143,7 @@ function SetsPerMuscle() {
         const status = setStatus(count, low, high)
         return (
           <div key={m} className="row" style={{ padding: '0.4rem 0', borderBottom: '1px solid var(--color-border)', alignItems: 'center' }}>
-            <span style={{ width: 88, fontSize: '0.86rem' }}>{m}</span>
+            <span style={{ width: 88, fontSize: '0.86rem' }}>{term('muscles', m)}</span>
             <div style={{ flex: 1, margin: '0 0.6rem' }}>
               <RangeBar count={count} low={low} high={high} max={maxHigh} status={status} />
             </div>
@@ -151,13 +154,15 @@ function SetsPerMuscle() {
       })}
 
       <p className="muted" style={{ fontSize: '0.74rem', marginTop: '0.6rem' }}>
-        Each completed working set counts once toward its exercise's primary muscle (secondary involvement never counts). Ticks mark the target window.
+        {t('insights.sets.note')}
       </p>
     </div>
   )
 }
 
 export default function Insights() {
+  const { t, term, fmtNumber } = useT()
+  const seriesName = s => term('series', s)
   const [weekly, setWeekly] = useState(null)
   const [corr, setCorr] = useState(null)
   const [selected, setSelected] = useState(0)
@@ -179,15 +184,15 @@ export default function Insights() {
 
   // Row config for the review table; null-safe formatting
   const rows = cur ? [
-    { label: 'Training volume', cur: cur.volume_kg, prev: prev.volume_kg, fmt: v => `${Math.round(v).toLocaleString()} kg`, digits: 0 },
-    { label: 'Sessions', cur: cur.sessions, prev: prev.sessions, fmt: v => v, digits: 0 },
-    { label: 'Steps / day', cur: cur.steps_avg, prev: prev.steps_avg, fmt: v => v.toLocaleString(), digits: 0 },
-    { label: 'Sleep / night', cur: cur.sleep_avg_h, prev: prev.sleep_avg_h, fmt: v => `${v} h`, digits: 1 },
-    { label: 'Calories / day', cur: cur.calories_avg, prev: prev.calories_avg, fmt: v => v.toLocaleString(), digits: 0 },
-    { label: 'Protein / day', cur: cur.protein_avg_g, prev: prev.protein_avg_g, fmt: v => `${v} g`, digits: 0 },
-    { label: 'Weight change', cur: cur.weight_change_kg, prev: prev.weight_change_kg, fmt: v => `${v > 0 ? '+' : ''}${v} kg`, digits: 1 },
+    { label: t('insights.rows.volume'), cur: cur.volume_kg, prev: prev.volume_kg, fmt: v => `${fmtNumber(Math.round(v))} kg`, digits: 0 },
+    { label: t('insights.rows.sessions'), cur: cur.sessions, prev: prev.sessions, fmt: v => v, digits: 0 },
+    { label: t('insights.rows.steps'), cur: cur.steps_avg, prev: prev.steps_avg, fmt: v => fmtNumber(v), digits: 0 },
+    { label: t('insights.rows.sleep'), cur: cur.sleep_avg_h, prev: prev.sleep_avg_h, fmt: v => `${fmtNumber(v)} h`, digits: 1 },
+    { label: t('insights.rows.calories'), cur: cur.calories_avg, prev: prev.calories_avg, fmt: v => fmtNumber(v), digits: 0 },
+    { label: t('insights.rows.protein'), cur: cur.protein_avg_g, prev: prev.protein_avg_g, fmt: v => `${fmtNumber(v)} g`, digits: 0 },
+    { label: t('insights.rows.weight'), cur: cur.weight_change_kg, prev: prev.weight_change_kg, fmt: v => `${v > 0 ? '+' : ''}${fmtNumber(v)} kg`, digits: 1 },
     ...cur.scales.map((s, i) => ({
-      label: `${s.name} (avg)`, cur: s.avg, prev: prev.scales[i]?.avg, fmt: v => `${v} / 5`, digits: 1,
+      label: t('insights.rows.scaleAvg', { name: s.name }), cur: s.avg, prev: prev.scales[i]?.avg, fmt: v => `${fmtNumber(v)} / 5`, digits: 1,
     })),
   ] : []
 
@@ -195,9 +200,9 @@ export default function Insights() {
 
   return (
     <div className="page">
-      <h1>What the data <em>says</em></h1>
+      <h1>{t('insights.title', { em: <em>{t('insights.titleEm')}</em> })}</h1>
       <p className="muted" style={{ marginBottom: '1.25rem' }}>
-        This week against last, and which numbers move together.
+        {t('insights.lede')}
       </p>
 
       <ErrorBox error={error} />
@@ -207,14 +212,14 @@ export default function Insights() {
       {weekly && (
         <div className="card">
           <div className="row" style={{ marginBottom: '0.6rem' }}>
-            <h3 style={{ margin: 0, flex: 1 }}>This week vs last</h3>
-            <WidgetLabel>7-day windows</WidgetLabel>
+            <h3 style={{ margin: 0, flex: 1 }}>{t('insights.weekly.title')}</h3>
+            <WidgetLabel>{t('insights.weekly.windows')}</WidgetLabel>
           </div>
 
           <div className="row" style={{ padding: '0.2rem 0', borderBottom: '1px solid var(--color-border)' }}>
             <span style={{ flex: 1 }} />
-            <WidgetLabel>this week</WidgetLabel>
-            <span style={{ width: 86, textAlign: 'right' }}><WidgetLabel>last week</WidgetLabel></span>
+            <WidgetLabel>{t('insights.weekly.thisWeek')}</WidgetLabel>
+            <span style={{ width: 86, textAlign: 'right' }}><WidgetLabel>{t('insights.weekly.lastWeek')}</WidgetLabel></span>
             <span style={{ width: 70 }} />
           </div>
 
@@ -235,7 +240,7 @@ export default function Insights() {
 
           {cur.habits.length > 0 && (
             <div style={{ marginTop: '0.6rem' }}>
-              <WidgetLabel>habits</WidgetLabel>
+              <WidgetLabel>{t('insights.habits')}</WidgetLabel>
               {cur.habits.map((h, i) => (
                 <div key={h.name} className="row" style={{ padding: '0.35rem 0' }}>
                   <span style={{ flex: 1, fontSize: '0.88rem' }}>{h.name}</span>
@@ -257,13 +262,15 @@ export default function Insights() {
       {/* ---- Training-day splits ---- */}
       {corr && corr.training_splits.length > 0 && (
         <div className="card">
-          <h3 style={{ marginBottom: '0.5rem' }}>On training days</h3>
+          <h3 style={{ marginBottom: '0.5rem' }}>{t('insights.splits.title')}</h3>
           {corr.training_splits.map(s => (
             <p key={s.name} style={{ fontSize: '0.92rem', margin: '0.25rem 0' }}>
-              {s.name} averages <span className="tnum" style={{ fontWeight: 600 }}>{s.with_avg}</span> on
-              training days against <span className="tnum" style={{ fontWeight: 600 }}>{s.without_avg}</span> on
-              rest days
-              <span className="muted" style={{ fontSize: '0.78rem' }}> · {s.n_with}/{s.n_without} days</span>
+              {t('insights.splits.line', {
+                name: s.name,
+                with: <span className="tnum" style={{ fontWeight: 600 }}>{fmtNumber(s.with_avg)}</span>,
+                without: <span className="tnum" style={{ fontWeight: 600 }}>{fmtNumber(s.without_avg)}</span>,
+              })}
+              <span className="muted" style={{ fontSize: '0.78rem' }}>{t('insights.splits.days', { a: s.n_with, b: s.n_without })}</span>
             </p>
           ))}
         </div>
@@ -273,14 +280,13 @@ export default function Insights() {
       {corr && (
         <div className="card">
           <div className="row" style={{ marginBottom: '0.6rem' }}>
-            <h3 style={{ margin: 0, flex: 1 }}>Moving together</h3>
-            <WidgetLabel>last {corr.window_days} days</WidgetLabel>
+            <h3 style={{ margin: 0, flex: 1 }}>{t('insights.corr.title')}</h3>
+            <WidgetLabel>{t('insights.corr.window', { n: corr.window_days })}</WidgetLabel>
           </div>
 
           {corr.pairs.length === 0 ? (
             <p className="muted" style={{ textAlign: 'center', padding: '1rem 0' }}>
-              Not enough overlapping data yet — insights need a couple of
-              weeks of logging. Keep going.
+              {t('insights.corr.empty')}
             </p>
           ) : (
             <>
@@ -297,11 +303,11 @@ export default function Insights() {
                   }}
                 >
                   <span style={{ flex: 1, fontSize: '0.88rem' }}>
-                    {p.label_a} <span className="muted">×</span> {p.label_b}
+                    {seriesName(p.label_a)} <span className="muted">×</span> {seriesName(p.label_b)}
                   </span>
                   <RBar r={p.r} />
                   <span className="tnum muted" style={{ width: 76, textAlign: 'right', fontSize: '0.78rem' }}>
-                    r {p.r > 0 ? '+' : ''}{p.r.toFixed(2)}
+                    r {p.r > 0 ? '+' : ''}{fmtNumber(p.r, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </button>
               ))}
@@ -309,20 +315,22 @@ export default function Insights() {
               {pair && (
                 <div style={{ marginTop: '0.75rem' }}>
                   <p className="muted" style={{ fontSize: '0.8rem', marginBottom: '0.4rem' }}>
-                    {pair.label_a} × {pair.label_b}: {strength(pair.r)}
-                    {Math.abs(pair.r) >= 0.2 ? ` ${pair.r > 0 ? 'positive' : 'negative'}` : ''} ·
-                    {' '}{pair.n} days
+                    {t('insights.pairLine', {
+                      a: seriesName(pair.label_a), b: seriesName(pair.label_b), strength: strength(pair.r),
+                      dir: Math.abs(pair.r) >= 0.2 ? t(pair.r > 0 ? 'insights.positive' : 'insights.negative') : '',
+                      n: pair.n,
+                    })}
                   </p>
                   <ResponsiveContainer width="100%" height={220}>
                     <ScatterChart margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
                       <XAxis
-                        type="number" dataKey="a" name={pair.label_a}
+                        type="number" dataKey="a" name={seriesName(pair.label_a)}
                         stroke={AXIS} fontSize={10} tickLine={false} axisLine={false}
                         domain={['auto', 'auto']}
                       />
                       <YAxis
-                        type="number" dataKey="b" name={pair.label_b}
+                        type="number" dataKey="b" name={seriesName(pair.label_b)}
                         stroke={AXIS} fontSize={10} tickLine={false} axisLine={false}
                         domain={['auto', 'auto']}
                       />
@@ -339,8 +347,7 @@ export default function Insights() {
               )}
 
               <p className="muted" style={{ fontSize: '0.72rem', marginTop: '0.5rem' }}>
-                Correlation, not causation — and small samples lie. Pairs need
-                at least 10 overlapping days to appear.
+                {t('insights.corr.note')}
               </p>
             </>
           )}

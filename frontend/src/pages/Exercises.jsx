@@ -11,6 +11,7 @@ import Modal from '../components/ui/Modal'
 import { Loading, ErrorBox } from '../components/ui/States'
 import { RankBadge, rankAccent, useExerciseRanks } from '../components/training/RankBadge'
 import { confirmAction } from '../components/ui/ConfirmSheet'
+import { useT } from '../i18n/I18nProvider'
 
 const MUSCLE_OPTIONS = [
   'chest', 'back', 'shoulders', 'biceps', 'triceps',
@@ -26,6 +27,7 @@ const EQUIPMENT_OPTIONS = ['barbell', 'dumbbell', 'cable', 'machine', 'smith', '
 const BRANDED_EQUIPMENT = ['machine', 'cable', 'smith']
 
 export default function Exercises() {
+  const { t, term } = useT()
   const [exercises, setExercises] = useState([])
   const exerciseRanks = useExerciseRanks()   // exercise_id -> rank (colour + tier)
   const [brands, setBrands] = useState({})   // exercise_uuid -> brand
@@ -75,7 +77,7 @@ export default function Exercises() {
   }, [exercises, search, muscleFilter])
 
   async function handleDelete(id) {
-    if (!(await confirmAction({ title: 'Delete this custom exercise?', confirmLabel: 'Delete', danger: true }))) return
+    if (!(await confirmAction({ title: t('exercises.deleteTitle'), confirmLabel: t('common.delete'), danger: true }))) return
     try {
       await apiFetch(`/api/exercises/${id}`, { method: 'DELETE' })
       load()
@@ -87,23 +89,23 @@ export default function Exercises() {
   return (
     <div className="page">
       <div className="row">
-        <h1>Exercise library</h1>
+        <h1>{t('exercises.title')}</h1>
         <span className="spacer" />
-        <Link to="/routines"><button className="secondary">Routines</button></Link>
+        <Link to="/routines"><button className="secondary">{t('exercises.routines')}</button></Link>
       </div>
 
       <div className="col" style={{ marginBottom: '1rem' }}>
         <input
-          placeholder="Search exercises…"
+          placeholder={t('picker.search')}
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
         <div className="row">
           <select value={muscleFilter} onChange={e => setMuscleFilter(e.target.value)} style={{ flex: 1 }}>
-            <option value="">All muscle groups</option>
-            {MUSCLE_OPTIONS.map(m => <option key={m} value={m}>{m}</option>)}
+            <option value="">{t('picker.allMuscles')}</option>
+            {MUSCLE_OPTIONS.map(m => <option key={m} value={m}>{term('muscles', m)}</option>)}
           </select>
-          <button onClick={() => setShowCreate(true)} style={{ whiteSpace: 'nowrap' }}>+ New</button>
+          <button onClick={() => setShowCreate(true)} style={{ whiteSpace: 'nowrap' }}>{t('exercises.new')}</button>
         </div>
       </div>
 
@@ -117,18 +119,18 @@ export default function Exercises() {
               <div className="row">
                 <div style={{ flex: 1 }}>
                   <strong>{ex.name}</strong>
-                  {ex.is_custom && <span className="badge primary" style={{ marginLeft: 6 }}>custom</span>}
+                  {ex.is_custom && <span className="badge primary" style={{ marginLeft: 6 }}>{t('exercises.custom')}</span>}
                   <RankBadge rank={exerciseRanks[ex.id]} style={{ marginLeft: 6 }} />
                   <div className="muted" style={{ fontSize: '0.8rem' }}>
-                    {ex.primary_muscle}
-                    {ex.equipment ? ` · ${ex.equipment}` : ''}
+                    {term('muscles', ex.primary_muscle)}
+                    {ex.equipment ? ` · ${term('equipment', ex.equipment)}` : ''}
                     {brands[ex.uuid] ? ` · ${brands[ex.uuid]}` : ''}
-                    {ex.secondary_muscles?.length ? ` · also: ${ex.secondary_muscles.join(', ')}` : ''}
+                    {ex.secondary_muscles?.length ? t('exercises.also', { list: ex.secondary_muscles.map(m => term('muscles', m)).join(', ') }) : ''}
                   </div>
                   {BRANDED_EQUIPMENT.includes((ex.equipment || '').toLowerCase()) && (
                     <input
-                      aria-label={`Brand for ${ex.name}`}
-                      placeholder="brand (e.g. Hammer Strength)"
+                      aria-label={t('exercises.brandAria', { name: ex.name })}
+                      placeholder={t('exercises.brandPlaceholder')}
                       defaultValue={brands[ex.uuid] || ''}
                       onBlur={e => saveBrand(ex.uuid, e.target.value)}
                       style={{ marginTop: '0.4rem', fontSize: '0.8rem', padding: '0.3rem 0.5rem' }}
@@ -136,7 +138,7 @@ export default function Exercises() {
                   )}
                 </div>
                 {ex.is_custom && (
-                  <button className="danger" style={{ minWidth: 44, padding: '0.4rem 0.6rem' }} onClick={() => handleDelete(ex.id)} title="Delete exercise">
+                  <button className="danger" style={{ minWidth: 44, padding: '0.4rem 0.6rem' }} onClick={() => handleDelete(ex.id)} title={t('exercises.deleteHint')} aria-label={t('exercises.deleteHint')}>
                     ✕
                   </button>
                 )}
@@ -144,7 +146,7 @@ export default function Exercises() {
             </div>
           ))}
           {filtered.length === 0 && (
-            <p className="muted" style={{ textAlign: 'center', padding: '1rem' }}>No exercises match.</p>
+            <p className="muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('exercises.noMatch')}</p>
           )}
         </div>
       )}
@@ -160,6 +162,7 @@ export default function Exercises() {
 }
 
 function CreateExerciseModal({ onClose, onCreated }) {
+  const { t, term } = useT()
   const [name, setName] = useState('')
   const [primaryMuscle, setPrimaryMuscle] = useState('chest')
   const [equipment, setEquipment] = useState('barbell')
@@ -169,7 +172,7 @@ function CreateExerciseModal({ onClose, onCreated }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!name.trim()) { setError('Name is required'); return }
+    if (!name.trim()) { setError(t('picker.nameRequired')); return }
     setSaving(true)
     setError(null)
     try {
@@ -192,32 +195,32 @@ function CreateExerciseModal({ onClose, onCreated }) {
   }
 
   return (
-    <Modal title="New custom exercise" onClose={onClose}>
+    <Modal title={t('exercises.newTitle')} onClose={onClose}>
       <form onSubmit={handleSubmit} className="col">
         <ErrorBox error={error} />
         <div className="form-group">
-          <label>Name</label>
-          <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Smith Machine Press" autoFocus />
+          <label>{t('exercises.name')}</label>
+          <input value={name} onChange={e => setName(e.target.value)} placeholder={t('picker.namePlaceholder')} autoFocus />
         </div>
         <div className="form-row">
           <div className="form-group">
-            <label>Primary muscle</label>
+            <label>{t('picker.primaryMuscle')}</label>
             <select value={primaryMuscle} onChange={e => setPrimaryMuscle(e.target.value)}>
-              {MUSCLE_OPTIONS.map(m => <option key={m} value={m}>{m}</option>)}
+              {MUSCLE_OPTIONS.map(m => <option key={m} value={m}>{term('muscles', m)}</option>)}
             </select>
           </div>
           <div className="form-group">
-            <label>Equipment</label>
+            <label>{t('picker.equipment')}</label>
             <select value={equipment} onChange={e => setEquipment(e.target.value)}>
-              {EQUIPMENT_OPTIONS.map(eq => <option key={eq} value={eq}>{eq}</option>)}
+              {EQUIPMENT_OPTIONS.map(eq => <option key={eq} value={eq}>{term('equipment', eq)}</option>)}
             </select>
           </div>
         </div>
         <div className="form-group">
-          <label>Notes (optional)</label>
+          <label>{t('exercises.notes')}</label>
           <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} />
         </div>
-        <button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Create exercise'}</button>
+        <button type="submit" disabled={saving}>{saving ? t('common.saving') : t('exercises.create')}</button>
       </form>
     </Modal>
   )

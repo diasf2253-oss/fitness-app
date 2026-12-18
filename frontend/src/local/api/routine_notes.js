@@ -40,7 +40,7 @@ export async function nextSessionNotesFor(sessionUuid) {
 async function createNote(routineUuid, body) {
   if (!(await db.routine.get(routineUuid))) throw notFound('Routine')
   const text = (body.text || '').trim()
-  if (!text) throw new LocalApiError(422, 'Note text is required')
+  if (!text) throw new LocalApiError(422, 'Note text is required', 'note_required')
   const note = stamp({
     uuid: newUuid(), routine_uuid: routineUuid, text, created_at: nowIso(),
     created_in_session_uuid: body.created_in_session_id ?? null,

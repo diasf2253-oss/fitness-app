@@ -54,4 +54,8 @@ describe('settings rules (mirror the server 422s)', () => {
     expect(settingsSaveError({}, { training_experience: 'decade' })).toBeTruthy()
     expect(settingsSaveError({}, { intro_reason: 'fame' })).toBeTruthy()
   })
+  it('language: en, pt-BR or de only (mirrors the server 422)', () => {
+    for (const language of ['en', 'pt-BR', 'de']) expect(settingsSaveError({}, { language })).toBeNull()
+    for (const language of ['fr', 'pt', 'PT-BR', '']) expect(settingsSaveError({}, { language })).toBeTruthy()
+  })
 })

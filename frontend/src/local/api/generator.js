@@ -82,11 +82,16 @@ export function generate({ priority, daysPerWeek, splitType, targets, exercisesB
     for (const m of daySpecs[d]) if (!trained.includes(m)) trained.push(m)
   }
 
+  // Each note also as {code, params}, for the app to show in the user's language
+  // (twin of generator.py's note_items).
   const notes = []
+  const noteItems = []
+  const note = (code, text, params = {}) => { notes.push(text); noteItems.push({ code, params }) }
   for (const m of priority) {
     if (!trained.includes(m)) {
-      notes.push(`${m} is a priority but isn't trained by a ${daysPerWeek}-day ` +
-        `${SPLIT_LABELS[splitType]} — add a day or pick another split.`)
+      note('priority_untrained', `${m} is a priority but isn't trained by a ${daysPerWeek}-day ` +
+        `${SPLIT_LABELS[splitType]} — add a day or pick another split.`,
+      { muscle: m, days: daysPerWeek, split: splitType })
     }
   }
 
@@ -102,7 +107,7 @@ export function generate({ priority, daysPerWeek, splitType, targets, exercisesB
   }
 
   if (trained.some(m => priority.includes(m))) {
-    notes.push('Priority muscles set to the top of their target range (capped at the maximum).')
+    note('priority_top', 'Priority muscles set to the top of their target range (capped at the maximum).')
   }
 
   const routines = []
@@ -117,9 +122,8 @@ export function generate({ priority, daysPerWeek, splitType, targets, exercisesB
       if (total <= 0) continue
       const pool = exercisesByGroup[m] || []
       if (pool.length === 0) {
-        if (!notes.includes(`no-ex-${m}`)) {
-          notes.push(`No exercises tagged for ${m} — add some in the library.`)
-          notes.push(`no-ex-${m}`)
+        if (!noteItems.some(i => i.code === 'no_exercises' && i.params.muscle === m)) {
+          note('no_exercises', `No exercises tagged for ${m} — add some in the library.`, { muscle: m })
         }
         continue
       }
@@ -127,7 +131,8 @@ export function generate({ priority, daysPerWeek, splitType, targets, exercisesB
       const want = Math.max(1, Math.ceil(total / MAX_SETS_PER_EXERCISE))
       const nEx = Math.min(want, MAX_EXERCISES_PER_MUSCLE_PER_DAY, pool.length)
       if (pool.length < want) {
-        notes.push(`Only ${pool.length} exercise(s) tagged for ${m}; add more for variety.`)
+        note('few_exercises', `Only ${pool.length} exercise(s) tagged for ${m}; add more for variety.`,
+          { count: pool.length, muscle: m })
       }
 
       const poolSorted = [...pool].sort((a, b) => {
@@ -149,8 +154,6 @@ export function generate({ priority, daysPerWeek, splitType, targets, exercisesB
     routines.push(routine)
   }
 
-  const cleanNotes = notes.filter(n => !n.startsWith('no-ex-'))
-
   return {
     split_type: splitType,
     split_label: SPLIT_LABELS[splitType],
@@ -158,7 +161,8 @@ export function generate({ priority, daysPerWeek, splitType, targets, exercisesB
     arrangement,
     weekly_sets: weeklySets,
     targets: Object.fromEntries(Object.entries(targets).map(([m, [lo, hi]]) => [m, { low: lo, high: hi }])),
-    notes: cleanNotes,
+    notes,
+    note_items: noteItems,
     routines,
   }
 }
@@ -246,6 +250,7 @@ async function apply(body) {
   return {
     replaced,
     notes: prog.notes,
+    note_items: prog.note_items,
     routines: await Promise.all(created.map(presentRoutine)),
   }
 }

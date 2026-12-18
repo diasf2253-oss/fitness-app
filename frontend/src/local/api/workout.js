@@ -233,7 +233,7 @@ export const workoutRoutes = [
     method: 'POST', pattern: /^\/api\/exercises$/,
     handler: async (_m, _q, body) => {
       const clash = await db.exercise.where('name').equals(body.name).first()
-      if (clash) throw new LocalApiError(409, 'Exercise name already exists')
+      if (clash) throw new LocalApiError(409, 'Exercise name already exists', 'exercise_exists')
       const row = stamp({
         uuid: newUuid(), name: body.name,
         primary_muscle: body.primary_muscle ?? null,
@@ -267,7 +267,7 @@ export const workoutRoutes = [
     method: 'DELETE', pattern: /^\/api\/exercises\/([^/]+)$/,
     handler: async (m) => {
       const ex = await exerciseByUuid(m[1])
-      if (!ex.is_custom) throw new LocalApiError(403, 'Cannot delete built-in exercises')
+      if (!ex.is_custom) throw new LocalApiError(403, 'Cannot delete built-in exercises', 'builtin_exercise')
       await db.exercise.delete(m[1])
       return null
     },

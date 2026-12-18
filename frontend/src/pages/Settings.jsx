@@ -4,6 +4,7 @@
  * Every group is a small title ABOVE a rounded card; the card holds the rows
  * (label left, control right, hairline dividers). Groups, top to bottom:
  *   Account      name, email, password, log out
+ *   Language     English · Português (Brasil) · Deutsch (saved on the account)
  *   Profile      sex, age, height (scale the Ranks references + RDA targets)
  *   Preferences  sound, default rest timer, streak rest days
  *   Training     weekly volume targets
@@ -25,6 +26,8 @@ import { supabase } from '../lib/supabase'
 import { isMuted, setMuted, subscribeMuted, playTap } from '../lib/audio'
 import { confirmAction } from '../components/ui/ConfirmSheet'
 import { useTour } from '../components/onboarding/Tour'
+import { LANGUAGES } from '../i18n'
+import { useT } from '../i18n/I18nProvider'
 
 /* ------------------------------------------------------------------ */
 /* Building blocks                                                     */
@@ -66,7 +69,8 @@ const Chevron = () => (
 
 /** Small "Saved" confirmation that fades next to a section title. */
 function SavedTick({ show }) {
-  return <span className={`set-saved${show ? ' on' : ''}`} aria-live="polite">{show ? '✓ Saved' : ''}</span>
+  const { t } = useT()
+  return <span className={`set-saved${show ? ' on' : ''}`} aria-live="polite">{show ? t('common.saved') : ''}</span>
 }
 
 /** Load /api/settings once and save one field at a time. */
@@ -115,6 +119,7 @@ function useFlash(stamp) {
    no app endpoint. Works for Google sign-ins too: it adds a password they
    can use alongside the Google button. */
 function PasswordRows() {
+  const { t } = useT()
   const [open, setOpen] = useState(false)
   const [next, setNext] = useState('')
   const [confirmPw, setConfirmPw] = useState('')
@@ -127,8 +132,8 @@ function PasswordRows() {
   async function submit(e) {
     e.preventDefault()
     setError(null)
-    if (next.length < 8) return setError('New password must be at least 8 characters.')
-    if (next !== confirmPw) return setError('The new passwords do not match.')
+    if (next.length < 8) return setError(t('settings.account.newTooShort'))
+    if (next !== confirmPw) return setError(t('settings.account.noMatch'))
     setBusy(true)
     try {
       const { error: err } = await supabase.auth.updateUser({ password: next })
@@ -146,29 +151,29 @@ function PasswordRows() {
     <>
       <button type="button" className="set-row set-row-button" aria-expanded={open}
         onClick={() => { setOpen(o => !o); setDone(false) }}>
-        <span className="set-row-label">Password</span>
+        <span className="set-row-label">{t('settings.account.password')}</span>
         <span className="set-row-control muted">
-          {done ? '✓ Updated' : 'Change'}
+          {done ? t('settings.account.updated') : t('settings.account.change')}
           <Chevron />
         </span>
       </button>
       {open && (
         <form onSubmit={submit} className="set-expand">
-          <Row label="New" htmlFor="pw-new">
+          <Row label={t('settings.account.new')} htmlFor="pw-new">
             <input id="pw-new" className="set-input" type="password" autoComplete="new-password"
-              value={next} onChange={e => setNext(e.target.value)} required minLength={8} placeholder="8+ characters" />
+              value={next} onChange={e => setNext(e.target.value)} required minLength={8} placeholder={t('settings.account.newPlaceholder')} />
           </Row>
-          <Row label="Confirm" htmlFor="pw-confirm">
+          <Row label={t('settings.account.confirm')} htmlFor="pw-confirm">
             <input id="pw-confirm" className="set-input" type="password" autoComplete="new-password"
-              value={confirmPw} onChange={e => setConfirmPw(e.target.value)} required placeholder="Repeat it" />
+              value={confirmPw} onChange={e => setConfirmPw(e.target.value)} required placeholder={t('settings.account.confirmPlaceholder')} />
           </Row>
           {error && <p className="set-error" role="alert">{error}</p>}
           <div className="set-pad">
             <button type="submit" disabled={busy || !next || !confirmPw} style={{ width: '100%' }}>
-              {busy ? 'Updating…' : 'Update password'}
+              {busy ? t('settings.account.updating') : t('settings.account.update')}
             </button>
             <p className="muted" style={{ fontSize: '0.78rem', marginTop: '0.6rem' }}>
-              Your other signed-in devices will be logged out.
+              {t('settings.account.othersLoggedOut')}
             </p>
           </div>
         </form>
@@ -179,6 +184,7 @@ function PasswordRows() {
 
 function AccountSection() {
   const { user, refresh, logout } = useAuth()
+  const { t } = useT()
   const [name, setName] = useState(user.name)
   const [error, setError] = useState(null)
   const [stamp, setStamp] = useState(0)
@@ -202,21 +208,48 @@ function AccountSection() {
   }
 
   return (
-    <Section title="Account" aside={<SavedTick show={flash} />}>
-      <Row label="Name" htmlFor="acc-name">
+    <Section title={t('settings.account.title')} aside={<SavedTick show={flash} />}>
+      <Row label={t('common.name')} htmlFor="acc-name">
         <input id="acc-name" className="set-input" value={name} maxLength={200}
           autoComplete="name" onChange={e => setName(e.target.value)} onBlur={saveName}
           onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
       </Row>
-      <Row label="Email">
+      <Row label={t('common.email')}>
         <span className="set-value">{user.email}</span>
       </Row>
       <PasswordRows />
       {error && <p className="set-error" role="alert">{error}</p>}
       <button type="button" className="set-row set-row-button set-row-danger" disabled={busy}
         onClick={async () => { setBusy(true); await logout() }}>
-        <span className="set-row-label">{busy ? 'Logging out…' : 'Log out'}</span>
+        <span className="set-row-label">{busy ? t('common.loggingOut') : t('common.logOut')}</span>
       </button>
+    </Section>
+  )
+}
+
+/**
+ * The interface language. Switching updates every screen at once, remembers
+ * it on this device, and saves it on the account so other devices follow
+ * (I18nProvider.setLanguage). Each option shows the language's own name.
+ */
+function LanguageSection() {
+  const { t, lang, setLanguage } = useT()
+  const [stamp, setStamp] = useState(0)
+  const flash = useFlash(stamp)
+
+  async function choose(code) {
+    if (await setLanguage(code)) setStamp(Date.now())
+  }
+
+  return (
+    <Section title={t('settings.language.title')} aside={<SavedTick show={flash} />}
+      footer={t('settings.language.footer')}>
+      <Row label={t('common.language')} htmlFor="pref-language">
+        <select id="pref-language" className="set-input set-select" value={lang}
+          onChange={e => choose(e.target.value)}>
+          {LANGUAGES.map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
+        </select>
+      </Row>
     </Section>
   )
 }
@@ -224,9 +257,10 @@ function AccountSection() {
 /** Replays the "how the app works" tour from the intro. */
 function TourRow() {
   const { startTour } = useTour()
+  const { t } = useT()
   return (
     <button type="button" className="set-row set-row-button" onClick={startTour}>
-      <span className="set-row-label">Show the tour again</span>
+      <span className="set-row-label">{t('settings.preferences.tourAgain')}</span>
       <Chevron />
     </button>
   )
@@ -237,6 +271,7 @@ function TourRow() {
 /* ------------------------------------------------------------------ */
 
 function ProfileSection({ s, save, savedAt }) {
+  const { t } = useT()
   const [age, setAge] = useState(String(s.age ?? ''))
   const [height, setHeight] = useState(s.height_cm == null ? '' : String(s.height_cm))
   const flash = useFlash(savedAt)
@@ -254,20 +289,20 @@ function ProfileSection({ s, save, savedAt }) {
   }
 
   return (
-    <Section title="Profile" aside={<SavedTick show={flash} />}
-      footer="Used to scale the Ranks strength references and the micronutrient targets on the Diet tab.">
-      <Row label="Sex" htmlFor="pf-sex">
+    <Section title={t('settings.profile.title')} aside={<SavedTick show={flash} />}
+      footer={t('settings.profile.footer')}>
+      <Row label={t('settings.profile.sex')} htmlFor="pf-sex">
         <select id="pf-sex" className="set-input set-select" value={s.sex || 'male'}
           onChange={e => save({ sex: e.target.value })}>
-          <option value="male">Male</option>
-          <option value="female">Female</option>
+          <option value="male">{t('settings.profile.male')}</option>
+          <option value="female">{t('settings.profile.female')}</option>
         </select>
       </Row>
-      <Row label="Age" htmlFor="pf-age">
+      <Row label={t('settings.profile.age')} htmlFor="pf-age">
         <input id="pf-age" className="set-input set-narrow" type="number" inputMode="numeric"
           min="10" max="100" value={age} onChange={e => setAge(e.target.value)} onBlur={commitAge} />
       </Row>
-      <Row label="Height" htmlFor="pf-height">
+      <Row label={t('settings.profile.height')} htmlFor="pf-height">
         <input id="pf-height" className="set-input set-narrow" type="text" inputMode="decimal"
           placeholder="—" value={height} onChange={e => setHeight(e.target.value)} onBlur={commitHeight}
           onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
@@ -283,6 +318,7 @@ function ProfileSection({ s, save, savedAt }) {
 
 /** Sound on/off. State lives in the audio service (localStorage-backed). */
 function SoundRow() {
+  const { t } = useT()
   const [soundOn, setSoundOn] = useState(!isMuted())
   useEffect(() => subscribeMuted(m => setSoundOn(!m)), [])
 
@@ -294,7 +330,7 @@ function SoundRow() {
   }
 
   return (
-    <Row label="Sound effects" hint="Taps, finishing a workout, ranking up" htmlFor="pref-sound">
+    <Row label={t('settings.preferences.sound')} hint={t('settings.preferences.soundHint')} htmlFor="pref-sound">
       <button id="pref-sound" type="button" role="switch" aria-checked={soundOn}
         className="switch" onClick={toggle} />
     </Row>
@@ -302,6 +338,7 @@ function SoundRow() {
 }
 
 function PreferencesSection({ s, save, savedAt }) {
+  const { t } = useT()
   const rest = s.default_rest_seconds ?? 120
   const [mins, setMins] = useState(String(Math.floor(rest / 60)))
   const [secs, setSecs] = useState(String(rest % 60))
@@ -320,18 +357,18 @@ function PreferencesSection({ s, save, savedAt }) {
   }
 
   return (
-    <Section title="Preferences" aside={<SavedTick show={flash} />}
-      footer="Routines with their own rest time use that instead of the default. The streak survives this many rest days between workouts.">
+    <Section title={t('settings.preferences.title')} aside={<SavedTick show={flash} />}
+      footer={t('settings.preferences.footer')}>
       <SoundRow />
-      <Row label="Rest timer">
+      <Row label={t('settings.preferences.restTimer')}>
         <input className="set-input set-narrow" type="number" inputMode="numeric" min="0" max="20"
-          aria-label="Minutes" value={mins} onChange={e => setMins(e.target.value)} onBlur={commitRest} />
-        <span className="set-unit">min</span>
+          aria-label={t('settings.preferences.minutes')} value={mins} onChange={e => setMins(e.target.value)} onBlur={commitRest} />
+        <span className="set-unit">{t('settings.preferences.min')}</span>
         <input className="set-input set-narrow" type="number" inputMode="numeric" min="0" max="59"
-          aria-label="Seconds" value={secs} onChange={e => setSecs(e.target.value)} onBlur={commitRest} />
-        <span className="set-unit">sec</span>
+          aria-label={t('settings.preferences.seconds')} value={secs} onChange={e => setSecs(e.target.value)} onBlur={commitRest} />
+        <span className="set-unit">{t('settings.preferences.sec')}</span>
       </Row>
-      <Row label="Allowed rest days" htmlFor="pref-gap">
+      <Row label={t('settings.preferences.restDays')} htmlFor="pref-gap">
         <input id="pref-gap" className="set-input set-narrow" type="number" inputMode="numeric" min="0" max="7"
           value={gap} onChange={e => setGap(e.target.value)} onBlur={commitGap} />
       </Row>
@@ -347,6 +384,7 @@ function PreferencesSection({ s, save, savedAt }) {
 /** Weekly working-set target ranges per muscle group. The sets-per-week view
  * and the workout generator both read this single table. */
 function VolumeTargetsSection() {
+  const { t, term } = useT()
   const [targets, setTargets] = useState(null)   // {muscle: {low, high}}
   const [error, setError] = useState(null)
   const [saved, setSaved] = useState(false)
@@ -381,24 +419,24 @@ function VolumeTargetsSection() {
 
   if (!targets) return null
   return (
-    <Section title="Weekly volume targets"
-      footer="Working sets per muscle per week. The sets-per-week view and the workout generator both read these ranges.">
+    <Section title={t('settings.volume.title')}
+      footer={t('settings.volume.footer')}>
       {Object.entries(targets).map(([m, { low, high }]) => (
         <div key={m} className="set-row">
-          <span className="set-row-label" style={{ textTransform: 'capitalize' }}>{m}</span>
+          <span className="set-row-label" style={{ textTransform: 'capitalize' }}>{term('muscles', m)}</span>
           <div className="set-row-control">
             <input className="set-input set-narrow" type="number" inputMode="numeric" min="0" value={low}
-              onChange={e => setField(m, 'low', e.target.value)} aria-label={`${m} minimum sets`} />
+              onChange={e => setField(m, 'low', e.target.value)} aria-label={t('settings.volume.minSets', { muscle: term('muscles', m) })} />
             <span className="set-unit">–</span>
             <input className="set-input set-narrow" type="number" inputMode="numeric" min="0" value={high}
-              onChange={e => setField(m, 'high', e.target.value)} aria-label={`${m} maximum sets`} />
+              onChange={e => setField(m, 'high', e.target.value)} aria-label={t('settings.volume.maxSets', { muscle: term('muscles', m) })} />
           </div>
         </div>
       ))}
       {error && <p className="set-error" role="alert">{error}</p>}
       <div className="set-pad row" style={{ gap: '0.5rem' }}>
-        <button onClick={save} disabled={busy} style={{ flex: 1 }}>{saved ? '✓ Saved' : 'Save targets'}</button>
-        <button className="secondary" onClick={resetDefaults} disabled={busy}>Reset</button>
+        <button onClick={save} disabled={busy} style={{ flex: 1 }}>{saved ? t('common.saved') : t('settings.volume.save')}</button>
+        <button className="secondary" onClick={resetDefaults} disabled={busy}>{t('common.reset')}</button>
       </div>
     </Section>
   )
@@ -408,12 +446,8 @@ function VolumeTargetsSection() {
 /* Trackers                                                            */
 /* ------------------------------------------------------------------ */
 
-const TRACKER_KINDS = [
-  { value: 'habit', label: 'Habit — done / not done, with streaks' },
-  { value: 'number', label: 'Number — any metric with a unit' },
-  { value: 'scale', label: 'Scale — rate 1 to 5' },
-  { value: 'text', label: 'Text — a journal-style note' },
-]
+// Labels: settings.trackers.kinds.<kind> in the message files.
+const TRACKER_KINDS = ['habit', 'number', 'scale', 'text']
 
 /**
  * Manage the generic trackers that power the daily check-in.
@@ -421,6 +455,7 @@ const TRACKER_KINDS = [
  * delete removes everything.
  */
 function TrackersSection() {
+  const { t } = useT()
   const [trackers, setTrackers] = useState([])
   const [name, setName] = useState('')
   const [kind, setKind] = useState('habit')
@@ -455,11 +490,11 @@ function TrackersSection() {
     }
   }
 
-  async function toggleArchive(t) {
+  async function toggleArchive(tracker) {
     try {
-      await apiFetch(`/api/trackers/${t.id}`, {
+      await apiFetch(`/api/trackers/${tracker.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ is_archived: !t.is_archived }),
+        body: JSON.stringify({ is_archived: !tracker.is_archived }),
       })
       load()
     } catch (err) {
@@ -467,13 +502,14 @@ function TrackersSection() {
     }
   }
 
-  async function remove(t) {
+  async function remove(tracker) {
     if (!(await confirmAction({
-      title: `Delete "${t.name}"?`, message: 'The tracker and all of its history will be removed.',
-      confirmLabel: 'Delete tracker', danger: true,
+      title: t('settings.trackers.deleteTitle', { name: tracker.name }),
+      message: t('settings.trackers.deleteMessage'),
+      confirmLabel: t('settings.trackers.deleteConfirm'), danger: true,
     }))) return
     try {
-      await apiFetch(`/api/trackers/${t.id}`, { method: 'DELETE' })
+      await apiFetch(`/api/trackers/${tracker.id}`, { method: 'DELETE' })
       load()
     } catch (err) {
       setError(err.message)
@@ -481,50 +517,50 @@ function TrackersSection() {
   }
 
   return (
-    <Section title="Trackers"
-      footer="Anything worth tracking gets a tracker — habits, a 1–5 mood, numbers like reading minutes, or a daily journal line. They appear in the dashboard check-in and on the calendar.">
-      {trackers.map(t => (
-        <div key={t.id} className="set-row" style={{ opacity: t.is_archived ? 0.5 : 1 }}>
+    <Section title={t('settings.trackers.title')} footer={t('settings.trackers.footer')}>
+      {trackers.map(tracker => (
+        <div key={tracker.id} className="set-row" style={{ opacity: tracker.is_archived ? 0.5 : 1 }}>
           <span className="set-row-label">
-            {t.name}
-            {t.unit && <span className="muted" style={{ fontSize: '0.75rem' }}> · {t.unit}</span>}
+            {tracker.name}
+            {tracker.unit && <span className="muted" style={{ fontSize: '0.75rem' }}> · {tracker.unit}</span>}
           </span>
           <div className="set-row-control" style={{ gap: '0.4rem' }}>
-            <span className="badge">{t.kind}</span>
+            <span className="badge">{t(`settings.trackers.kindBadge.${tracker.kind}`)}</span>
             <button className="secondary" style={{ minWidth: 76, padding: '0.3rem 0.6rem', minHeight: 36, fontSize: '0.75rem' }}
-              onClick={() => toggleArchive(t)}>
-              {t.is_archived ? 'Restore' : 'Archive'}
+              onClick={() => toggleArchive(tracker)}>
+              {tracker.is_archived ? t('settings.trackers.restore') : t('settings.trackers.archive')}
             </button>
             <button className="danger" style={{ minWidth: 40, padding: '0.3rem 0.5rem', minHeight: 36 }}
-              onClick={() => remove(t)} title="Delete tracker and history" aria-label={`Delete ${t.name}`}>
+              onClick={() => remove(tracker)} title={t('settings.trackers.deleteHint')}
+              aria-label={t('settings.trackers.deleteLabel', { name: tracker.name })}>
               ✕
             </button>
           </div>
         </div>
       ))}
-      {trackers.length === 0 && <p className="set-pad muted">No trackers yet.</p>}
+      {trackers.length === 0 && <p className="set-pad muted">{t('settings.trackers.empty')}</p>}
       {error && <p className="set-error" role="alert">{error}</p>}
 
       <form onSubmit={add} className="set-pad col">
         <div className="form-row">
           <div className="form-group" style={{ margin: 0 }}>
-            <label htmlFor="tr-name">Name</label>
-            <input id="tr-name" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Meditate" />
+            <label htmlFor="tr-name">{t('common.name')}</label>
+            <input id="tr-name" value={name} onChange={e => setName(e.target.value)} placeholder={t('settings.trackers.namePlaceholder')} />
           </div>
           <div className="form-group" style={{ margin: 0 }}>
-            <label htmlFor="tr-kind">Type</label>
+            <label htmlFor="tr-kind">{t('settings.trackers.type')}</label>
             <select id="tr-kind" value={kind} onChange={e => setKind(e.target.value)}>
-              {TRACKER_KINDS.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
+              {TRACKER_KINDS.map(k => <option key={k} value={k}>{t(`settings.trackers.kinds.${k}`)}</option>)}
             </select>
           </div>
         </div>
         {kind === 'number' && (
           <div className="form-group" style={{ margin: 0 }}>
-            <label htmlFor="tr-unit">Unit (optional)</label>
-            <input id="tr-unit" value={unit} onChange={e => setUnit(e.target.value)} placeholder="e.g. min, pages, mg" />
+            <label htmlFor="tr-unit">{t('settings.trackers.unit')}</label>
+            <input id="tr-unit" value={unit} onChange={e => setUnit(e.target.value)} placeholder={t('settings.trackers.unitPlaceholder')} />
           </div>
         )}
-        <button type="submit" disabled={!name.trim()}>Add tracker</button>
+        <button type="submit" disabled={!name.trim()}>{t('settings.trackers.add')}</button>
       </form>
     </Section>
   )
@@ -536,12 +572,14 @@ function TrackersSection() {
 
 export default function Settings() {
   const { s, save, error, savedAt } = useSettings()
+  const { t } = useT()
 
   return (
     <div className="page">
-      <h1>Settings</h1>
+      <h1>{t('settings.title')}</h1>
 
       <AccountSection />
+      <LanguageSection />
 
       {error && <p className="set-error" role="alert">{error}</p>}
       {s && <ProfileSection s={s} save={save} savedAt={savedAt} />}
@@ -550,9 +588,9 @@ export default function Settings() {
       <VolumeTargetsSection />
       <TrackersSection />
 
-      <Section title="Data" footer="Add or correct individual days by hand — manual entries always win over synced data.">
+      <Section title={t('settings.data.title')} footer={t('settings.data.footer')}>
         <Link to="/log" className="set-row set-row-button">
-          <span className="set-row-label">Manual log</span>
+          <span className="set-row-label">{t('settings.data.manualLog')}</span>
           <span className="set-row-control muted"><Chevron /></span>
         </Link>
       </Section>

@@ -20,6 +20,7 @@
  */
 import React, { useEffect, useState } from 'react'
 import Modal from './Modal'
+import { useT } from '../../i18n/I18nProvider'
 
 let showSheet = null   // set by the mounted <ConfirmHost>
 
@@ -32,6 +33,7 @@ export function confirmAction(opts) {
 }
 
 export function ConfirmHost() {
+  const { t } = useT()
   const [req, setReq] = useState(null)
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function ConfirmHost() {
   const done = value => { req.resolve(value); setReq(null) }
 
   return (
-    <Modal title={req.title || 'Are you sure?'} onClose={() => done(false)}>
+    <Modal title={req.title || t('confirm.title')} onClose={() => done(false)}>
       {req.message && <p className="muted" style={{ marginBottom: '1.1rem', lineHeight: 1.5 }}>{req.message}</p>}
       <div className="col" style={{ gap: '0.6rem' }}>
         <button
@@ -56,10 +58,10 @@ export function ConfirmHost() {
           autoFocus
           style={{ width: '100%' }}
         >
-          {req.confirmLabel || 'Confirm'}
+          {req.confirmLabel || t('confirm.confirm')}
         </button>
         <button type="button" className="secondary" onClick={() => done(false)} style={{ width: '100%' }}>
-          {req.cancelLabel || 'Cancel'}
+          {req.cancelLabel || t('common.cancel')}
         </button>
       </div>
     </Modal>

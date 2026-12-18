@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { isStagingBuild, probeStagingApi } from '../lib/env'
+import { useT } from '../i18n/I18nProvider'
 
 /**
  * Fixed "STAGING" pill, shown whenever this frontend talks to the staging
@@ -7,6 +8,7 @@ import { isStagingBuild, probeStagingApi } from '../lib/env'
  * probe catches a staging backend whose domain doesn't say so.
  */
 export default function StagingBadge() {
+  const { t } = useT()
   const [show, setShow] = useState(isStagingBuild)
 
   useEffect(() => {
@@ -17,5 +19,5 @@ export default function StagingBadge() {
   }, [show])
 
   if (!show) return null
-  return <div className="staging-badge" aria-label="Staging environment">STAGING</div>
+  return <div className="staging-badge" aria-label={t('staging.label')}>STAGING</div>
 }

@@ -17,6 +17,7 @@ from app.core.db import get_db
 from app.models import Exercise, User
 from app.schemas import ExerciseCreate, ExerciseOut, ExerciseUpdate
 from app.services.training.muscles import suggest_muscle_group
+from app.core.errors import AppError, not_found
 
 router = APIRouter(prefix="/api/exercises", tags=["exercises"])
 
@@ -57,7 +58,7 @@ def create_exercise(
     user's library and the seeded set (a known v1 limitation)."""
     existing = db.query(Exercise).filter(Exercise.name == body.name).first()
     if existing:
-        raise HTTPException(status_code=409, detail="Exercise name already exists")
+        raise AppError(409, "exercise_exists", "Exercise name already exists")
     data = body.model_dump()
     if not data.get("primary_muscle_group"):
         data["primary_muscle_group"] = suggest_muscle_group(body.name, body.primary_muscle)
@@ -76,7 +77,7 @@ def get_exercise(
 ):
     ex = _visible_to(db, current_user.id).filter(Exercise.id == exercise_id).first()
     if not ex:
-        raise HTTPException(status_code=404, detail="Exercise not found")
+        raise not_found("exercise")
     return ex
 
 
@@ -91,7 +92,7 @@ def update_exercise(
     if not ex or ex.user_id != current_user.id:
         # user_id is None for the seeded global library — never editable
         # here, regardless of who asks.
-        raise HTTPException(status_code=404, detail="Exercise not found")
+        raise not_found("exercise")
     for field, value in body.model_dump(exclude_unset=True).items():
         setattr(ex, field, value)
     db.commit()
@@ -107,8 +108,8 @@ def delete_exercise(
 ):
     ex = db.get(Exercise, exercise_id)
     if not ex or ex.user_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Exercise not found")
+        raise not_found("exercise")
     if not ex.is_custom:
-        raise HTTPException(status_code=403, detail="Cannot delete built-in exercises")
+        raise AppError(403, "builtin_exercise", "Cannot delete built-in exercises")
     db.delete(ex)
     db.commit()

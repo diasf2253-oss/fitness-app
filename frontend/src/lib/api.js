@@ -13,6 +13,7 @@ import { dispatchLocal } from '../local/api'
 import { isLocalFirst } from '../local/mode'
 import { apiUrl } from './env'
 import { getAccessToken } from './supabase'
+import { localizeError } from '../i18n'
 
 /** The signed-in user's bearer header, or {} when signed out. */
 async function authHeaders() {
@@ -22,16 +23,24 @@ async function authHeaders() {
 
 async function errorFrom(response) {
   // Try to parse a FastAPI {"detail": "..."} error body
+  // Coded errors also carry {code, params}: see backend app/core/errors.py.
   let detail = `HTTP ${response.status}`
+  let code = null
+  let params = {}
   try {
     const err = await response.json()
-    detail = err.detail || JSON.stringify(err)
+    detail = typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail ?? err)
+    code = err.code ?? null
+    params = err.params ?? {}
   } catch (_) {
     // ignore JSON parse errors on error responses
   }
   const error = new Error(detail)
   error.status = response.status
-  return error
+  error.detail = detail
+  error.code = code
+  error.params = params
+  return localizeError(error)
 }
 
 /**
@@ -47,8 +56,13 @@ async function errorFrom(response) {
  */
 export async function apiFetch(path, options = {}) {
   if (isLocalFirst()) {
-    const { handled, result } = await dispatchLocal(path, options)
-    if (handled) return result
+    let local
+    try {
+      local = await dispatchLocal(path, options)
+    } catch (err) {
+      throw localizeError(err)   // the twin's coded errors, same as the server's
+    }
+    if (local.handled) return local.result
   }
   return networkFetch(path, options)
 }
@@ -60,7 +74,14 @@ async function networkFetch(path, options = {}) {
     ...(options.headers || {}),
   }
 
-  const response = await fetch(apiUrl(path), { ...options, headers })
+  let response
+  try {
+    response = await fetch(apiUrl(path), { ...options, headers })
+  } catch (err) {
+    // No connection (fetch's TypeError): say so in the user's language.
+    err.code = 'network'
+    throw localizeError(err)
+  }
   if (!response.ok) throw await errorFrom(response)
 
   // 204 No Content — return null instead of trying to parse empty body

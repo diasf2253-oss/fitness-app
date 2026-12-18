@@ -15,8 +15,10 @@ import { friendlyAuthError, stashPendingJoin } from '../auth/auth'
 import AuthScreen, { GoogleButton, OrDivider } from '../auth/AuthScreen'
 import { ErrorBox } from '../components/ui/States'
 import { appRedirectUrl, supabase } from '../lib/supabase'
+import { useT } from '../i18n/I18nProvider'
 
 export default function Join() {
+  const { t } = useT()
   const [params] = useSearchParams()
   const [code, setCode] = useState(params.get('code') || '')
   const [name, setName] = useState('')
@@ -32,8 +34,8 @@ export default function Join() {
   async function submit(e) {
     e.preventDefault()
     setError(null)
-    if (password !== confirm) return setError('Passwords do not match.')
-    if (password.length < 8) return setError('Password must be at least 8 characters.')
+    if (password !== confirm) return setError(t('common.passwordsDontMatch'))
+    if (password.length < 8) return setError(t('common.passwordTooShort'))
     setBusy(true)
     remember()
     const { data, error: err } = await supabase.auth.signUp({
@@ -50,14 +52,13 @@ export default function Join() {
 
   if (checkEmail) {
     return (
-      <AuthScreen title="Check your email">
+      <AuthScreen title={t('auth.join.checkEmailTitle')}>
         <div className="card">
           <p className="muted" style={{ marginTop: 0 }}>
-            We sent a confirmation link to <strong>{email.trim()}</strong>. Open it on this
-            device — it brings you back here, signed in, for the last step.
+            {t('auth.join.checkEmailBody', { email: <strong>{email.trim()}</strong> })}
           </p>
           <p className="muted" style={{ marginBottom: 0, fontSize: '0.85rem' }}>
-            Nothing after a few minutes? Check spam, or <Link to="/login">try logging in</Link>.
+            {t('auth.join.checkEmailHelp', { link: <Link to="/login">{t('auth.join.tryLoggingIn')}</Link> })}
           </p>
         </div>
       </AuthScreen>
@@ -65,46 +66,46 @@ export default function Join() {
   }
 
   return (
-    <AuthScreen title="Create your account" subtitle="Step 1 of 2 — your login.">
+    <AuthScreen title={t('auth.join.title')} subtitle={t('auth.join.subtitle')}>
       <ErrorBox error={error} />
       <form onSubmit={submit} className="col" style={{ gap: '0.9rem' }}>
         <div className="form-group">
-          <label htmlFor="join-code">Invite code</label>
+          <label htmlFor="join-code">{t('common.inviteCode')}</label>
           <input id="join-code" autoCapitalize="none" autoCorrect="off" spellCheck={false}
             value={code} onChange={e => setCode(e.target.value)}
-            placeholder="Skip if you had an account before" />
+            placeholder={t('auth.join.codePlaceholder')} />
         </div>
         <div className="form-group">
-          <label htmlFor="join-name">Name</label>
+          <label htmlFor="join-name">{t('common.name')}</label>
           <input id="join-name" autoComplete="name" autoCapitalize="words"
             value={name} onChange={e => setName(e.target.value)} required />
         </div>
 
-        <GoogleButton label="Sign up with Google" beforeRedirect={remember} onError={setError} />
+        <GoogleButton label={t('auth.google.signUp')} beforeRedirect={remember} onError={setError} />
         <OrDivider />
 
         <div className="form-group">
-          <label htmlFor="join-email">Email</label>
+          <label htmlFor="join-email">{t('common.email')}</label>
           <input id="join-email" type="email" autoComplete="email"
             value={email} onChange={e => setEmail(e.target.value)} required />
         </div>
         <div className="form-group">
-          <label htmlFor="join-password">Password</label>
+          <label htmlFor="join-password">{t('common.password')}</label>
           <input id="join-password" type="password" autoComplete="new-password"
             value={password} onChange={e => setPassword(e.target.value)} required minLength={8} />
         </div>
         <div className="form-group">
-          <label htmlFor="join-confirm">Confirm password</label>
+          <label htmlFor="join-confirm">{t('common.confirmPassword')}</label>
           <input id="join-confirm" type="password" autoComplete="new-password"
             value={confirm} onChange={e => setConfirm(e.target.value)} required minLength={8} />
         </div>
         <button type="submit" disabled={busy || !name || !email || !password}>
-          {busy ? 'Creating account…' : 'Create account'}
+          {busy ? t('auth.join.creating') : t('auth.join.create')}
         </button>
       </form>
 
       <p className="muted" style={{ marginTop: '1.25rem', fontSize: '0.85rem' }}>
-        Already have an account? <Link to="/login">Log in</Link>
+        {t('auth.join.haveAccount', { link: <Link to="/login">{t('common.logIn')}</Link> })}
       </p>
     </AuthScreen>
   )

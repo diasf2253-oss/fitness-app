@@ -51,7 +51,7 @@ async function present(s) {
 
 async function buildFromTemplate(split, key) {
   const tpl = SPLIT_TEMPLATES[key]
-  if (!tpl) throw new LocalApiError(400, `Unknown split template '${key}'`)
+  if (!tpl) throw new LocalApiError(400, `Unknown split template '${key}'`, 'unknown_template')
   const library = await db.exercise.toArray()
   const byName = new Map(library.map(e => [e.name, e]))
 
@@ -84,7 +84,7 @@ async function listSplits() {
 async function createSplit(body) {
   let name = (body.name || '').trim()
   if (!name && body.template) name = SPLIT_TEMPLATES[body.template]?.name || ''
-  if (!name) throw new LocalApiError(422, 'A split needs a name')
+  if (!name) throw new LocalApiError(422, 'A split needs a name', 'name_required')
 
   const existing = await db.split.toArray()
   const last = existing.reduce((m, s) => Math.max(m, s.position ?? 0), 0)

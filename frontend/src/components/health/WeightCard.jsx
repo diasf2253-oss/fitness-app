@@ -18,6 +18,7 @@ import {
 import { AXIS, BONE, KHAKI, SAGE, TOOLTIP_STYLE, fmtDay } from '../../lib/chartTheme'
 import { NoHealthDataNote } from '../ui/States'
 import WidgetLabel from '../ui/WidgetLabel'
+import { useT } from '../../i18n/I18nProvider'
 
 export const RANGES = [7, 30, 90]
 const DEFAULT_RANGE = 30
@@ -73,6 +74,7 @@ const prefersReducedMotion = () =>
   !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 export default function WeightCard({ weight, onLog }) {
+  const { t, fmtFixed } = useT()
   const [range, setRange] = useState(readRange)
   const all = useMemo(() => mergeWeight(weight), [weight])
   const points = useMemo(() => sliceRange(all, range), [all, range])
@@ -116,7 +118,7 @@ export default function WeightCard({ weight, onLog }) {
     return [...new Set(out)]
   }, [points])
   const lastDate = points.length ? points[points.length - 1].date : null
-  const tickFormatter = d => (d === lastDate ? 'NOW' : fmtDay(d))
+  const tickFormatter = d => (d === lastDate ? t('charts.now') : fmtDay(d))
 
   const firstDate = points.length ? points[0].date : null
   const renderTick = ({ x, y, payload }) => {
@@ -134,12 +136,12 @@ export default function WeightCard({ weight, onLog }) {
   return (
     <div className="card span-2 weight-card">
       <div className="weight-card-head">
-        <WidgetLabel>⚖ Weight</WidgetLabel>
+        <WidgetLabel>{t('weight.title')}</WidgetLabel>
         <span className="card-head-actions">
-          {onLog && <button type="button" className="range-chip log-chip" onClick={onLog} aria-label="Log weight">+ Log</button>}
+          {onLog && <button type="button" className="range-chip log-chip" onClick={onLog} aria-label={t('weight.logAria')}>{t('charts.log')}</button>}
           <button type="button" className="range-chip" onClick={cycleRange}
-            aria-label={`Showing ${range} days. Tap to change range.`}>
-            {range}D
+            aria-label={t('charts.rangeAria', { n: range })}>
+            {t('charts.range', { n: range })}
           </button>
         </span>
       </div>
@@ -148,16 +150,16 @@ export default function WeightCard({ weight, onLog }) {
         <>
           <div className="weight-card-figure">
             <span className="stat-num weight-card-num" data-testid="weight-latest">
-              {summary.latest.weight_kg.toFixed(1)}
+              {fmtFixed(summary.latest.weight_kg, 1)}
             </span>
             <span className="weight-card-unit">
-              kg{summary.avg != null && <> · 7-day avg <span className="tnum">{summary.avg.toFixed(1)}</span></>}
+              kg{summary.avg != null && <> · {t('weight.avg7')} <span className="tnum">{fmtFixed(summary.avg, 1)}</span></>}
             </span>
           </div>
           {summary.change != null && (
             <div className="weight-card-change tnum" data-testid="weight-change">
-              {summary.change === 0 ? '— no change' : `${summary.change < 0 ? '▼' : '▲'} ${Math.abs(summary.change).toFixed(1)} kg`}
-              <span className="muted"> · last {range} days</span>
+              {summary.change === 0 ? t('weight.noChange') : `${summary.change < 0 ? '▼' : '▲'} ${fmtFixed(Math.abs(summary.change), 1)} kg`}
+              <span className="muted">{t('charts.lastDays', { n: range })}</span>
             </div>
           )}
 
@@ -180,13 +182,13 @@ export default function WeightCard({ weight, onLog }) {
                   labelFormatter={fmtDay}
                   cursor={{ stroke: 'rgba(241, 234, 217,0.18)', strokeWidth: 1 }}
                   formatter={(value, name, item) =>
-                    name === 'kg' && item?.payload?.estimated ? [`${value} (est.)`, name] : [value, name]
+                    name === 'kg' && item?.payload?.estimated ? [t('weight.estimated', { value }), name] : [value, name]
                   }
                 />
                 <Area type="monotone" dataKey="weight_kg" name="kg" stroke={SAGE} strokeWidth={2}
                   fill="url(#weightFill)" dot={renderDot} activeDot={{ r: 4, fill: BONE, stroke: SAGE }}
                   baseValue="dataMin" isAnimationActive={animate} animationDuration={700} animationEasing="ease-out" />
-                <Line type="monotone" dataKey="avg_kg" name="7d avg" stroke={BONE} strokeOpacity={0.45}
+                <Line type="monotone" dataKey="avg_kg" name={t('weight.avgSeries')} stroke={BONE} strokeOpacity={0.45}
                   strokeWidth={1.5} strokeDasharray="4 4" dot={false} activeDot={false} connectNulls
                   isAnimationActive={animate} animationDuration={700} animationEasing="ease-out" />
               </ComposedChart>
@@ -194,12 +196,12 @@ export default function WeightCard({ weight, onLog }) {
           </div>
           {hasEstimates && (
             <p className="muted" style={{ fontSize: '0.72rem', marginTop: 2, textAlign: 'center' }}>
-              Hollow points are interpolated estimates for days you didn't weigh in.
+              {t('weight.hollowNote')}
             </p>
           )}
         </>
       ) : (
-        <NoHealthDataNote metric="weight readings" log="weight" />
+        <NoHealthDataNote text={t('states.noWeight')} log="weight" />
       )}
     </div>
   )

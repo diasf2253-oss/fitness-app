@@ -10,6 +10,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import { ErrorBox } from '../components/ui/States'
 import { parseDecimal } from '../lib/num'
+import { useT } from '../i18n/I18nProvider'
 
 // Local calendar date (toISOString alone would shift near midnight)
 function localToday() {
@@ -22,6 +23,7 @@ function localToday() {
  * `onSave` must return a promise (the apiFetch call).
  */
 function LogCard({ title, onSave, children }) {
+  const { t } = useT()
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState(null)
@@ -45,7 +47,7 @@ function LogCard({ title, onSave, children }) {
       <div className="row">
         <h3 style={{ flex: 1, margin: 0 }}>{title}</h3>
         <button onClick={handleSave} disabled={saving} style={{ minWidth: 92, padding: '0.45rem 1rem' }}>
-          {saved ? 'Saved ✓' : saving ? 'Saving…' : 'Save'}
+          {saved ? t('log.saved') : saving ? t('common.saving') : t('common.save')}
         </button>
       </div>
       <ErrorBox error={error} />
@@ -64,6 +66,7 @@ function Field({ label, children }) {
 }
 
 export default function Log() {
+  const { t } = useT()
   const navigate = useNavigate()
   // The dashboard calendar links here with ?date=YYYY-MM-DD ("Edit ›")
   const [searchParams] = useSearchParams()
@@ -81,7 +84,7 @@ export default function Log() {
 
   const required = (value, name) => {
     const n = parseDecimal(value)
-    if (n === null) throw new Error(`Enter ${name} first`)
+    if (n === null) throw new Error(t('log.required', { what: t(`log.what.${name}`) }))
     return n
   }
 
@@ -104,61 +107,61 @@ export default function Log() {
   return (
     <div className="page">
       <div className="row">
-        <button className="secondary" onClick={() => navigate(-1)}>‹ Back</button>
+        <button className="secondary" onClick={() => navigate(-1)}>{t('log.back')}</button>
         <span className="spacer" />
       </div>
 
-      <h1 style={{ marginTop: '0.5rem' }}>Manual <em>log</em></h1>
+      <h1 style={{ marginTop: '0.5rem' }}>{t('log.title', { em: <em>{t('log.titleEm')}</em> })}</h1>
       <p className="muted" style={{ marginBottom: '1.25rem' }}>
-        Add or correct a day. Saving the same date again overwrites it.
+        {t('log.lede')}
       </p>
 
       <div className="card">
-        <Field label="Date">
+        <Field label={t('log.date')}>
           <input type="date" value={date} max={localToday()} onChange={e => setDate(e.target.value)} />
         </Field>
       </div>
 
       <LogCard
-        title="Weight"
+        title={t('log.weight')}
         onSave={() => apiFetch('/api/health/weight', {
           method: 'POST',
           body: JSON.stringify({
             date,
-            weight_kg: required(weight, 'a weight'),
+            weight_kg: required(weight, 'weight'),
             source: weightEstimated ? 'estimated' : 'manual',
           }),
         })}
       >
-        <Field label="Weight (kg)">
+        <Field label={t('log.weightKg')}>
           <input type="text" inputMode="decimal" placeholder="84.0"
             value={weight}
             onChange={e => { setWeight(e.target.value); setWeightEstimated(false) }} />
           {weightEstimated && (
             <span className="muted" style={{ fontSize: '0.75rem', marginTop: 4 }}>
-              ≈ interpolated estimate — saved as an estimate unless you edit it
+              {t('log.estimateNote')}
             </span>
           )}
         </Field>
       </LogCard>
 
       <LogCard
-        title="Steps"
+        title={t('log.steps')}
         onSave={() => apiFetch('/api/health/steps', {
           method: 'POST',
-          body: JSON.stringify({ date, steps: Math.round(required(steps, 'a step count')) }),
+          body: JSON.stringify({ date, steps: Math.round(required(steps, 'steps')) }),
         })}
       >
-        <Field label="Steps">
+        <Field label={t('log.steps')}>
           <input type="number" inputMode="numeric" placeholder="10000"
             value={steps} onChange={e => setSteps(e.target.value)} />
         </Field>
       </LogCard>
 
       <LogCard
-        title="Sleep"
+        title={t('log.sleep')}
         onSave={() => {
-          const asleep = required(asleepH, 'hours asleep')
+          const asleep = required(asleepH, 'asleep')
           // In-bed defaults to asleep time when left blank
           const inBed = parseDecimal(inBedH) ?? asleep
           return apiFetch('/api/health/sleep', {
@@ -172,11 +175,11 @@ export default function Log() {
         }}
       >
         <div className="form-row">
-          <Field label="Asleep (h)">
+          <Field label={t('log.asleepH')}>
             <input type="text" inputMode="decimal" placeholder="7.5"
               value={asleepH} onChange={e => setAsleepH(e.target.value)} />
           </Field>
-          <Field label="In bed (h, optional)">
+          <Field label={t('log.inBedH')}>
             <input type="text" inputMode="decimal" placeholder="8"
               value={inBedH} onChange={e => setInBedH(e.target.value)} />
           </Field>
@@ -184,7 +187,7 @@ export default function Log() {
       </LogCard>
 
       <LogCard
-        title="Nutrition"
+        title={t('log.nutrition')}
         onSave={() => apiFetch('/api/nutrition', {
           method: 'POST',
           body: JSON.stringify({
@@ -197,21 +200,21 @@ export default function Log() {
         })}
       >
         <div className="form-row">
-          <Field label="Calories (kcal)">
+          <Field label={t('log.caloriesKcal')}>
             <input type="number" inputMode="numeric" placeholder="2400"
               value={calories} onChange={e => setCalories(e.target.value)} />
           </Field>
-          <Field label="Protein (g)">
+          <Field label={t('log.proteinG')}>
             <input type="number" inputMode="numeric" placeholder="180"
               value={protein} onChange={e => setProtein(e.target.value)} />
           </Field>
         </div>
         <div className="form-row">
-          <Field label="Carbs (g)">
+          <Field label={t('log.carbsG')}>
             <input type="number" inputMode="numeric" placeholder="250"
               value={carbs} onChange={e => setCarbs(e.target.value)} />
           </Field>
-          <Field label="Fat (g)">
+          <Field label={t('log.fatG')}>
             <input type="number" inputMode="numeric" placeholder="80"
               value={fat} onChange={e => setFat(e.target.value)} />
           </Field>

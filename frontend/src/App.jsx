@@ -28,6 +28,8 @@ import Onboarding from './components/Onboarding'
 import Tour, { TourContext } from './components/onboarding/Tour'
 import { TOUR_DONE_PAYLOAD, TOUR_TARGET_BY_ROUTE, shouldShowTour } from './components/onboarding/tourLogic'
 import StagingBadge from './components/StagingBadge'
+import { I18nProvider, useT } from './i18n/I18nProvider'
+import { hasDeviceLanguage, readDeviceLanguage } from './i18n'
 import HealthSyncBanner from './components/health/HealthSyncBanner'
 import { freshnessLabel, useSyncStatus } from './components/health/HealthSync'
 
@@ -82,35 +84,35 @@ function NavIcon({ name }) {
 
 // Bottom navigation (phone) — the five primary destinations
 const NAV_ITEMS = [
-  { to: '/',        label: 'Home',     icon: 'home' },
-  { to: '/workout', label: 'Workout',  icon: 'workout' },
-  { to: '/diet',    label: 'Diet',     icon: 'diet' },
-  { to: '/history', label: 'History',  icon: 'history' },
-  { to: '/settings',label: 'Settings', icon: 'settings' },
+  { to: '/',        label: 'nav.home',     icon: 'home' },
+  { to: '/workout', label: 'nav.workout',  icon: 'workout' },
+  { to: '/diet',    label: 'nav.diet',     icon: 'diet' },
+  { to: '/history', label: 'nav.history',  icon: 'history' },
+  { to: '/settings',label: 'nav.settings', icon: 'settings' },
 ]
 
 // Sidebar (desktop ≥1024px) — same destinations, grouped like a workspace
 const SIDEBAR_SECTIONS = [
   {
-    label: 'General',
+    label: 'nav.sectionGeneral',
     items: [
-      { to: '/',         label: 'Dashboard', icon: 'home' },
-      { to: '/workout',  label: 'Workout',   icon: 'workout' },
-      { to: '/routines', label: 'Routines',  icon: 'routines' },
-      { to: '/history',  label: 'History',   icon: 'history' },
-      { to: '/diet',     label: 'Diet',      icon: 'diet' },
-      { to: '/insights', label: 'Insights',  icon: 'insights' },
-      { to: '/report',   label: 'Report',    icon: 'insights' },
-      { to: '/ranks',    label: 'Ranks',     icon: 'ranks' },
+      { to: '/',         label: 'nav.dashboard', icon: 'home' },
+      { to: '/workout',  label: 'nav.workout',   icon: 'workout' },
+      { to: '/routines', label: 'nav.routines',  icon: 'routines' },
+      { to: '/history',  label: 'nav.history',   icon: 'history' },
+      { to: '/diet',     label: 'nav.diet',      icon: 'diet' },
+      { to: '/insights', label: 'nav.insights',  icon: 'insights' },
+      { to: '/report',   label: 'nav.report',    icon: 'insights' },
+      { to: '/ranks',    label: 'nav.ranks',     icon: 'ranks' },
     ],
   },
   {
-    label: 'Tools',
+    label: 'nav.sectionTools',
     items: [
-      { to: '/generator', label: 'Workout generator', icon: 'workout' },
-      { to: '/exercises', label: 'Exercise library',  icon: 'exercises' },
-      { to: '/log',       label: 'Manual log',        icon: 'log' },
-      { to: '/settings',  label: 'Settings',          icon: 'settings' },
+      { to: '/generator', label: 'nav.generator', icon: 'workout' },
+      { to: '/exercises', label: 'nav.exercises', icon: 'exercises' },
+      { to: '/log',       label: 'nav.manualLog', icon: 'log' },
+      { to: '/settings',  label: 'nav.settings',  icon: 'settings' },
     ],
   },
 ]
@@ -125,6 +127,7 @@ const SIDEBAR_SECTIONS = [
  */
 function SyncStatus() {
   const { status, unreachable } = useSyncStatus()
+  const { t } = useT()
 
   // Every check has failed — say so rather than disappearing, which would
   // otherwise look identical to "still loading" forever.
@@ -132,7 +135,7 @@ function SyncStatus() {
     return (
       <div className="sidebar-sync">
         <span className="sync-dot" style={{ background: 'var(--color-warning)' }} />
-        Sync check failed
+        {t('health.sidebar.checkFailed')}
       </div>
     )
   }
@@ -148,7 +151,7 @@ function SyncStatus() {
             : days === null ? 'var(--color-muted)' : 'var(--color-warning)',
         }}
       />
-      {status.has_any_data ? `Health ${freshnessLabel(days)}` : 'Not synced yet'}
+      {status.has_any_data ? t('health.sidebar.status', { when: freshnessLabel(days) }) : t('health.sidebar.notSynced')}
     </div>
   )
 }
@@ -163,13 +166,14 @@ function ScrollToTop() {
 }
 
 function Sidebar({ isAdmin }) {
+  const { t } = useT()
   return (
     <aside className="sidebar">
       {/* Wordmark — placeholder name, easy to rebrand later */}
       <div className="wordmark">tracker<span className="text-primary">.</span></div>
       {SIDEBAR_SECTIONS.map(section => (
         <nav key={section.label}>
-          <div className="sidebar-label">{section.label}</div>
+          <div className="sidebar-label">{t(section.label)}</div>
           {section.items.map(({ to, label, icon }) => (
             <NavLink
               key={to}
@@ -179,17 +183,17 @@ function Sidebar({ isAdmin }) {
               className={({ isActive }) => isActive ? 'active' : undefined}
             >
               <NavIcon name={icon} />
-              {label}
+              {t(label)}
             </NavLink>
           ))}
         </nav>
       ))}
       {isAdmin && (
         <nav>
-          <div className="sidebar-label">Admin</div>
+          <div className="sidebar-label">{t('nav.sectionAdmin')}</div>
           <NavLink to="/admin" className={({ isActive }) => isActive ? 'active' : undefined}>
             <NavIcon name="admin" />
-            Admin
+            {t('nav.admin')}
           </NavLink>
         </nav>
       )}
@@ -207,10 +211,17 @@ function AuthedApp({ user }) {
   // The "how the app works" tour: shown once after the intro (tour_seen ===
   // false), or on demand from Settings via the TourContext.
   const [touring, setTouring] = useState(false)
+  const { t, adoptLanguage, setLanguage } = useT()
 
   useEffect(() => {
     apiFetch('/api/settings')
-      .then(s => { setOnboarded(s.onboarded !== false); setTouring(shouldShowTour(s)) })
+      .then(s => {
+        // The account's language wins. An account that never chose one takes
+        // the choice made on this device's sign-in screen, if any.
+        if (s.language) adoptLanguage(s.language)
+        else if (hasDeviceLanguage()) setLanguage(readDeviceLanguage())
+        setOnboarded(s.onboarded !== false); setTouring(shouldShowTour(s))
+      })
       .catch(() => setOnboarded(true))   // never block the app on a settings error
   }, [])
 
@@ -273,7 +284,7 @@ function AuthedApp({ user }) {
             className={({ isActive }) => isActive ? 'active' : undefined}
           >
             <span className="nav-icon"><NavIcon name={icon} /></span>
-            {label}
+            {t(label)}
           </NavLink>
         ))}
       </nav>
@@ -326,12 +337,14 @@ function AppShell() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppShell />
-      {/* In-app "Are you sure?" sheet used instead of window.confirm() */}
-      <ConfirmHost />
-      {/* One-tap weight / steps / sleep logging (openQuickLog) */}
-      <QuickLogHost />
-    </AuthProvider>
+    <I18nProvider>
+      <AuthProvider>
+        <AppShell />
+        {/* In-app "Are you sure?" sheet used instead of window.confirm() */}
+        <ConfirmHost />
+        {/* One-tap weight / steps / sleep logging (openQuickLog) */}
+        <QuickLogHost />
+      </AuthProvider>
+    </I18nProvider>
   )
 }

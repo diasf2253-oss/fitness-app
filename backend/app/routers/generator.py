@@ -60,6 +60,7 @@ def _program_dict(prog: generator.GenProgram) -> dict:
         "weekly_sets": prog.weekly_sets,
         "targets": {m: {"low": lo, "high": hi} for m, (lo, hi) in prog.targets.items()},
         "notes": prog.notes,
+        "note_items": prog.note_items,
         "routines": [
             {
                 "name": r.name,
@@ -141,5 +142,6 @@ def apply(
     return {
         "replaced": replaced,
         "notes": prog.notes,
+        "note_items": prog.note_items,
         "routines": [RoutineOut.model_validate(r) for r in created],
     }

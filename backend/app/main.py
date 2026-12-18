@@ -15,11 +15,13 @@ import logging
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
+from app.core.errors import AppError, app_error_handler, validation_error_handler
 from app.routers import (
     activities, admin, auth, calendar, coach, dashboard, dev, diet, exercises,
     generator, health, insights, nutrition, plan, ranks, report, routine_notes,
@@ -34,6 +36,9 @@ app = FastAPI(
     title="Personal Fitness & Health API",
     version="0.2.0",
 )
+# Coded errors carry a `code` the app translates (see app/core/errors.py).
+app.add_exception_handler(AppError, app_error_handler)
+app.add_exception_handler(RequestValidationError, validation_error_handler)
 
 # CORS: the Vite dev server, same-LAN phone access, and any configured
 # cross-origin frontends (Vercel staging/previews — see config.cors_origins).

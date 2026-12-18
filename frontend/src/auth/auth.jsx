@@ -28,6 +28,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../lib/api'
 import { landing, supabase } from '../lib/supabase'
+import { t } from '../i18n'
 
 const AuthContext = createContext(null)
 
@@ -86,19 +87,15 @@ export function clearPendingJoin() {
 /** Supabase's sign-in errors, in plain words. */
 export function friendlyAuthError(error) {
   const code = error?.code || ''
-  if (code === 'invalid_credentials') return 'Incorrect email or password.'
-  if (code === 'email_not_confirmed') {
-    return 'Confirm your email first — open the link we sent you, then sign in.'
-  }
-  if (code === 'weak_password') return 'Pick a stronger password (8+ characters).'
-  if (code.startsWith('over_') || error?.status === 429) {
-    return 'Too many attempts — wait a minute and try again.'
-  }
+  if (code === 'invalid_credentials') return t('auth.errors.invalidCredentials')
+  if (code === 'email_not_confirmed') return t('auth.errors.emailNotConfirmed')
+  if (code === 'weak_password') return t('auth.errors.weakPassword')
+  if (code.startsWith('over_') || error?.status === 429) return t('auth.errors.tooManyAttempts')
   // supabase-js reports "no network / host unreachable" as a retryable fetch error.
   if (error?.name === 'AuthRetryableFetchError' || error?.message === 'Failed to fetch') {
-    return "Couldn't reach the login service — check your connection and try again."
+    return t('auth.errors.unreachable')
   }
-  return error?.message || 'Something went wrong — try again.'
+  return error?.message || t('auth.errors.generic')
 }
 
 function devAutoLoginAllowed() {

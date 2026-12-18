@@ -15,6 +15,7 @@
  * we delay calling onClose until the exit animation has finished.
  */
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { useT } from '../../i18n/I18nProvider'
 
 const EASE_OUT = 'cubic-bezier(0.32, 0.72, 0, 1)'
 const DECEL = 0.998 // Apple's "normal" scroll deceleration rate
@@ -37,6 +38,7 @@ function liveY(el) {
 }
 
 export default function Modal({ title, onClose, children }) {
+  const { t } = useT()
   const sheetRef = useRef(null)
   const backdropRef = useRef(null)
   const anims = useRef([])      // running Web Animations, so a grab can cancel them
@@ -187,7 +189,7 @@ export default function Modal({ title, onClose, children }) {
           <div className="row" style={{ marginBottom: '0.75rem' }}>
             <h2 style={{ margin: 0 }}>{title}</h2>
             <span className="spacer" />
-            <button className="secondary" onClick={() => dismiss()} aria-label="Close" style={{ minWidth: 44 }}>✕</button>
+            <button className="secondary" onClick={() => dismiss()} aria-label={t('common.close')} style={{ minWidth: 44 }}>✕</button>
           </div>
         </div>
         {children}

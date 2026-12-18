@@ -19,6 +19,7 @@ from app.core.db import get_db
 from app.models import Exercise, Routine, RoutineExercise, Split, User
 from app.schemas import SplitCreate, SplitOut, SplitUpdate
 from app.services.training.split_templates import SPLIT_TEMPLATES
+from app.core.errors import AppError, not_found
 
 router = APIRouter(prefix="/api/splits", tags=["splits"])
 
@@ -36,7 +37,7 @@ def _present(db: DBSession, split: Split) -> SplitOut:
 def _get_owned(db: DBSession, split_id: int, user_id: int) -> Split:
     split = db.get(Split, split_id)
     if not split or split.user_id != user_id:
-        raise HTTPException(status_code=404, detail="Split not found")
+        raise not_found("split")
     return split
 
 
@@ -49,7 +50,7 @@ def _build_from_template(db: DBSession, user_id: int, split: Split, key: str) ->
     """
     tpl = SPLIT_TEMPLATES.get(key)
     if tpl is None:
-        raise HTTPException(status_code=400, detail=f"Unknown split template '{key}'")
+        raise AppError(400, "unknown_template", f"Unknown split template '{key}'")
 
     for day in tpl["days"]:
         routine = Routine(user_id=user_id, name=day["name"], split_id=split.id)
@@ -94,13 +95,13 @@ def create_split(
     current_user: User = Depends(require_auth),
 ):
     if body.template and body.template not in SPLIT_TEMPLATES:
-        raise HTTPException(status_code=400, detail=f"Unknown split template '{body.template}'")
+        raise AppError(400, "unknown_template", f"Unknown split template '{body.template}'")
 
     name = (body.name or "").strip()
     if not name and body.template:
         name = SPLIT_TEMPLATES[body.template]["name"]
     if not name:
-        raise HTTPException(status_code=422, detail="A split needs a name")
+        raise AppError(422, "name_required", "A split needs a name")
 
     last = (
         db.query(func.max(Split.position)).filter(Split.user_id == current_user.id).scalar()

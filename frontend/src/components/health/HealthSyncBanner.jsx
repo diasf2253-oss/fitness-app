@@ -16,6 +16,7 @@ import { useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/auth'
 import { useSyncStatus } from './HealthSync'
 import { openQuickLog } from '../training/QuickLog'
+import { useT } from '../../i18n/I18nProvider'
 
 const DISMISS_KEY_PREFIX = 'weighin_nudge_dismissed:'
 
@@ -33,6 +34,7 @@ function dismissedToday(userId) {
 }
 
 export default function HealthSyncBanner() {
+  const { t } = useT()
   const { user } = useAuth()
   const { status } = useSyncStatus()
   const { pathname } = useLocation()
@@ -51,12 +53,12 @@ export default function HealthSyncBanner() {
 
   return (
     <div className="sync-banner" role="status">
-      <span className="sync-banner-text">Weight not logged today.</span>
+      <span className="sync-banner-text">{t('banner.noWeight')}</span>
       <div className="sync-banner-actions">
         <button className="secondary sync-banner-btn" onClick={() => openQuickLog('weight')}>
-          Log weight
+          {t('banner.logWeight')}
         </button>
-        <button className="sync-banner-close" onClick={dismiss} aria-label="Dismiss for today">×</button>
+        <button className="sync-banner-close" onClick={dismiss} aria-label={t('banner.dismiss')}>×</button>
       </div>
     </div>
   )
