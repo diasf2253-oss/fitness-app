@@ -21,7 +21,7 @@ const present = ({ _dirty, ...row }) => ({ id: row.date, ...row })
  * the upsert helpers in routers/health.py. Returns the stored row or the
  * existing one when the write is blocked (matching backend behavior).
  */
-async function upsertByDate(table, dateIso, fields, source) {
+export async function upsertByDate(table, dateIso, fields, source) {
   const existing = await db.table(table).get(dateIso)
   if (existing && writeBlocked(existing, source)) return existing
   const row = {

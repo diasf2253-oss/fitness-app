@@ -191,8 +191,8 @@ function MicroList({ micros }) {
         onClick={() => setOpen(o => !o)}
         style={{
           background: 'transparent', boxShadow: 'none', color: 'var(--color-muted)',
-          padding: '0.3rem 0', minHeight: 0, fontSize: '0.72rem',
-          letterSpacing: '0.1em', textTransform: 'uppercase',
+          padding: '0.3rem 0', minHeight: 0, fontSize: '0.8125rem',
+          letterSpacing: 0,
         }}
       >
         {t('dashboard.micros', { n: entries.length })} {open ? '▴' : '▾'}

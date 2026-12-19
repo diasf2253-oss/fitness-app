@@ -8,7 +8,8 @@ import { streakSnapshot } from './streak'
 import { weeklyAverages } from './weight_trend'
 import { dailyVolume, sessionSummary } from './workout'
 import { LocalApiError, addDays, pearson, round, todayIso } from './util'
-import { settingsSaveError } from '../settingsRules'
+import { fatMinimumError, settingsSaveError } from '../settingsRules'
+import { fatMinimumFor } from './diet'
 
 const WINDOW_DAYS = 90
 const MIN_PAIR_N = 10
@@ -381,6 +382,7 @@ export const overviewRoutes = [
       // Same rules the server enforces (422) — the phone saves here and syncs
       // later, so without this the server's check would never run for it.
       const error = settingsSaveError(s, body)
+        || (body.fat_max_g != null && fatMinimumError(body, await fatMinimumFor(s)))
       if (error) throw new LocalApiError(422, error.detail, error.code, error.params)
       const row = {
         ...s,

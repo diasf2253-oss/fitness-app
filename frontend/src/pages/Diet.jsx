@@ -10,6 +10,7 @@ import { Loading, ErrorBox, EmptyNote } from '../components/ui/States'
 import PageHero from '../components/ui/PageHero'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import NutrientBreakdown from '../components/health/NutrientBreakdown'
+import MealPlanner from '../components/diet/MealPlanner'
 import { CUT_WARNING } from '../components/onboarding/introLogic'
 import { MIN_GOAL, SAFE_MIN_GOAL, isVeteran } from '../local/settingsRules'
 import { useT } from '../i18n/I18nProvider'
@@ -63,6 +64,7 @@ export default function Diet() {
   const [savingGoal, setSavingGoal] = useState(false)
   // 3+ years of training unlocks cuts faster than −0.5 kg/week (server-enforced)
   const [veteran, setVeteran] = useState(false)
+  const [settings, setSettings] = useState(null)
   const [fastCutAck, setFastCutAck] = useState(false)
 
   const [actType, setActType] = useState('football')
@@ -82,7 +84,7 @@ export default function Diet() {
       .catch(err => setError(err.message))
       .finally(() => setLoading(false))
     apiFetch('/api/settings')
-      .then(s => setVeteran(isVeteran(s.training_experience)))
+      .then(s => { setVeteran(isVeteran(s.training_experience)); setSettings(s) })
       .catch(() => {})
   }
   useEffect(load, [])
@@ -231,7 +233,8 @@ export default function Diet() {
                   </div>
                   <div className="form-group">
                     <label>{t('diet.fatG')}</label>
-                    <input type="number" inputMode="numeric" min="0" value={fat} onChange={ev => setFat(ev.target.value)} />
+                    <input type="number" inputMode="numeric" min={data.fat_min_g} value={fat} onChange={ev => setFat(ev.target.value)} />
+                    <span className="muted" style={{ fontSize: '0.72rem' }}>{t('diet.fatMin', { n: fmtNumber(data.fat_min_g) })}</span>
                   </div>
                 </div>
                 <p className="muted" style={{ fontSize: '0.74rem', margin: '0 0 0.75rem' }}>
@@ -239,14 +242,17 @@ export default function Diet() {
                 </p>
                 <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem' }}>
                   <button className="secondary" onClick={() => setGoalOpen(false)}>{t('common.cancel')}</button>
-                  <button onClick={saveGoal} disabled={savingGoal || (fastCut && !fastCutAck)}>{savingGoal ? t('common.saving') : t('diet.saveGoal')}</button>
+                  <button onClick={saveGoal} disabled={savingGoal || (fastCut && !fastCutAck) || Number(fat) < data.fat_min_g}>{savingGoal ? t('common.saving') : t('diet.saveGoal')}</button>
                 </div>
               </div>
             )}
           </div>
 
-          {/* ---- Macro targets ---- */}
-          <div className="card">
+          {/* ---- Meal planner: "follow a diet?", or the plan itself ---- */}
+          {settings && <MealPlanner data={data} settings={settings} onSettings={setSettings} />}
+
+          {/* ---- Macro targets (the whole story when not following a plan) ---- */}
+          {!(settings?.diet_plan && settings.diet_plan.mode !== 'none') && <div className="card">
             <div className="row" style={{ marginBottom: '0.75rem' }}>
               <h3 style={{ margin: 0, flex: 1 }}>{t('diet.macros.title')}</h3>
               <WidgetLabel>{t('diet.macros.perDay')}</WidgetLabel>
@@ -259,7 +265,7 @@ export default function Diet() {
             <p className="muted" style={{ fontSize: '0.76rem', marginTop: '0.75rem' }}>
               {t('diet.macros.note')}
             </p>
-          </div>
+          </div>}
 
           {/* ---- Activity ---- */}
           <div className="card">

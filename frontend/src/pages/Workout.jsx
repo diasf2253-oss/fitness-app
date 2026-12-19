@@ -187,14 +187,19 @@ function StartScreen({ onStarted, setError, error }) {
 
       <h3>{t('workout.start.fromRoutine')}</h3>
       {loading && <Loading />}
-      <div className="col" style={{ gap: '0.5rem', marginTop: '0.5rem' }}>
-        {routines.map(r => (
-          <button key={r.id} className="secondary" style={{ justifyContent: 'space-between', display: 'flex', width: '100%' }} onClick={() => start(r)}>
-            <span>{r.name}</span>
-            <span className="muted">{t('workout.start.exCount', { n: r.exercises.length })}</span>
-          </button>
-        ))}
-      </div>
+      {routines.length > 0 && (
+        <div className="list-group" style={{ marginTop: '0.5rem' }}>
+          {routines.map(r => (
+            <button key={r.id} className="list-row" onClick={() => start(r)}>
+              <span className="list-row-label">{r.name}</span>
+              <span className="list-row-meta">{t('workout.start.exCount', { n: r.exercises.length })}</span>
+              <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true" className="set-chevron">
+                <path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -704,15 +709,15 @@ function WorkoutSummary({ summary, onDone }) {
         <div className="row" style={{ justifyContent: 'space-around', textAlign: 'center' }}>
           <div>
             <div className="stat-num" style={{ fontSize: '2.1rem' }}>{summary.duration_minutes ?? 0}</div>
-            <div className="muted" style={{ fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{t('workout.summary.minutes')}</div>
+            <div className="muted label-cap" style={{ fontSize: '0.8125rem', letterSpacing: 0 }}>{t('workout.summary.minutes')}</div>
           </div>
           <div>
             <div className="stat-num" style={{ fontSize: '2.1rem' }}>{fmtNumber(summary.total_volume_kg)}</div>
-            <div className="muted" style={{ fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{t('workout.summary.volume')}</div>
+            <div className="muted label-cap" style={{ fontSize: '0.8125rem', letterSpacing: 0 }}>{t('workout.summary.volume')}</div>
           </div>
           <div>
             <div className="stat-num" style={{ fontSize: '2.1rem' }}>{summary.completed_sets}</div>
-            <div className="muted" style={{ fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{t('workout.summary.sets')}</div>
+            <div className="muted label-cap" style={{ fontSize: '0.8125rem', letterSpacing: 0 }}>{t('workout.summary.sets')}</div>
           </div>
         </div>
       </div>

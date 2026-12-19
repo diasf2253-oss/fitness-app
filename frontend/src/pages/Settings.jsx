@@ -28,6 +28,8 @@ import { confirmAction } from '../components/ui/ConfirmSheet'
 import { useTour } from '../components/onboarding/Tour'
 import { LANGUAGES } from '../i18n'
 import { useT } from '../i18n/I18nProvider'
+import { CURRENCIES, currencyFor, foodIndex, foodName } from '../local/mealPlan'
+import { DIETARY_PREFS } from '../components/onboarding/introLogic'
 
 /* ------------------------------------------------------------------ */
 /* Building blocks                                                     */
@@ -378,6 +380,71 @@ function PreferencesSection({ s, save, savedAt }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Diet — preferences, disliked foods, currency, meal tracking          */
+/* ------------------------------------------------------------------ */
+
+/** Diet planner settings: dietary preferences and disliked foods steer the
+ * generated plan, currency prices the plan, and plan tracking decides whether
+ * ticked meals write the day's nutrition (notes/specs/DIET_PLANNER.md). */
+function DietSection({ s, save, savedAt }) {
+  const { t, lang } = useT()
+  const flash = useFlash(savedAt)
+  const prefs = s.dietary_prefs || []
+  const dislikes = s.disliked_foods || []
+  const foods = foodIndex(s.custom_foods || [])
+  const [q, setQ] = useState('')
+  const needle = q.trim().toLowerCase()
+  const matches = needle
+    ? Object.values(foods).filter(f => !dislikes.includes(f.key) && foodName(f.key, lang, foods).toLowerCase().includes(needle)).slice(0, 6)
+    : []
+  const togglePref = k => save({ dietary_prefs: prefs.includes(k) ? prefs.filter(x => x !== k) : [...prefs, k] })
+  const tracking = s.plan_tracking !== false
+  return (
+    <Section title={t('settings.diet.title')} aside={<SavedTick show={flash} />} footer={t('settings.diet.footer')}>
+      <div className="set-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '0.5rem' }}>
+        <span className="set-row-label">{t('settings.diet.prefs')}</span>
+        <div className="row" style={{ gap: '0.35rem', flexWrap: 'wrap' }}>
+          {DIETARY_PREFS.map(k => (
+            <button key={k} type="button" className="range-chip" aria-pressed={prefs.includes(k)} onClick={() => togglePref(k)}
+              style={prefs.includes(k) ? { borderColor: 'var(--color-primary)', background: 'rgba(241, 234, 217, 0.14)' } : null}>
+              {t(`intro.dietPrefs.${k}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="set-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '0.5rem' }}>
+        <span className="set-row-label">{t('settings.diet.dislikes')}</span>
+        <div className="row" style={{ gap: '0.35rem', flexWrap: 'wrap' }}>
+          {dislikes.map(k => (
+            <button key={k} type="button" className="range-chip" onClick={() => save({ disliked_foods: dislikes.filter(x => x !== k) })}
+              aria-label={t('settings.diet.removeDislike', { food: foodName(k, lang, foods) })}>
+              {foodName(k, lang, foods)} ×
+            </button>
+          ))}
+        </div>
+        <input className="set-input" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('settings.diet.addDislike')}
+          aria-label={t('settings.diet.addDislike')} />
+        {matches.map(f => (
+          <button key={f.key} type="button" className="secondary" style={{ textAlign: 'left' }}
+            onClick={() => { setQ(''); save({ disliked_foods: [...dislikes, f.key] }) }}>
+            {foodName(f.key, lang, foods)}
+          </button>
+        ))}
+      </div>
+      <Row label={t('diet.prices.currency')} htmlFor="diet-currency">
+        <select id="diet-currency" className="set-input" value={currencyFor(s.currency, lang)} onChange={e => save({ currency: e.target.value })}>
+          {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </Row>
+      <Row label={t('settings.diet.tracking')} hint={t('settings.diet.trackingHint')} htmlFor="diet-tracking">
+        <button id="diet-tracking" type="button" role="switch" aria-checked={tracking}
+          className="switch" onClick={() => save({ plan_tracking: !tracking })} />
+      </Row>
+    </Section>
+  )
+}
+
+/* ------------------------------------------------------------------ */
 /* Training — weekly volume targets                                    */
 /* ------------------------------------------------------------------ */
 
@@ -584,6 +651,7 @@ export default function Settings() {
       {error && <p className="set-error" role="alert">{error}</p>}
       {s && <ProfileSection s={s} save={save} savedAt={savedAt} />}
       {s && <PreferencesSection s={s} save={save} savedAt={savedAt} />}
+      {s && <DietSection s={s} save={save} savedAt={savedAt} />}
 
       <VolumeTargetsSection />
       <TrackersSection />

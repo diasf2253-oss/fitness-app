@@ -3,6 +3,11 @@
 GET  /api/diet         — the whole Diet view
 POST /api/diet/recalc  — re-run the weekly adaptation now (ignores the
                          once-per-week guard; handy after correcting weights)
+GET/PUT /api/diet/log/{date} — meal tracking: ticked meals + off-plan food
+                         (services/diet/meal_log.py); writes that day's nutrition.
+POST /api/diet/plan/generate — a preset day for the meal planner, sized to this
+                         user's targets (services/diet/meal_plan.py). Saving the
+                         plan goes through PUT /api/settings (diet_plan).
 
 The calorie target is an anchored, weekly-trend step model (see
 ``app.services.diet.calorie_adapt``): it starts at a user-set anchor (2,300 kcal) and moves
@@ -17,13 +22,18 @@ from sqlalchemy.orm import Session as DBSession
 from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import Activity, NutritionDay, User, WeightLog
-from app.schemas import ActivityOut, DietOut, EnergySummary, NutrientStatus
+from app.core.errors import AppError
+from app.schemas import (
+    ActivityOut, DietGenerateIn, DietGenerateOut, DietLogIn, DietLogOut, DietOut,
+    EnergySummary, NutrientStatus,
+)
+from app.services.diet import meal_log, meal_plan
 from app.services.diet import calorie_adapt
 from app.services.diet.activity_burn import activity_kcal
 from app.services.diet.calorie_adapt import carbs_from_target
 from app.services.diet.nutrition_rda import build_breakdown
 from app.services.diet.weight_trend import iso_week_start, weekly_averages
-from app.services.user_settings import get_or_create_settings
+from app.services.user_settings import fat_minimum_for, get_or_create_settings
 
 router = APIRouter(prefix="/api/diet", tags=["diet"])
 
@@ -177,6 +187,7 @@ def build_diet(db: DBSession, user_id: int, *, force_recalc: bool = False) -> Di
 
     return DietOut(
         energy=energy, nutrients=nutrients, nutrient_days=len(recent_nut), activities=activities,
+        diet_plan=settings.diet_plan, fat_min_g=fat_minimum_for(db, settings),
     )
 
 
@@ -188,3 +199,53 @@ def get_diet(db: DBSession = Depends(get_db), current_user: User = Depends(requi
 @router.post("/recalc", response_model=DietOut)
 def recalc_diet(db: DBSession = Depends(get_db), current_user: User = Depends(require_auth)):
     return build_diet(db, current_user.id, force_recalc=True)
+
+
+@router.post("/plan/generate", response_model=DietGenerateOut)
+def generate_plan(
+    body: DietGenerateIn,
+    db: DBSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    settings = get_or_create_settings(db, current_user.id)
+    return meal_plan.generate(
+        calorie_target=settings.calorie_target,
+        protein_g=settings.protein_target_g,
+        fat_g=settings.fat_max_g,
+        meals=body.meals_per_day,
+        style=body.style,
+        protein_pref=body.protein_pref,
+        fat_min_g=fat_minimum_for(db, settings),
+        sex=settings.sex,
+        prefs=settings.dietary_prefs or [],
+        dislikes=settings.disliked_foods or [],
+    )
+
+
+def _log_day(day: date) -> date:
+    if not meal_log.in_window(day):
+        raise AppError(422, "invalid", f"Meals can be logged for the last {meal_log.MEAL_LOG_DAYS} days only",
+                       fields=["date"])
+    return day
+
+
+@router.get("/log/{day}", response_model=DietLogOut)
+def read_log(day: date, db: DBSession = Depends(get_db), current_user: User = Depends(require_auth)):
+    return meal_log.get_log(get_or_create_settings(db, current_user.id), day)
+
+
+@router.put("/log/{day}", response_model=DietLogOut)
+def write_log(
+    day: date,
+    body: DietLogIn,
+    db: DBSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    settings = get_or_create_settings(db, current_user.id)
+    _log_day(day)
+    items = [it.model_dump() for it in body.items]
+    known = meal_plan.food_index(settings.custom_foods or [])
+    missing = next((it["food"] for it in items if it["food"] not in known), None)
+    if missing:
+        raise AppError(422, "unknown_food", f"Unknown food ({missing})", food=missing)
+    return meal_log.save_log(db, settings, day, body.template_id, body.eaten, items)

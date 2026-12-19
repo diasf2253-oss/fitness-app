@@ -19,7 +19,7 @@ export default function PageHero({ meta, live = false, aside, title, lede }) {
         <div
           className="row"
           style={{
-            fontSize: '0.68rem', letterSpacing: '0.12em', textTransform: 'uppercase',
+            fontSize: '0.8125rem', letterSpacing: 0,
             color: 'var(--color-muted)', borderBottom: '1px solid var(--color-border)',
             paddingBottom: '0.45rem', marginBottom: '0.6rem',
           }}

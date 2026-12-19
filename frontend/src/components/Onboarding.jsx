@@ -31,6 +31,7 @@ import {
   AGGRESSIVE_CUT, CUT_WARNING, DAYS_WARNING, SPEEDS, STAGES, UPPER_LOWER_REQUEST, caloriesValue, canContinue, goalLabel,
   initialAnswers, planDefaults, planReasons, proteinValue, settingsPayload, stageOf,
   fmtRate, suggestsUpperLower, visibleSteps, weightValue, withExperience, withGoal,
+  DIETARY_PREFS, togglePref,
 } from './onboarding/introLogic'
 import { useT } from '../i18n/I18nProvider'
 
@@ -198,10 +199,10 @@ function Stepper({ stage }) {
 }
 
 /** A big tappable answer: icon · label (+ hint) · circle that becomes a check. */
-function Choice({ selected, onSelect, icon, label, hint, locked }) {
+function Choice({ selected, onSelect, icon, label, hint, locked, multi }) {
   const { t } = useT()
   return (
-    <button type="button" role="radio" aria-checked={selected} disabled={locked}
+    <button type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={selected} disabled={locked}
       className={`intro-card${selected ? ' is-selected' : ''}${locked ? ' is-locked' : ''}`}
       onClick={onSelect}>
       <span className="intro-card-icon">{locked ? <Icon name="lock" /> : icon}</span>
@@ -333,6 +334,17 @@ function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) 
       return <NumberField id="intro-height" value={a.height} onChange={v => set({ height: v })} unit="cm" decimal placeholder="175" onEnter={onEnter} hint={t('intro.heightHint')} />
     case 'weight':
       return <NumberField id="intro-weight" value={a.weight} onChange={v => set({ weight: v })} unit="kg" decimal placeholder="80,0" onEnter={onEnter} hint={t('intro.weightHint')} />
+    case 'dietPrefs':
+      return (
+        <div className="intro-choices">
+          <Choice multi selected={a.dietPrefs.length === 0} onSelect={() => set({ dietPrefs: [] })}
+            icon={<Icon name="sparkle" />} label={t('intro.dietPrefs.none')} />
+          {DIETARY_PREFS.map(k => (
+            <Choice key={k} multi selected={a.dietPrefs.includes(k)} onSelect={() => set({ dietPrefs: togglePref(a.dietPrefs, k) })}
+              icon={<Icon name="pencil" />} label={t(`intro.dietPrefs.${k}`)} />
+          ))}
+        </div>
+      )
     case 'knowCalories':
       return (
         <>

@@ -562,6 +562,22 @@ class AppSettings(UpdatedAtMixin, Base):
     tour_seen: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     # Interface language: 'en' | 'pt-BR' | 'de'. NULL = never chosen ⇒ English.
     language: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)
+    # Diet planner: {mode, meals_per_day, meal_names, based_on_kcal, templates}
+    # (schemas.DietPlan). NULL = never answered "follow a diet?".
+    diet_plan: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    # Diet planner phases 2-4 (all validated in schemas.py; NULL = none / default)
+    custom_foods: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    saved_meals: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    food_prices: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    # GBP | EUR | BRL | USD; NULL = from the language (meal_plan.currency_for)
+    currency: Mapped[Optional[str]] = mapped_column(String(3), nullable=True)
+    dietary_prefs: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    disliked_foods: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    # Ticked meals feed the day's nutrition (as a manual entry); NULL = on
+    plan_tracking: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    # {iso date: {template_id, eaten: [meal], items: [item]}}, last MEAL_LOG_DAYS days.
+    # Written only by PUT /api/diet/log/{date}, never by PUT /api/settings.
+    meal_log: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
 
     # ---- Adaptive calorie engine (anchored weekly-trend step model) ----
     # Signed weekly bodyweight goal (kg/week): negative = cut, 0 = maintain,

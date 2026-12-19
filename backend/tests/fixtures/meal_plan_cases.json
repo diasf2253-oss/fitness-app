@@ -1,0 +1,1271 @@
+{
+  "_note": "Shared by tests/test_meal_plan.py and frontend/src/local/mealPlan.test.js. Regenerate only on purpose.",
+  "generate": [
+    {
+      "args": {
+        "calorie_target": 2300,
+        "protein_g": 180,
+        "fat_g": 70,
+        "fat_min_g": 48,
+        "meals": 4
+      },
+      "items": [
+        {
+          "meal": 0,
+          "food": "egg",
+          "amount": 1.0,
+          "role": "protein"
+        },
+        {
+          "meal": 0,
+          "food": "oats",
+          "amount": 70.0,
+          "role": "carb"
+        },
+        {
+          "meal": 0,
+          "food": "kiwi",
+          "amount": 2.0,
+          "role": "fruit"
+        },
+        {
+          "meal": 0,
+          "food": "milk_skim",
+          "amount": 250.0,
+          "role": "dairy"
+        },
+        {
+          "meal": 0,
+          "food": "peanut_butter",
+          "amount": 1.0,
+          "role": "fat"
+        },
+        {
+          "meal": 1,
+          "food": "chicken_breast",
+          "amount": 190.0,
+          "role": "protein"
+        },
+        {
+          "meal": 1,
+          "food": "rice_white",
+          "amount": 60.0,
+          "role": "carb"
+        },
+        {
+          "meal": 1,
+          "food": "spinach",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 1,
+          "food": "olive_oil",
+          "amount": 1.0,
+          "role": "fat"
+        },
+        {
+          "meal": 2,
+          "food": "beef_ground_90",
+          "amount": 210.0,
+          "role": "protein"
+        },
+        {
+          "meal": 2,
+          "food": "potato",
+          "amount": 190.0,
+          "role": "carb"
+        },
+        {
+          "meal": 2,
+          "food": "broccoli",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 3,
+          "food": "tilapia",
+          "amount": 200.0,
+          "role": "protein"
+        },
+        {
+          "meal": 3,
+          "food": "pasta",
+          "amount": 60.0,
+          "role": "carb"
+        },
+        {
+          "meal": 3,
+          "food": "green_beans",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 3,
+          "food": "olive_oil",
+          "amount": 1.0,
+          "role": "fat"
+        }
+      ],
+      "gaps": [
+        {
+          "nutrient": "vitamin_d",
+          "pct": 69,
+          "suggest": "salmon"
+        }
+      ]
+    },
+    {
+      "args": {
+        "calorie_target": 2300,
+        "protein_g": 180,
+        "fat_g": 70,
+        "fat_min_g": 48,
+        "meals": 3,
+        "style": "low_carb"
+      },
+      "items": [
+        {
+          "meal": 0,
+          "food": "egg",
+          "amount": 1.0,
+          "role": "protein"
+        },
+        {
+          "meal": 0,
+          "food": "oats",
+          "amount": 70.0,
+          "role": "carb"
+        },
+        {
+          "meal": 0,
+          "food": "kiwi",
+          "amount": 2.0,
+          "role": "fruit"
+        },
+        {
+          "meal": 0,
+          "food": "milk_skim",
+          "amount": 250.0,
+          "role": "dairy"
+        },
+        {
+          "meal": 0,
+          "food": "peanut_butter",
+          "amount": 2.5,
+          "role": "fat"
+        },
+        {
+          "meal": 1,
+          "food": "chicken_breast",
+          "amount": 280.0,
+          "role": "protein"
+        },
+        {
+          "meal": 1,
+          "food": "rice_white",
+          "amount": 50.0,
+          "role": "carb"
+        },
+        {
+          "meal": 1,
+          "food": "spinach",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 1,
+          "food": "olive_oil",
+          "amount": 1.5,
+          "role": "fat"
+        },
+        {
+          "meal": 2,
+          "food": "beef_ground_90",
+          "amount": 320.0,
+          "role": "protein"
+        },
+        {
+          "meal": 2,
+          "food": "potato",
+          "amount": 200.0,
+          "role": "carb"
+        },
+        {
+          "meal": 2,
+          "food": "broccoli",
+          "amount": 150.0,
+          "role": "veg"
+        }
+      ],
+      "gaps": [
+        {
+          "nutrient": "vitamin_d",
+          "pct": 29,
+          "suggest": "salmon"
+        }
+      ]
+    },
+    {
+      "args": {
+        "calorie_target": 2300,
+        "protein_g": 180,
+        "fat_g": 70,
+        "fat_min_g": 48,
+        "meals": 6,
+        "protein_pref": "fish"
+      },
+      "items": [
+        {
+          "meal": 0,
+          "food": "oats",
+          "amount": 20.0,
+          "role": "carb"
+        },
+        {
+          "meal": 0,
+          "food": "banana",
+          "amount": 1.0,
+          "role": "fruit"
+        },
+        {
+          "meal": 0,
+          "food": "milk_skim",
+          "amount": 250.0,
+          "role": "dairy"
+        },
+        {
+          "meal": 0,
+          "food": "peanut_butter",
+          "amount": 1.0,
+          "role": "fat"
+        },
+        {
+          "meal": 1,
+          "food": "tilapia",
+          "amount": 130.0,
+          "role": "protein"
+        },
+        {
+          "meal": 1,
+          "food": "rice_white",
+          "amount": 20.0,
+          "role": "carb"
+        },
+        {
+          "meal": 1,
+          "food": "mixed_veg",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 1,
+          "food": "olive_oil",
+          "amount": 0.5,
+          "role": "fat"
+        },
+        {
+          "meal": 2,
+          "food": "salmon",
+          "amount": 130.0,
+          "role": "protein"
+        },
+        {
+          "meal": 2,
+          "food": "potato",
+          "amount": 80.0,
+          "role": "carb"
+        },
+        {
+          "meal": 2,
+          "food": "broccoli",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 3,
+          "food": "tuna_canned",
+          "amount": 130.0,
+          "role": "protein"
+        },
+        {
+          "meal": 3,
+          "food": "pasta",
+          "amount": 40.0,
+          "role": "carb"
+        },
+        {
+          "meal": 3,
+          "food": "green_beans",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 3,
+          "food": "olive_oil",
+          "amount": 0.5,
+          "role": "fat"
+        },
+        {
+          "meal": 4,
+          "food": "cod",
+          "amount": 160.0,
+          "role": "protein"
+        },
+        {
+          "meal": 4,
+          "food": "sweet_potato",
+          "amount": 110.0,
+          "role": "carb"
+        },
+        {
+          "meal": 4,
+          "food": "carrot",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 4,
+          "food": "olive_oil",
+          "amount": 1.0,
+          "role": "fat"
+        },
+        {
+          "meal": 5,
+          "food": "sardines_canned",
+          "amount": 100.0,
+          "role": "protein"
+        },
+        {
+          "meal": 5,
+          "food": "rice_brown",
+          "amount": 40.0,
+          "role": "carb"
+        },
+        {
+          "meal": 5,
+          "food": "spinach",
+          "amount": 150.0,
+          "role": "veg"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "args": {
+        "calorie_target": 2300,
+        "protein_g": 180,
+        "fat_g": 70,
+        "fat_min_g": 48,
+        "meals": 4,
+        "prefs": [
+          "vegan"
+        ],
+        "sex": "female"
+      },
+      "items": [
+        {
+          "meal": 0,
+          "food": "tofu",
+          "amount": 30.0,
+          "role": "protein"
+        },
+        {
+          "meal": 0,
+          "food": "oats",
+          "amount": 80.0,
+          "role": "carb"
+        },
+        {
+          "meal": 0,
+          "food": "mango",
+          "amount": 120.0,
+          "role": "fruit"
+        },
+        {
+          "meal": 0,
+          "food": "soy_milk",
+          "amount": 250.0,
+          "role": "dairy"
+        },
+        {
+          "meal": 0,
+          "food": "peanut_butter",
+          "amount": 0.5,
+          "role": "fat"
+        },
+        {
+          "meal": 1,
+          "food": "tofu",
+          "amount": 250.0,
+          "role": "protein"
+        },
+        {
+          "meal": 1,
+          "food": "rice_white",
+          "amount": 50.0,
+          "role": "carb"
+        },
+        {
+          "meal": 1,
+          "food": "spinach",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 2,
+          "food": "tempeh",
+          "amount": 230.0,
+          "role": "protein"
+        },
+        {
+          "meal": 2,
+          "food": "potato",
+          "amount": 120.0,
+          "role": "carb"
+        },
+        {
+          "meal": 2,
+          "food": "bell_pepper",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 3,
+          "food": "lentils",
+          "amount": 150.0,
+          "role": "protein"
+        },
+        {
+          "meal": 3,
+          "food": "cauliflower",
+          "amount": 150.0,
+          "role": "veg"
+        }
+      ],
+      "gaps": [
+        {
+          "nutrient": "vitamin_d",
+          "pct": 20,
+          "suggest": "soy_milk"
+        },
+        {
+          "nutrient": "vitamin_e",
+          "pct": 57,
+          "suggest": "spinach"
+        }
+      ]
+    },
+    {
+      "args": {
+        "calorie_target": 2300,
+        "protein_g": 180,
+        "fat_g": 70,
+        "fat_min_g": 48,
+        "meals": 2,
+        "style": "high_carb",
+        "prefs": [
+          "gluten_free",
+          "no_pork"
+        ]
+      },
+      "items": [
+        {
+          "meal": 0,
+          "food": "egg",
+          "amount": 2.0,
+          "role": "protein"
+        },
+        {
+          "meal": 0,
+          "food": "quinoa",
+          "amount": 220.0,
+          "role": "carb"
+        },
+        {
+          "meal": 0,
+          "food": "kiwi",
+          "amount": 2.0,
+          "role": "fruit"
+        },
+        {
+          "meal": 0,
+          "food": "milk_skim",
+          "amount": 250.0,
+          "role": "dairy"
+        },
+        {
+          "meal": 0,
+          "food": "peanut_butter",
+          "amount": 0.5,
+          "role": "fat"
+        },
+        {
+          "meal": 1,
+          "food": "chicken_breast",
+          "amount": 510.0,
+          "role": "protein"
+        },
+        {
+          "meal": 1,
+          "food": "rice_white",
+          "amount": 110.0,
+          "role": "carb"
+        },
+        {
+          "meal": 1,
+          "food": "spinach",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 1,
+          "food": "olive_oil",
+          "amount": 1.0,
+          "role": "fat"
+        }
+      ],
+      "gaps": [
+        {
+          "nutrient": "vitamin_d",
+          "pct": 33,
+          "suggest": "salmon"
+        }
+      ]
+    },
+    {
+      "args": {
+        "calorie_target": 2300,
+        "protein_g": 180,
+        "fat_g": 70,
+        "fat_min_g": 48,
+        "meals": 5,
+        "protein_pref": "meat",
+        "dislikes": [
+          "chicken_breast",
+          "spinach"
+        ]
+      },
+      "items": [
+        {
+          "meal": 0,
+          "food": "oats",
+          "amount": 40.0,
+          "role": "carb"
+        },
+        {
+          "meal": 0,
+          "food": "kiwi",
+          "amount": 2.0,
+          "role": "fruit"
+        },
+        {
+          "meal": 0,
+          "food": "milk_skim",
+          "amount": 250.0,
+          "role": "dairy"
+        },
+        {
+          "meal": 0,
+          "food": "peanut_butter",
+          "amount": 1.0,
+          "role": "fat"
+        },
+        {
+          "meal": 1,
+          "food": "beef_ground_90",
+          "amount": 180.0,
+          "role": "protein"
+        },
+        {
+          "meal": 1,
+          "food": "rice_white",
+          "amount": 30.0,
+          "role": "carb"
+        },
+        {
+          "meal": 1,
+          "food": "bell_pepper",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 2,
+          "food": "turkey_breast",
+          "amount": 130.0,
+          "role": "protein"
+        },
+        {
+          "meal": 2,
+          "food": "potato",
+          "amount": 210.0,
+          "role": "carb"
+        },
+        {
+          "meal": 2,
+          "food": "broccoli",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 2,
+          "food": "olive_oil",
+          "amount": 1.0,
+          "role": "fat"
+        },
+        {
+          "meal": 3,
+          "food": "pork_loin",
+          "amount": 150.0,
+          "role": "protein"
+        },
+        {
+          "meal": 3,
+          "food": "pasta",
+          "amount": 40.0,
+          "role": "carb"
+        },
+        {
+          "meal": 3,
+          "food": "pumpkin",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 3,
+          "food": "olive_oil",
+          "amount": 0.5,
+          "role": "fat"
+        },
+        {
+          "meal": 4,
+          "food": "chicken_thigh",
+          "amount": 170.0,
+          "role": "protein"
+        },
+        {
+          "meal": 4,
+          "food": "sweet_potato",
+          "amount": 170.0,
+          "role": "carb"
+        },
+        {
+          "meal": 4,
+          "food": "green_beans",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 4,
+          "food": "olive_oil",
+          "amount": 0.5,
+          "role": "fat"
+        }
+      ],
+      "gaps": [
+        {
+          "nutrient": "vitamin_d",
+          "pct": 27,
+          "suggest": "salmon"
+        }
+      ]
+    }
+  ],
+  "swap": [
+    {
+      "item": {
+        "meal": 1,
+        "food": "chicken_breast",
+        "amount": 150,
+        "role": "protein"
+      },
+      "to": "beef_ground_80",
+      "expect": {
+        "item": {
+          "meal": 1,
+          "food": "beef_ground_80",
+          "amount": 70.0,
+          "role": "protein"
+        },
+        "delta": {
+          "kcal": -2,
+          "protein_g": -22,
+          "carbs_g": 0,
+          "fat_g": 10
+        }
+      }
+    },
+    {
+      "item": {
+        "meal": 1,
+        "food": "rice_white",
+        "amount": 200,
+        "role": "carb"
+      },
+      "to": "potato",
+      "expect": {
+        "item": {
+          "meal": 1,
+          "food": "potato",
+          "amount": 950.0,
+          "role": "carb"
+        },
+        "delta": {
+          "kcal": 2,
+          "protein_g": 5,
+          "carbs_g": 6,
+          "fat_g": 0
+        }
+      }
+    },
+    {
+      "item": {
+        "meal": 0,
+        "food": "banana",
+        "amount": 1,
+        "role": "fruit"
+      },
+      "to": "apple",
+      "expect": {
+        "item": {
+          "meal": 0,
+          "food": "apple",
+          "amount": 1.0,
+          "role": "fruit"
+        },
+        "delta": {
+          "kcal": -10,
+          "protein_g": -1,
+          "carbs_g": -2,
+          "fat_g": 0
+        }
+      }
+    },
+    {
+      "item": {
+        "meal": 0,
+        "food": "bread_white",
+        "amount": 2,
+        "role": "carb"
+      },
+      "to": "oats",
+      "expect": {
+        "item": {
+          "meal": 0,
+          "food": "oats",
+          "amount": 40.0,
+          "role": "carb"
+        },
+        "delta": {
+          "kcal": 19,
+          "protein_g": 1,
+          "carbs_g": 2,
+          "fat_g": 1
+        }
+      }
+    },
+    {
+      "item": {
+        "meal": 1,
+        "food": "olive_oil",
+        "amount": 1,
+        "role": "fat"
+      },
+      "to": "butter",
+      "expect": {
+        "item": {
+          "meal": 1,
+          "food": "butter",
+          "amount": 1.0,
+          "role": "fat"
+        },
+        "delta": {
+          "kcal": -19,
+          "protein_g": 0,
+          "carbs_g": 0,
+          "fat_g": -2
+        }
+      }
+    }
+  ],
+  "resize": [
+    {
+      "items": [
+        {
+          "meal": 0,
+          "food": "egg",
+          "amount": 1.0,
+          "role": "protein"
+        },
+        {
+          "meal": 0,
+          "food": "oats",
+          "amount": 70.0,
+          "role": "carb"
+        },
+        {
+          "meal": 0,
+          "food": "kiwi",
+          "amount": 2.0,
+          "role": "fruit"
+        },
+        {
+          "meal": 0,
+          "food": "milk_skim",
+          "amount": 250.0,
+          "role": "dairy"
+        },
+        {
+          "meal": 0,
+          "food": "peanut_butter",
+          "amount": 1.0,
+          "role": "fat"
+        },
+        {
+          "meal": 1,
+          "food": "chicken_breast",
+          "amount": 140.0,
+          "role": "protein"
+        },
+        {
+          "meal": 1,
+          "food": "rice_white",
+          "amount": 160.0,
+          "role": "carb"
+        },
+        {
+          "meal": 1,
+          "food": "spinach",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 1,
+          "food": "olive_oil",
+          "amount": 1.0,
+          "role": "fat"
+        },
+        {
+          "meal": 2,
+          "food": "beef_ground_90",
+          "amount": 150.0,
+          "role": "protein"
+        },
+        {
+          "meal": 2,
+          "food": "potato",
+          "amount": 190.0,
+          "role": "carb"
+        },
+        {
+          "meal": 2,
+          "food": "broccoli",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 3,
+          "food": "tilapia",
+          "amount": 150.0,
+          "role": "protein"
+        },
+        {
+          "meal": 3,
+          "food": "pasta",
+          "amount": 140.0,
+          "role": "carb"
+        },
+        {
+          "meal": 3,
+          "food": "green_beans",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 3,
+          "food": "olive_oil",
+          "amount": 1.0,
+          "role": "fat"
+        }
+      ],
+      "old": 2300,
+      "new": 2200,
+      "expect": {
+        "items": [
+          {
+            "meal": 0,
+            "food": "egg",
+            "amount": 1.0,
+            "role": "protein"
+          },
+          {
+            "meal": 0,
+            "food": "oats",
+            "amount": 60.0,
+            "role": "carb"
+          },
+          {
+            "meal": 0,
+            "food": "kiwi",
+            "amount": 2.0,
+            "role": "fruit"
+          },
+          {
+            "meal": 0,
+            "food": "milk_skim",
+            "amount": 250.0,
+            "role": "dairy"
+          },
+          {
+            "meal": 0,
+            "food": "peanut_butter",
+            "amount": 1.0,
+            "role": "fat"
+          },
+          {
+            "meal": 1,
+            "food": "chicken_breast",
+            "amount": 140.0,
+            "role": "protein"
+          },
+          {
+            "meal": 1,
+            "food": "rice_white",
+            "amount": 150.0,
+            "role": "carb"
+          },
+          {
+            "meal": 1,
+            "food": "spinach",
+            "amount": 150.0,
+            "role": "veg"
+          },
+          {
+            "meal": 1,
+            "food": "olive_oil",
+            "amount": 1.0,
+            "role": "fat"
+          },
+          {
+            "meal": 2,
+            "food": "beef_ground_90",
+            "amount": 150.0,
+            "role": "protein"
+          },
+          {
+            "meal": 2,
+            "food": "potato",
+            "amount": 160.0,
+            "role": "carb"
+          },
+          {
+            "meal": 2,
+            "food": "broccoli",
+            "amount": 150.0,
+            "role": "veg"
+          },
+          {
+            "meal": 3,
+            "food": "tilapia",
+            "amount": 150.0,
+            "role": "protein"
+          },
+          {
+            "meal": 3,
+            "food": "pasta",
+            "amount": 130.0,
+            "role": "carb"
+          },
+          {
+            "meal": 3,
+            "food": "green_beans",
+            "amount": 150.0,
+            "role": "veg"
+          },
+          {
+            "meal": 3,
+            "food": "olive_oil",
+            "amount": 1.0,
+            "role": "fat"
+          }
+        ],
+        "changes": [
+          {
+            "meal": 0,
+            "food": "oats",
+            "from": 70.0,
+            "to": 60.0
+          },
+          {
+            "meal": 1,
+            "food": "rice_white",
+            "from": 160.0,
+            "to": 150.0
+          },
+          {
+            "meal": 2,
+            "food": "potato",
+            "from": 190.0,
+            "to": 160.0
+          },
+          {
+            "meal": 3,
+            "food": "pasta",
+            "from": 140.0,
+            "to": 130.0
+          }
+        ]
+      }
+    },
+    {
+      "items": [
+        {
+          "meal": 0,
+          "food": "egg",
+          "amount": 1.0,
+          "role": "protein"
+        },
+        {
+          "meal": 0,
+          "food": "oats",
+          "amount": 70.0,
+          "role": "carb"
+        },
+        {
+          "meal": 0,
+          "food": "kiwi",
+          "amount": 2.0,
+          "role": "fruit"
+        },
+        {
+          "meal": 0,
+          "food": "milk_skim",
+          "amount": 250.0,
+          "role": "dairy"
+        },
+        {
+          "meal": 0,
+          "food": "peanut_butter",
+          "amount": 1.0,
+          "role": "fat"
+        },
+        {
+          "meal": 1,
+          "food": "chicken_breast",
+          "amount": 140.0,
+          "role": "protein"
+        },
+        {
+          "meal": 1,
+          "food": "rice_white",
+          "amount": 160.0,
+          "role": "carb"
+        },
+        {
+          "meal": 1,
+          "food": "spinach",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 1,
+          "food": "olive_oil",
+          "amount": 1.0,
+          "role": "fat"
+        },
+        {
+          "meal": 2,
+          "food": "beef_ground_90",
+          "amount": 150.0,
+          "role": "protein"
+        },
+        {
+          "meal": 2,
+          "food": "potato",
+          "amount": 190.0,
+          "role": "carb"
+        },
+        {
+          "meal": 2,
+          "food": "broccoli",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 3,
+          "food": "tilapia",
+          "amount": 150.0,
+          "role": "protein"
+        },
+        {
+          "meal": 3,
+          "food": "pasta",
+          "amount": 140.0,
+          "role": "carb"
+        },
+        {
+          "meal": 3,
+          "food": "green_beans",
+          "amount": 150.0,
+          "role": "veg"
+        },
+        {
+          "meal": 3,
+          "food": "olive_oil",
+          "amount": 1.0,
+          "role": "fat"
+        }
+      ],
+      "old": 2300,
+      "new": 2450,
+      "expect": {
+        "items": [
+          {
+            "meal": 0,
+            "food": "egg",
+            "amount": 1.0,
+            "role": "protein"
+          },
+          {
+            "meal": 0,
+            "food": "oats",
+            "amount": 80.0,
+            "role": "carb"
+          },
+          {
+            "meal": 0,
+            "food": "kiwi",
+            "amount": 2.0,
+            "role": "fruit"
+          },
+          {
+            "meal": 0,
+            "food": "milk_skim",
+            "amount": 250.0,
+            "role": "dairy"
+          },
+          {
+            "meal": 0,
+            "food": "peanut_butter",
+            "amount": 1.0,
+            "role": "fat"
+          },
+          {
+            "meal": 1,
+            "food": "chicken_breast",
+            "amount": 140.0,
+            "role": "protein"
+          },
+          {
+            "meal": 1,
+            "food": "rice_white",
+            "amount": 170.0,
+            "role": "carb"
+          },
+          {
+            "meal": 1,
+            "food": "spinach",
+            "amount": 150.0,
+            "role": "veg"
+          },
+          {
+            "meal": 1,
+            "food": "olive_oil",
+            "amount": 1.0,
+            "role": "fat"
+          },
+          {
+            "meal": 2,
+            "food": "beef_ground_90",
+            "amount": 150.0,
+            "role": "protein"
+          },
+          {
+            "meal": 2,
+            "food": "potato",
+            "amount": 240.0,
+            "role": "carb"
+          },
+          {
+            "meal": 2,
+            "food": "broccoli",
+            "amount": 150.0,
+            "role": "veg"
+          },
+          {
+            "meal": 3,
+            "food": "tilapia",
+            "amount": 150.0,
+            "role": "protein"
+          },
+          {
+            "meal": 3,
+            "food": "pasta",
+            "amount": 150.0,
+            "role": "carb"
+          },
+          {
+            "meal": 3,
+            "food": "green_beans",
+            "amount": 150.0,
+            "role": "veg"
+          },
+          {
+            "meal": 3,
+            "food": "olive_oil",
+            "amount": 1.0,
+            "role": "fat"
+          }
+        ],
+        "changes": [
+          {
+            "meal": 0,
+            "food": "oats",
+            "from": 70.0,
+            "to": 80.0
+          },
+          {
+            "meal": 1,
+            "food": "rice_white",
+            "from": 160.0,
+            "to": 170.0
+          },
+          {
+            "meal": 2,
+            "food": "potato",
+            "from": 190.0,
+            "to": 240.0
+          },
+          {
+            "meal": 3,
+            "food": "pasta",
+            "from": 140.0,
+            "to": 150.0
+          }
+        ]
+      }
+    }
+  ],
+  "fat_min": [
+    {
+      "weight": 80,
+      "kcal": 2300,
+      "expect": 48
+    },
+    {
+      "weight": 62.5,
+      "kcal": 2000,
+      "expect": 38
+    },
+    {
+      "weight": null,
+      "kcal": 2300,
+      "expect": 51
+    },
+    {
+      "weight": null,
+      "kcal": 1600,
+      "expect": 36
+    }
+  ]
+}

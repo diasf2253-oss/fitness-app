@@ -10,6 +10,9 @@
 import { db, newUuid, nowIso } from '../db'
 import { isoWeekStart, weeklyAverages } from './weight_trend'
 import { LocalApiError, addDays, notFound, round, todayIso } from './util'
+import { DERIVED_SOURCES } from '../weights'
+import { fatMinimumG, foodIndex, generate, totals } from '../mealPlan'
+import { upsertByDate } from './health'
 
 const LOOKBACK_DAYS = 35
 const MICRO_AVG_DAYS = 7
@@ -320,7 +323,93 @@ async function buildDiet(forceRecalc = false) {
     notes: a.notes ?? null, calories_est: activityKcal(a.type, a.duration_min, latestW),
   }))
 
-  return { energy, nutrients, nutrient_days: recentNut.length, activities }
+  return {
+    energy, nutrients, nutrient_days: recentNut.length, activities,
+    diet_plan: settings.diet_plan ?? null, fat_min_g: await fatMinimumFor(settings),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Diet planner (mirrors user_settings.fat_minimum_for + diet.py generate_plan)
+// ---------------------------------------------------------------------------
+
+/** Most recent real weigh-in (never sample/estimated), or null. */
+async function latestRealWeight() {
+  const rows = (await db.weight_log.toArray())
+    .filter(r => !DERIVED_SOURCES.includes(r.source))
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+  return rows.length ? rows[0].weight_kg : null
+}
+
+/** Lowest fat target a save accepts: 0.6 g/kg of real bodyweight, else 20 % of calories. */
+export async function fatMinimumFor(settings) {
+  return fatMinimumG(await latestRealWeight(), settings.calorie_target ?? DEFAULTS.calorie_target)
+}
+
+async function generatePlan(body = {}) {
+  const s = await getSettings()
+  const meals = body.meals_per_day ?? 3
+  if (!Number.isInteger(meals) || meals < 2 || meals > 6) throw new LocalApiError(422, 'meals_per_day must be 2–6', 'invalid', { fields: ['meals_per_day'] })
+  return generate({
+    calorie_target: s.calorie_target, protein_g: s.protein_target_g, fat_g: s.fat_max_g,
+    meals, style: body.style || 'normal', protein_pref: body.protein_pref || 'any',
+    fat_min_g: await fatMinimumFor(s), sex: s.sex,
+    prefs: s.dietary_prefs || [], dislikes: s.disliked_foods || [],
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Meal tracking (mirrors services/diet/meal_log.py + diet.py's log routes)
+// ---------------------------------------------------------------------------
+
+export const MEAL_LOG_DAYS = 62
+const roundHalfUp = x => Math.floor(x + 0.5)
+
+function inWindow(dayIso) {
+  const today = todayIso()
+  return dayIso >= addDays(today, -MEAL_LOG_DAYS) && dayIso <= addDays(today, 1)
+}
+
+const trackingOn = s => s.plan_tracking !== false
+
+function presentLog(s, dayIso) {
+  const e = (s.meal_log || {})[dayIso] || {}
+  return { date: dayIso, template_id: e.template_id ?? null, eaten: e.eaten || [], items: e.items || [], tracking: trackingOn(s) }
+}
+
+async function saveMealLog(dayIso, body = {}) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dayIso) || !inWindow(dayIso))
+    throw new LocalApiError(422, `Meals can be logged for the last ${MEAL_LOG_DAYS} days only`, 'invalid', { fields: ['date'] })
+  const s = await getSettings()
+  const foods = foodIndex(s.custom_foods || [])
+  const items = (body.items || []).map(it => ({ meal: it.meal, food: it.food, amount: it.amount, role: it.role, extra: !!it.extra }))
+  const missing = items.find(it => !foods[it.food])
+  if (missing) throw new LocalApiError(422, `Unknown food (${missing.food})`, 'unknown_food', { food: missing.food })
+  const log = { ...(s.meal_log || {}) }
+  const hadItems = !!(log[dayIso]?.items?.length)
+  log[dayIso] = { template_id: body.template_id ?? null, eaten: [...new Set(body.eaten || [])].sort((a, b) => a - b), items }
+  const cutoff = addDays(todayIso(), -MEAL_LOG_DAYS)
+  const kept = Object.fromEntries(Object.entries(log).filter(([d]) => d >= cutoff))
+  const row = { ...(await db.settings.get(1)), id: 1, meal_log: kept, updated_at: nowIso(), _dirty: 1 }
+  await db.settings.put(row)
+
+  if (trackingOn(s)) {
+    if (items.length) {
+      const t = totals(items, foods)
+      const micros = {}
+      for (const [k, v] of Object.entries(t.micros)) micros[k] = roundHalfUp(v * 1000) / 1000
+      micros.fiber_g = t.fiber_g
+      await upsertByDate('nutrition_day', dayIso, {
+        calories: t.kcal, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g, micros,
+      }, 'manual')
+    } else if (hadItems) {
+      const existing = await db.nutrition_day.get(dayIso)
+      // Everything unticked: drop the plan's own manual row. (Deletes don't sync yet — no
+      // tombstones — so another device keeps its copy until it is next ticked there.)
+      if (existing && existing.source === 'manual') await db.nutrition_day.delete(dayIso)
+    }
+  }
+  return presentLog({ ...s, meal_log: kept }, dayIso)
 }
 
 // ---------------------------------------------------------------------------
@@ -365,6 +454,9 @@ async function deleteActivity(uuid) {
 export const dietRoutes = [
   { method: 'GET', pattern: /^\/api\/diet$/, handler: () => buildDiet(false) },
   { method: 'POST', pattern: /^\/api\/diet\/recalc$/, handler: () => buildDiet(true) },
+  { method: 'POST', pattern: /^\/api\/diet\/plan\/generate$/, handler: (_m, _q, body) => generatePlan(body) },
+  { method: 'GET', pattern: /^\/api\/diet\/log\/(\d{4}-\d{2}-\d{2})$/, handler: async (m) => presentLog(await getSettings(), m[1]) },
+  { method: 'PUT', pattern: /^\/api\/diet\/log\/([^/]+)$/, handler: (m, _q, body) => saveMealLog(m[1], body) },
   {
     method: 'GET', pattern: /^\/api\/activities$/,
     handler: (_m, q) => listActivities(Math.min(365, Math.max(1, Number(q.get('days') || 30)))),

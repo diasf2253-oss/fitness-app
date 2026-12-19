@@ -7,6 +7,7 @@
  * Also used by the UI (intro, Diet page) to know what to lock.
  */
 import { MIN_CALORIES } from './startingTarget'
+import { CURRENCIES, GROUPS, PREFERENCE_EXCLUDES, PROTEIN_PREFS, STYLES, foodIndex } from './mealPlan'
 
 /** Experience level that unlocks −1.0 kg/week and 7 training days. */
 export const VETERAN = '3plus'
@@ -40,6 +41,96 @@ function fieldError(body) {
     return ['intro_reason', `intro_reason must be one of ${INTRO_REASONS.join(', ')}`]
   if (has('language') && !LANGUAGE_CODES.includes(body.language))
     return ['language', `language must be one of ${LANGUAGE_CODES.join(', ')}`]
+  if (has('diet_plan')) {
+    const e = dietPlanError(body.diet_plan)
+    if (e) return ['diet_plan', e]
+  }
+  if (has('custom_foods')) {
+    const e = customFoodsError(body.custom_foods)
+    if (e) return ['custom_foods', e]
+  }
+  if (has('saved_meals')) {
+    const m = body.saved_meals
+    if (!Array.isArray(m) || m.length > 50 || m.some(x => !x.id || !x.name || String(x.name).length > 40
+      || !Array.isArray(x.items) || !x.items.length || x.items.length > 20
+      || x.items.some(it => !(it.amount > 0 && it.amount <= 5000) || !GROUPS.includes(it.role))))
+      return ['saved_meals', 'invalid saved meals']
+  }
+  if (has('food_prices')) {
+    const fp = body.food_prices
+    if (typeof fp !== 'object' || Array.isArray(fp) || Object.keys(fp).length > 400
+      || Object.values(fp).some(v => !(typeof v.price === 'number' && v.price >= 0 && v.price <= 100000) || !['kg', 'l', 'unit'].includes(v.per)))
+      return ['food_prices', 'invalid prices']
+  }
+  if (has('currency') && !CURRENCIES.includes(body.currency)) return ['currency', `currency must be one of ${CURRENCIES.join(', ')}`]
+  if (has('dietary_prefs') && (!Array.isArray(body.dietary_prefs) || body.dietary_prefs.some(x => !(x in PREFERENCE_EXCLUDES))))
+    return ['dietary_prefs', 'unknown dietary preference']
+  if (has('disliked_foods') && (!Array.isArray(body.disliked_foods) || body.disliked_foods.length > 100))
+    return ['disliked_foods', 'at most 100 disliked foods']
+  return null
+}
+
+const TAGS = ['meat', 'pork', 'fish', 'dairy', 'egg', 'gluten', 'nuts', 'soy']
+const inRange = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi
+
+/** English problem with custom foods, or null — twin of schemas.CustomFood. */
+export function customFoodsError(list) {
+  if (!Array.isArray(list) || list.length > 200) return 'at most 200 custom foods'
+  for (const c of list) {
+    if (!/^c_[a-z0-9]{4,20}$/.test(c.key || '')) return 'bad custom food key'
+    if (!c.name || String(c.name).length > 40) return 'a custom food needs a name (≤ 40 characters)'
+    if (!GROUPS.includes(c.group)) return 'unknown food group'
+    if (c.unit != null && !['piece', 'slice', 'tbsp'].includes(c.unit)) return 'unknown unit'
+    if (c.unit && !inRange(c.unit_g, 0.0001, 1000)) return 'a unit needs its weight in grams'
+    if (!inRange(c.kcal, 0, 900)) return 'kcal must be 0–900 per 100 g'
+    for (const k of ['protein_g', 'carbs_g', 'fat_g']) if (!inRange(c[k], 0, 100)) return `${k} must be 0–100 per 100 g`
+    if (c.fiber_g != null && !inRange(c.fiber_g, 0, 100)) return 'fiber_g must be 0–100 per 100 g'
+    if ((c.tags || []).some(t => !TAGS.includes(t))) return 'unknown tag'
+  }
+  return null
+}
+
+/** First food key a merged settings row uses that doesn't exist, or null (twin of diet_food_error). */
+export function unknownFood(merged) {
+  const known = foodIndex(merged.custom_foods || [])
+  const used = []
+  for (const t of merged.diet_plan?.templates || []) used.push(...(t.items || []).map(it => it.food))
+  for (const m of merged.saved_meals || []) used.push(...(m.items || []).map(it => it.food))
+  used.push(...Object.keys(merged.food_prices || {}))
+  used.push(...(merged.disliked_foods || []))
+  return used.find(k => !known[k]) ?? null
+}
+
+const DIET_FOOD_FIELDS = ['diet_plan', 'custom_foods', 'saved_meals', 'food_prices', 'disliked_foods']
+
+/** English problem with a diet plan, or null — twin of schemas.DietPlan's checks. */
+export function dietPlanError(plan) {
+  if (typeof plan !== 'object' || Array.isArray(plan)) return 'diet_plan must be an object'
+  const mode = plan.mode ?? 'none'
+  if (!['none', 'preset', 'own'].includes(mode)) return 'mode must be none, preset or own'
+  const meals = plan.meals_per_day ?? 3
+  if (!Number.isInteger(meals) || meals < 2 || meals > 6) return 'meals_per_day must be 2–6'
+  const names = plan.meal_names ?? []
+  if (!Array.isArray(names) || names.length > 6 || names.some(n => n != null && (typeof n !== 'string' || n.length > 30)))
+    return 'meal names are at most 30 characters'
+  const templates = plan.templates ?? []
+  if (!Array.isArray(templates) || templates.length > 7) return 'at most 7 day templates'
+  for (const t of templates) {
+    if (!t.id || String(t.id).length > 40 || !t.name || String(t.name).length > 40) return 'a template needs an id and a name (≤ 40 characters)'
+    const days = t.weekdays ?? []
+    if (days.length > 7 || new Set(days).size !== days.length || days.some(d => !Number.isInteger(d) || d < 0 || d > 6))
+      return 'weekdays must be distinct numbers 0-6'
+    if (t.style != null && !STYLES.includes(t.style)) return 'unknown template style'
+    if (t.protein_pref != null && !PROTEIN_PREFS.includes(t.protein_pref)) return 'unknown protein preference'
+    const items = t.items ?? []
+    if (items.length > 80) return 'too many items'
+    for (const it of items) {
+      if (!Number.isInteger(it.meal) || it.meal < 0 || it.meal >= meals) return 'an item points at a meal past meals_per_day'
+      if (typeof it.food !== 'string' || !it.food || it.food.length > 40) return 'unknown food'
+      if (!(typeof it.amount === 'number' && it.amount > 0 && it.amount <= 5000)) return 'amount must be above 0'
+      if (!GROUPS.includes(it.role)) return 'unknown role'
+    }
+  }
   return null
 }
 
@@ -47,6 +138,18 @@ function fieldError(body) {
 export const SETTINGS_RULE_MESSAGES = {
   goal_needs_veteran: 'A goal faster than −0.5 kg/week needs 3+ years of training.',
   days_needs_veteran: 'Training 7 days a week needs 3+ years of training.',
+  fat_below_minimum: "Fat can't go below {min} g a day.",
+  unknown_food: "This plan uses a food that doesn't exist ({food}).",
+}
+
+/** The fat-minimum refusal for a save (only when fat is being changed), or null. */
+export function fatMinimumError(body, fatMin) {
+  if (body.fat_max_g == null || body.fat_max_g >= fatMin) return null
+  return {
+    code: 'fat_below_minimum',
+    detail: SETTINGS_RULE_MESSAGES.fat_below_minimum.replace('{min}', fatMin),
+    params: { min: fatMin },
+  }
 }
 
 /** Code of the first broken cross-field rule in a merged settings row, or null
@@ -67,5 +170,10 @@ export function settingsSaveError(stored, body) {
     return { code: 'calorie_min', detail: field[1], params: { min: MIN_CALORIES } }
   if (field) return { code: 'invalid', detail: field[1], params: { fields: [field[0]] } }
   const code = settingsRuleError({ ...stored, ...body })
-  return code ? { code, detail: SETTINGS_RULE_MESSAGES[code], params: {} } : null
+  if (code) return { code, detail: SETTINGS_RULE_MESSAGES[code], params: {} }
+  if (DIET_FOOD_FIELDS.some(f => body[f] !== undefined)) {
+    const food = unknownFood({ ...stored, ...body })
+    if (food) return { code: 'unknown_food', detail: SETTINGS_RULE_MESSAGES.unknown_food.replace('{food}', food), params: { food } }
+  }
+  return null
 }
