@@ -8,7 +8,10 @@ Mirrored in frontend/src/local/settingsRules.js for the local-first phone.
 """
 from sqlalchemy.orm import Session as DBSession
 
-from app.models import AppSettings
+from pydantic import ValidationError
+
+from app.models import AppSettings, WeightLog
+from app.services.diet.meal_plan import fat_minimum_g
 
 # Experience level that unlocks the aggressive options (−1.0 kg/week, 7 days).
 VETERAN = "3plus"
@@ -36,7 +39,49 @@ def get_or_create_settings(db: DBSession, user_id: int) -> AppSettings:
 SETTINGS_RULE_MESSAGES = {
     "goal_needs_veteran": "A goal faster than −0.5 kg/week needs 3+ years of training.",
     "days_needs_veteran": "Training 7 days a week needs 3+ years of training.",
+    "fat_below_minimum": "Fat can't go below {min} g a day.",
+    "unknown_food": "This plan uses a food that doesn't exist ({food}).",
 }
+
+# The settings fields that name foods; a save touching any of them is checked
+# on the merged row, so deleting a custom food that a plan still uses fails.
+DIET_FOOD_FIELDS = ("diet_plan", "custom_foods", "saved_meals", "food_prices", "disliked_foods")
+
+
+def diet_food_error(merged: dict) -> str | None:
+    """The first food key the merged row uses that is neither built in nor one
+    of the user's custom foods, or None. Twin: settingsRules.unknownFood."""
+    from app.services.diet.meal_plan import food_index
+    known = food_index(merged.get("custom_foods") or [])
+    used: list[str] = []
+    for t in (merged.get("diet_plan") or {}).get("templates", []):
+        used += [it["food"] for it in t.get("items", [])]
+    for m in merged.get("saved_meals") or []:
+        used += [it["food"] for it in m.get("items", [])]
+    used += list((merged.get("food_prices") or {}).keys())
+    used += list(merged.get("disliked_foods") or [])
+    for key in used:
+        if key not in known:
+            return key
+    return None
+
+
+def latest_real_weight(db: DBSession, user_id: int) -> float | None:
+    """Most recent real weigh-in (never a sample/estimated row), or None."""
+    from app.services.health.store import DERIVED_SOURCES  # store imports this module
+    row = (
+        db.query(WeightLog)
+        .filter(WeightLog.user_id == user_id, WeightLog.source.notin_(DERIVED_SOURCES))
+        .order_by(WeightLog.date.desc())
+        .first()
+    )
+    return row.weight_kg if row else None
+
+
+def fat_minimum_for(db: DBSession, row: AppSettings) -> int:
+    """The lowest fat target a save accepts (owner's Q2): 0.6 g per kg of real
+    bodyweight, or 20 % of calories with no weigh-in. Twin: mealPlan.fatMinimumG."""
+    return fat_minimum_g(latest_real_weight(db, row.user_id), row.calorie_target)
 
 
 def settings_rule_error(merged: dict) -> str | None:
@@ -67,6 +112,25 @@ def clamp_settings(row: AppSettings) -> bool:
     if row.language is not None and row.language not in LANGUAGES:
         row.language = None  # an unknown language falls back to English
         changed = True
+    if row.diet_plan is not None:
+        from app.schemas import DietPlan
+        try:
+            DietPlan.model_validate(row.diet_plan)
+        except ValidationError:
+            row.diet_plan = None  # a malformed plan falls back to "not answered"
+            changed = True
+    # The other diet fields: anything malformed falls back to "none".
+    from pydantic import TypeAdapter
+    from app.schemas import AppSettingsUpdate
+    for field in ("custom_foods", "saved_meals", "food_prices", "currency", "dietary_prefs", "disliked_foods"):
+        value = getattr(row, field)
+        if value is None:
+            continue
+        try:
+            TypeAdapter(AppSettingsUpdate.model_fields[field].annotation).validate_python(value)
+        except ValidationError:
+            setattr(row, field, None)
+            changed = True
     if row.training_experience == VETERAN:
         return changed
     if row.goal_kg_per_week is not None and row.goal_kg_per_week < SAFE_MIN_GOAL:

@@ -3,7 +3,8 @@
    Palette (Nov 2026):  Noir de Vigne #111A19 (base) · Emerald
    #284139 (raised) · Wasabi #809076 (accent) · Creased Khaki
    #F8D794 (primary action) · Egyptian Earth #B86830 (destructive).
-   Rounded Comfortaa type, pill-shaped actions, hairline borders.
+   Inter throughout (Dec 2026: replaced Comfortaa for legibility and
+   steadier numbers), pill-shaped actions, hairline borders.
    The opposite of a loud gym app: it speaks softly.
    Mobile-first, no UI kit.
    ========================================================= */
@@ -63,15 +64,24 @@
   /* Tap targets must be at least 44px for comfortable gym use */
   --tap-min: 44px;
 
-  /* One rounded geometric face everywhere (Comfortaa). It has no italic, so
-     accents use colour + weight instead of slanted type. */
-  --font-display: 'Comfortaa', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: 'Comfortaa', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  /* One neutral face everywhere: Inter (optical sizes 14–32), falling back to
+     the system font. Hierarchy comes from size + weight + tracking, not from a
+     second family. Accents use colour, never slanted type. */
+  --font-display: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Type scale (1.2 ratio, fixed rem — product UI, not fluid) */
+  --text-xs: 0.75rem;   /* 12px — captions, chart ticks */
+  --text-sm: 0.8125rem; /* 13px — labels, hints */
+  --text-md: 0.9375rem; /* 15px — secondary body, buttons */
+  --text-base: 1rem;    /* 16px — body (never smaller in inputs: iOS zooms) */
 
   font-family: var(--font-body);
   font-size: 16px;
-  font-weight: 500;
-  line-height: 1.55;
+  font-weight: 400;
+  line-height: 1.5;
+  font-optical-sizing: auto;
+  font-feature-settings: 'cv11', 'ss03'; /* Inter: single-storey a off, rounder digits */
   color: var(--color-text);
   background: var(--color-bg);
   color-scheme: dark; /* native widgets (date picker, scrollbars) match the theme */
@@ -116,16 +126,16 @@ a:hover { color: var(--color-text); }
 button {
   cursor: pointer;
   font-family: var(--font-body);
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.005em;
   border: none;
   border-radius: var(--radius-pill);
-  padding: 0.6rem 1.3rem;
+  padding: 0.6rem 1.25rem;
   min-height: var(--tap-min);
   background: var(--color-primary);
   color: var(--color-on-primary);
-  box-shadow: var(--shadow-md);
+  box-shadow: none;
   transition: transform 0.12s var(--ease), background 0.15s var(--ease),
     box-shadow 0.2s var(--ease), opacity 0.15s var(--ease);
 }
@@ -268,10 +278,9 @@ button.switch:focus-visible {
 }
 .set-title {
   font-family: var(--font-body);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0.01em;
   color: var(--color-muted);
   margin: 0;
 }
@@ -409,7 +418,7 @@ input#acc-name { width: 14rem; max-width: 100%; }
 
 .spacer { flex: 1; }
 
-.muted { color: var(--color-muted); font-size: 0.875rem; }
+.muted { color: var(--color-muted); font-size: var(--text-md); }
 
 /* ---- Badge / pill (tiny, tracked-out, editorial) ---- */
 
@@ -419,10 +428,9 @@ input#acc-name { width: 14rem; max-width: 100%; }
   gap: 0.45rem;
   padding: 0.3rem 0.75rem;
   border-radius: var(--radius-pill);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0;
   background: rgba(241, 234, 217, 0.07);
   border: 1px solid var(--color-border);
   color: var(--color-muted);
@@ -489,9 +497,9 @@ input#acc-name { width: 14rem; max-width: 100%; }
   gap: 3px;
   padding: 0.5rem 0.55rem 0.45rem;
   min-width: 56px;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
   color: var(--color-muted);
   border-radius: var(--radius-pill);
   transition: color 0.15s var(--ease), background 0.15s var(--ease);
@@ -591,17 +599,16 @@ input#acc-name { width: 14rem; max-width: 100%; }
 
   .wordmark {
     font-family: var(--font-display);
-    font-weight: 700;
+    font-weight: 650;
     font-size: 1.4rem;
     letter-spacing: -0.02em;
     padding: 0 0.6rem 1.1rem;
   }
 
   .sidebar-label {
-    font-size: 0.62rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.01em;
     color: var(--color-muted);
     opacity: 0.7;
     padding: 1rem 0.6rem 0.4rem;
@@ -722,7 +729,9 @@ input#acc-name { width: 14rem; max-width: 100%; }
 }
 .cal-month {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
   flex: 1;
 }
 .cal-nav-btn {
@@ -746,10 +755,9 @@ input#acc-name { width: 14rem; max-width: 100%; }
 }
 .cal-dow {
   text-align: center;
-  font-size: 0.58rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   color: var(--color-muted);
   padding: 0.25rem 0 0.4rem;
 }
@@ -766,8 +774,8 @@ input#acc-name { width: 14rem; max-width: 100%; }
   border: none;
   box-shadow: none;
   color: var(--color-muted);
-  font-size: 0.78rem;
-  font-weight: 500;
+  font-size: var(--text-md);
+  font-weight: 450;
   font-variant-numeric: tabular-nums;
   transition: background 0.15s var(--ease), color 0.15s var(--ease);
 }
@@ -795,8 +803,7 @@ input#acc-name { width: 14rem; max-width: 100%; }
   text-align: center;
   color: var(--color-muted);
   padding: 2rem;
-  font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 
 .error-msg {
@@ -819,11 +826,9 @@ input#acc-name { width: 14rem; max-width: 100%; }
 }
 
 .form-group label {
-  font-size: 0.7rem;
+  font-size: var(--text-sm);
   color: var(--color-muted);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 
 .form-row {
@@ -833,19 +838,21 @@ input#acc-name { width: 14rem; max-width: 100%; }
 }
 
 /* ---- Typography ----
-   Comfortaa throughout. Headings sit at a solid weight (the face is thin
-   below ~600); an <em> accent is coloured sage rather than slanted. */
+   Inter throughout. Headings are semibold; an <em> accent is coloured sage
+   rather than slanted. */
 
 h1, h2, h3 {
   font-family: var(--font-display);
-  font-weight: 650;
-  line-height: 1.12;
+  font-weight: 600;
+  line-height: 1.15;
   font-optical-sizing: auto;
+  text-wrap: balance;
 }
 /* Tracking is size-specific: the bigger the type, the tighter it sits. */
-h1 { font-size: 2rem;    margin-bottom: 0.5rem; letter-spacing: -0.035em; line-height: 1.1; font-weight: 700; }
-h2 { font-size: 1.3rem;  margin-bottom: 0.4rem; letter-spacing: -0.02em; }
-h3 { font-size: 1.05rem; margin-bottom: 0.3rem; font-weight: 650; letter-spacing: -0.01em; line-height: 1.25; }
+h1 { font-size: 1.875rem; margin-bottom: 0.5rem; letter-spacing: -0.028em; line-height: 1.1; font-weight: 650; }
+h2 { font-size: 1.25rem;  margin-bottom: 0.4rem; letter-spacing: -0.018em; }
+h3 { font-size: 1.0625rem; margin-bottom: 0.35rem; letter-spacing: -0.012em; line-height: 1.3; }
+p { text-wrap: pretty; }
 
 h1 em, h2 em, h3 em, .serif-italic {
   font-family: var(--font-display);
@@ -857,8 +864,8 @@ h1 em, h2 em, h3 em, .serif-italic {
 /* Numeric stats: solid, tabular (weights, reps, timers) */
 .stat-num, .tnum { font-variant-numeric: tabular-nums; }
 .stat-num {
-  font-weight: 650;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   color: var(--color-text);
 }
 
@@ -868,10 +875,18 @@ h1 em, h2 em, h3 em, .serif-italic {
 .text-primary { color: var(--color-accent); }
 
 /* Small instrumentation label + hairline rule (shared editorial header bits) */
+/* Labels whose text is written lowercase ("your rank", "last 7 days") read in
+   sentence case: capitalise only the first letter. ::first-letter needs a
+   block-level box, hence inline-block. */
+.label-cap { display: inline-block; }
+.label-cap::first-letter, .inst::first-letter { text-transform: uppercase; }
+
+/* Data label on a card edge ("Last 7 days"). Sentence case, quiet. */
 .inst {
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  display: inline-block;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--color-muted);
 }
 .rule {
@@ -1007,12 +1022,12 @@ button.range-chip {
   min-height: 32px;
   min-width: 52px;
   padding: 0.2rem 0.75rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--color-text);
-  background: rgba(241, 234, 217, 0.08);
-  border: 1px solid var(--color-border-str);
+  background: rgba(241, 234, 217, 0.06);
+  border: 1px solid var(--color-border);
   box-shadow: none;
   position: relative;
 }
@@ -1020,12 +1035,10 @@ button.range-chip {
 button.range-chip::before { content: ''; position: absolute; inset: -6px -4px; }
 button.range-chip:hover { background: rgba(241, 234, 217, 0.12); }
 .weight-card-figure { display: flex; align-items: baseline; gap: 0.45rem; flex-wrap: wrap; }
-.weight-card-num { font-size: 2.6rem; line-height: 1; font-weight: 700; }
+.weight-card-num { font-size: 2.5rem; line-height: 1; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .weight-card-unit {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-md);
+  font-weight: 500;
   color: var(--color-muted);
 }
 .weight-card-change { font-size: 0.82rem; font-weight: 600; color: var(--color-text); margin-top: 0.35rem; }
@@ -1040,7 +1053,7 @@ button.range-chip:hover { background: rgba(241, 234, 217, 0.12); }
     radial-gradient(240px 160px at 18% 50%, color-mix(in srgb, var(--rank-color, transparent) 18%, transparent), transparent 70%),
     var(--color-surface);
 }
-.rank-hero-title { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; margin: 0.15rem 0 0.2rem; }
+.rank-hero-title { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.025em; line-height: 1.15; margin: 0.15rem 0 0.2rem; }
 .rank-legend {
   display: grid;
   grid-template-columns: repeat(3, 1fr);   /* 3×3 on a phone — no orphan */
@@ -1065,7 +1078,7 @@ a.rank-button {
 a.rank-button:hover { background: color-mix(in srgb, var(--color-surface) 86%, var(--color-elevated)); color: var(--color-text); }
 a.rank-button:active { transform: scale(0.98); opacity: 1; }
 .rank-button-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.rank-button-tier { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+.rank-button-tier { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.015em; }
 .rank-button-cta { color: var(--color-muted); font-size: 0.85rem; font-weight: 600; }
 .rank-button-skeleton { height: 70px; margin-bottom: 1rem; border-radius: var(--radius-lg); background: var(--color-surface); opacity: 0.6; }
 
@@ -1103,8 +1116,10 @@ button.danger.confirm-danger:hover { background: #d98f5a; }
 
 /* ---- Quick-log sheet (components/QuickLog.jsx) ---- */
 .card-head-actions { display: inline-flex; gap: 0.4rem; align-items: center; }
-button.range-chip.log-chip { color: var(--color-on-primary); background: var(--color-primary); border-color: transparent; }
-button.range-chip.log-chip:hover { background: var(--color-primary-dk); }
+/* "+ Log" on a card: one of several per screen, so it stays secondary —
+   a gold-tinted chip, never the solid gold of the screen's one primary action. */
+button.range-chip.log-chip { color: var(--color-primary); background: var(--tint-primary); border-color: rgba(248, 215, 148, 0.22); }
+button.range-chip.log-chip:hover { background: rgba(248, 215, 148, 0.18); }
 button.range-chip.on { background: var(--tint-primary); border-color: var(--color-primary); color: var(--color-primary); }
 .ql-tabs {
   display: grid;
@@ -1148,7 +1163,7 @@ input.ql-input {
   min-width: 0;
   text-align: center;
   font-size: 2.2rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   background: transparent;
@@ -1210,8 +1225,8 @@ button.intro-skip {
 }
 button.intro-skip:hover { background: none; opacity: 1; }
 .intro-title {
-  font-family: var(--font-display); font-size: clamp(1.55rem, 6.4vw, 2rem);
-  line-height: 1.18; margin: 0 0 0.45rem; letter-spacing: -0.01em;
+  font-family: var(--font-display); font-size: 1.75rem; font-weight: 650;
+  line-height: 1.15; margin: 0 0 0.45rem; letter-spacing: -0.025em; text-wrap: balance;
 }
 .intro-subtitle { margin: 0; color: var(--color-text); opacity: 0.72; font-size: 0.95rem; }
 
@@ -1275,7 +1290,7 @@ button.intro-card.is-locked, button.intro-card:disabled {
 }
 .is-selected .intro-card-icon { background: rgba(17, 26, 25, 0.12); color: var(--color-on-primary); }
 .intro-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
-.intro-card-label { font-weight: 700; font-size: 1rem; }
+.intro-card-label { font-weight: 600; font-size: 1rem; }
 .intro-card-hint { font-size: 0.8rem; opacity: 0.75; }
 .intro-card-mark {
   flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
@@ -1292,7 +1307,7 @@ button.intro-tile {
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--color-surface2); color: var(--color-text);
   border: 1.5px solid var(--color-border); box-shadow: none;
-  font: inherit; font-size: 1.3rem; font-weight: 700;
+  font: inherit; font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 button.intro-tile:hover { background: var(--color-elevated); }
 button.intro-tile.is-selected { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
@@ -1316,7 +1331,7 @@ button.intro-tile.is-locked { opacity: 0.55; background: transparent; border-sty
 .intro-number-row:focus-within { border-color: var(--color-primary); }
 .intro-number-row input {
   flex: 1; min-width: 0; border: none; background: none; padding: 0; margin: 0;
-  font-family: var(--font-display); font-size: 2.2rem; font-weight: 700;
+  font-family: var(--font-display); font-size: 2.2rem; font-weight: 600; letter-spacing: -0.03em;
   color: var(--color-text); font-variant-numeric: tabular-nums; box-shadow: none; outline: none;
 }
 .intro-unit { color: var(--color-muted); font-weight: 600; white-space: nowrap; }
@@ -1330,11 +1345,11 @@ button.intro-tile.is-locked { opacity: 0.55; background: transparent; border-sty
 }
 .intro-plan-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0; }
 .intro-plan-row + .intro-hint { margin-bottom: 0.85rem; }
-.intro-plan-name { font-weight: 700; }
+.intro-plan-name { font-weight: 600; }
 .intro-plan-input { display: inline-flex; align-items: baseline; gap: 0.4rem; }
 .intro-plan-input input {
   width: 6.5rem; text-align: right; padding: 0.35rem 0.6rem; margin: 0;
-  font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 .intro-plan-input input[aria-invalid="true"] { border-color: var(--color-danger); }
 .intro-plan-goal { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
@@ -1359,7 +1374,7 @@ a.intro-link-btn {
 }
 button.intro-cta {
   width: 100%; max-width: 520px; min-height: 56px; border-radius: var(--radius-pill);
-  font-size: 1.05rem; font-weight: 700;
+  font-size: 1.0625rem; font-weight: 600;
 }
 button.intro-skip-footer { color: var(--color-muted); text-decoration: none; font-size: 0.88rem; }
 
@@ -1391,7 +1406,7 @@ button.intro-skip-footer { color: var(--color-muted); text-decoration: none; fon
 .tour-glide .tour-spot { transition: top .25s ease, left .25s ease, width .25s ease, height .25s ease; }
 .tour-glide .tour-card { transition: top .25s ease, left .25s ease; }
 .tour-count { font-size: 12px; color: var(--color-muted); letter-spacing: .02em; }
-.tour-title { margin: 4px 0 4px; font-size: 18px; font-weight: 700; }
+.tour-title { margin: 4px 0 4px; font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
 .tour-text { margin: 0 0 14px; font-size: 15px; line-height: 1.4; color: var(--color-text); }
 .tour-actions { display: flex; align-items: center; gap: 8px; }
 button.tour-skip, button.tour-back {
@@ -1412,3 +1427,170 @@ button.tour-next:focus-visible, button.tour-skip:focus-visible, button.tour-back
 @media (prefers-reduced-motion: reduce) {
   .tour, .tour-glide .tour-spot, .tour-glide .tour-card { transition: none; animation: none; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Grouped list — iOS inset-grouped rows inside one surface, divided    */
+/* by hairlines. Use instead of a stack of separate pill buttons.       */
+/* ------------------------------------------------------------------ */
+.list-group {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+button.list-row, a.list-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.55rem 1rem;
+  background: transparent;
+  color: var(--color-text);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: var(--text-base);
+  font-weight: 450;
+  letter-spacing: 0;
+  text-align: left;
+  transition: background 0.1s var(--ease);
+}
+.list-row + .list-row { border-top: 1px solid var(--color-border); }
+button.list-row:hover, a.list-row:hover { background: rgba(241, 234, 217, 0.04); color: var(--color-text); }
+button.list-row:active, a.list-row:active { background: rgba(241, 234, 217, 0.09); transform: none; opacity: 1; }
+.list-row-label { flex: 1; min-width: 0; }
+.list-row-meta { color: var(--color-muted); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------------ */
+/* Diet planner — ingredient tiles                                      */
+/* Each ingredient is its own rounded tile (no divider lines), spaced   */
+/* apart. Four separate boxes — kcal / protein / carbs / fat — carry    */
+/* the numbers.                                                         */
+/*   narrow (phone):                 wide (card ≥ 560px):               */
+/*   Salmon, raw          [⇄][×]     Salmon  |kcal|P|C|F|   [⇄][×]      */
+/*   [300] g     Rich in B12, D      [300] g |    | | | |  Rich in …    */
+/*   [624][61 g][0 g][40 g]                                             */
+/* The switch is a container query on the list, so it follows the      */
+/* card's width (sidebar layout included), not the window's.            */
+/* ------------------------------------------------------------------ */
+.meal-items {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.meal-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name   actions"
+    "amount rich"
+    "stats  stats";
+  column-gap: 0.75rem;
+  row-gap: 0.55rem;
+  align-items: center;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: rgba(241, 234, 217, 0.035);
+  border: 1px solid var(--color-border);
+}
+@container (min-width: 560px) {
+  .meal-item {
+    grid-template-columns: minmax(8.5rem, 1.1fr) minmax(0, 2.4fr) minmax(8rem, 1fr);
+    grid-template-areas:
+      "name   stats actions"
+      "amount stats rich";
+    column-gap: 1rem;
+  }
+  .meal-item-rich { max-width: 13rem; }
+}
+.meal-item-name { grid-area: name; font-size: var(--text-md); font-weight: 500; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.meal-item-amount { grid-area: amount; display: flex; align-items: center; gap: 0.35rem; min-width: 0; flex-wrap: wrap; }
+.meal-item-amount input { width: 3.6rem; min-height: 36px; padding: 0.25rem 0.55rem; font-size: var(--text-base); font-variant-numeric: tabular-nums; text-align: right; }
+.meal-item-unit { color: var(--color-muted); font-size: var(--text-sm); }
+.meal-item-detail { flex-basis: 100%; color: var(--color-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.meal-item-actions { grid-area: actions; display: flex; justify-content: flex-end; gap: 0.4rem; }
+.meal-item-rich { grid-area: rich; justify-self: end; max-width: 9.5rem; text-align: right; font-size: var(--text-xs); line-height: 1.35; color: var(--color-accent); }
+
+/* The four nutrition boxes: equal widths, filling the space they're given */
+.meal-item-stats {
+  grid-area: stats;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  align-self: stretch;
+}
+.stat-box {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
+  min-width: 0;
+  padding: 0.45rem 0.25rem;
+  border-radius: var(--radius-sm);
+  background: rgba(241, 234, 217, 0.05);
+}
+.stat-box-value { font-size: var(--text-md); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; }
+.stat-box-label { font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.stat-box.is-strong { background: var(--tint-primary); }
+.stat-box.is-strong .stat-box-value { color: var(--color-primary); }
+
+/* Tracker ("What did you eat?"): each meal is a tappable tile */
+.track-meals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0.45rem 0 0.75rem;
+}
+button.track-meal {
+  display: flex; flex-direction: column; align-items: stretch; gap: 0.45rem;
+  min-height: 0;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: rgba(241, 234, 217, 0.035);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  box-shadow: none;
+  text-align: left;
+  font-weight: 500;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.1s var(--ease);
+}
+button.track-meal:hover { background: rgba(241, 234, 217, 0.06); }
+button.track-meal:active { transform: scale(0.98); }
+button.track-meal[aria-pressed="true"] { background: var(--tint-success); border-color: rgba(143, 174, 116, 0.45); }
+.track-meal-head { display: flex; align-items: center; gap: 0.5rem; }
+.track-meal-name { flex: 1; min-width: 0; font-size: var(--text-md); }
+.track-meal-check {
+  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--color-border-str); color: var(--color-bg);
+}
+[aria-pressed="true"] .track-meal-check { background: var(--color-success); border-color: var(--color-success); }
+.track-meal-check svg { width: 13px; height: 13px; }
+.track-meal .meal-item-stats { gap: 0.3rem; }
+.track-meal .stat-box { padding: 0.35rem 0.15rem; }
+.track-meal .stat-box-value { font-size: var(--text-sm); }
+.track-extra {
+  display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+  padding: 0.55rem 0.75rem; margin-top: 0.4rem;
+  border-radius: var(--radius);
+  background: rgba(241, 234, 217, 0.035);
+  border: 1px solid var(--color-border);
+}
+button.icon-btn {
+  position: relative;
+  width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: rgba(241, 234, 217, 0.06);
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  box-shadow: none;
+}
+button.icon-btn::before { content: ''; position: absolute; inset: -5px; } /* 44px hit area */
+button.icon-btn:hover { background: rgba(241, 234, 217, 0.1); color: var(--color-text); }
+button.icon-btn svg { width: 16px; height: 16px; }
+.track-extra-name { flex: 1 1 6rem; min-width: 0; font-size: var(--text-md); }
+.track-extra-stats { flex: 2 1 14rem; order: 3; }
+.track-extra .stat-box { padding: 0.35rem 0.15rem; }
+.track-extra .stat-box-value { font-size: var(--text-sm); }
+@media (min-width: 640px) { .track-extra-stats { order: 0; } }

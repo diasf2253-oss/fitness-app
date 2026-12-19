@@ -14,10 +14,16 @@ export const STAGES = ['intro.stages.goal', 'intro.stages.about', 'intro.stages.
 /** Every screen, in order, with the stage (0-2) it belongs to. */
 const ALL_STEPS = [
   ['reason', 0], ['goal', 0], ['experience', 0], ['speed', 0], ['days', 0],
-  ['sex', 1], ['age', 1], ['height', 1], ['weight', 1],
+  ['sex', 1], ['age', 1], ['height', 1], ['weight', 1], ['dietPrefs', 1],
   ['knowCalories', 2], ['plan', 2], ['health', 2],
 ]
 export const stageOf = step => ALL_STEPS.find(([id]) => id === step)[1]
+
+/** Dietary preferences (intro + Settings); twin of schemas.DietaryPref and mealPlan PREFERENCE_EXCLUDES. */
+export const DIETARY_PREFS = ['vegetarian', 'vegan', 'pescatarian', 'lactose_free', 'gluten_free', 'no_pork', 'nut_allergy']
+
+/** Toggle one dietary preference on or off. */
+export const togglePref = (list, key) => (list.includes(key) ? list.filter(k => k !== key) : [...list, key])
 
 export const AGGRESSIVE_CUT = -1.0
 export const SPEEDS = {
@@ -42,6 +48,7 @@ export const initialAnswers = {
   age: '',
   height: '',
   weight: '',
+  dietPrefs: [],       // dietary preferences (none = no restrictions)
   knowCalories: null,  // 'yes' | 'no'
   typedCalories: '',
 }
@@ -171,6 +178,8 @@ export function settingsPayload(a, plan) {
     // The adaptive engine's default floor is 1,800 — it would push a
     // 1,600–1,790 start back up on the first Monday.
     calorie_floor: MIN_CALORIES,
+    // Steers the generated meal plan (Diet page); editable in Settings.
+    dietary_prefs: a.dietPrefs,
     streak_rest_gap: restGapFor(days),
     // The "how the app works" tour follows the intro once (see tourLogic.js).
     tour_seen: false,

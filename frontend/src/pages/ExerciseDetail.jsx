@@ -65,15 +65,15 @@ export default function ExerciseDetail() {
           <div className="row" style={{ justifyContent: 'space-around', textAlign: 'center', marginTop: '0.5rem' }}>
             <div>
               <div className="stat-num" style={{ fontSize: '1.8rem' }}>{fmtNumber(pr.heaviest_weight_kg)}</div>
-              <div className="muted" style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{t('exDetail.heaviest')}</div>
+              <div className="muted label-cap" style={{ fontSize: '0.8125rem', letterSpacing: 0 }}>{t('exDetail.heaviest')}</div>
             </div>
             <div>
               <div className="stat-num" style={{ fontSize: '1.8rem' }}>{fmtNumber(pr.best_estimated_1rm)}</div>
-              <div className="muted" style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{t('exDetail.e1rm')}</div>
+              <div className="muted label-cap" style={{ fontSize: '0.8125rem', letterSpacing: 0 }}>{t('exDetail.e1rm')}</div>
             </div>
             <div>
               <div className="stat-num" style={{ fontSize: '1.8rem' }}>{fmtNumber(pr.best_set_volume)}</div>
-              <div className="muted" style={{ fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{t('exDetail.bestVol')}</div>
+              <div className="muted label-cap" style={{ fontSize: '0.8125rem', letterSpacing: 0 }}>{t('exDetail.bestVol')}</div>
             </div>
           </div>
         </div>

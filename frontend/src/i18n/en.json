@@ -10,7 +10,7 @@
     "logOut": "Log out",
     "loggingOut": "Logging out…",
     "save": "Save",
-    "saved": "✓ Saved",
+    "saved": "Saved",
     "reset": "Reset",
     "tryAgain": "Try again",
     "checking": "Checking…",
@@ -161,7 +161,7 @@
       "title": "Account",
       "password": "Password",
       "change": "Change",
-      "updated": "✓ Updated",
+      "updated": "Updated",
       "new": "New",
       "confirm": "Confirm",
       "newPlaceholder": "8+ characters",
@@ -238,6 +238,16 @@
       "title": "Data",
       "footer": "Add or correct individual days by hand — manual entries always win over synced data.",
       "manualLog": "Manual log"
+    },
+    "diet": {
+      "title": "Diet",
+      "footer": "Preferences and disliked foods shape the meal plan we make for you.",
+      "prefs": "Dietary preferences",
+      "dislikes": "Foods I don't eat",
+      "removeDislike": "Remove {food}",
+      "addDislike": "Add a food you don't eat…",
+      "tracking": "Count ticked meals",
+      "trackingHint": "Ticked meals become the day's nutrition and beat Apple Health."
     }
   },
   "units": {
@@ -309,6 +319,10 @@
       "health": {
         "title": "Connect Apple Health",
         "sub": "Send weight, steps and sleep from your iPhone automatically."
+      },
+      "dietPrefs": {
+        "title": "Any dietary preferences?",
+        "sub": "Pick all that apply. We use them for your meal plan, and you can change them in Settings."
       }
     },
     "reasons": {
@@ -392,6 +406,16 @@
     "warnings": {
       "cut": "Losing 1 kg a week is aggressive, even for experienced lifters. You may lose muscle, sleep worse, recover slower, feel low on energy and very hungry, and see hormonal changes (e.g. lower testosterone or irregular periods). Use it for short phases only, and slow down if strength or sleep drops.",
       "days": "Training every day leaves no full recovery day. That raises the risk of overuse injuries, stalled progress and poor sleep. Keep some sessions light and listen to joint pain or fatigue."
+    },
+    "dietPrefs": {
+      "none": "No restrictions",
+      "vegetarian": "Vegetarian",
+      "vegan": "Vegan",
+      "pescatarian": "Pescatarian",
+      "lactose_free": "Lactose-free",
+      "gluten_free": "Gluten-free",
+      "no_pork": "No pork",
+      "nut_allergy": "Nut allergy"
     }
   },
   "tour": {
@@ -542,7 +566,7 @@
     "lastDays": " · last {n} days"
   },
   "weight": {
-    "title": "⚖ Weight",
+    "title": "Weight",
     "logAria": "Log weight",
     "avg7": "7-day avg",
     "noChange": "— no change",
@@ -641,15 +665,15 @@
     "training": {
       "title": "Training",
       "last7": "last 7 days",
-      "volume": "kg volume",
+      "volume": "Volume (kg)",
       "sessions": "sessions",
       "streak": "streak",
       "atRisk": "streak · at risk",
       "empty": "No workouts this week. {link}",
       "startOne": "Start one ›"
     },
-    "steps": "👟 Steps",
-    "sleep": "☾ Sleep",
+    "steps": "Steps",
+    "sleep": "Sleep",
     "asleep": "asleep",
     "stepsUnit": "steps",
     "hours": "{h}h {m}m"
@@ -672,7 +696,7 @@
     "sleep": "Sleep",
     "intake": "Intake",
     "macros": "{kcal} kcal · {p}P/{c}C/{f}F",
-    "done": "✓ done",
+    "done": "done",
     "nothing": "Nothing recorded this day."
   },
   "micros": {
@@ -766,6 +790,169 @@
       "line": "{date} · {n} min",
       "delete": "Delete session",
       "note": "Burn is an estimate (METs). It doesn’t move your target directly — the weekly trend already captures it, so adding it on top would double-count."
+    },
+    "fatMin": "At least {n} g",
+    "plan": {
+      "question": "Do you want to follow a diet?",
+      "questionLede": "A meal plan turns your targets into food: simple, cheap meals sized to your calories and macros. You can change your mind any time.",
+      "choosePreset": "Yes, make a plan for me",
+      "chooseOwn": "Yes, I'll build my own",
+      "chooseNone": "No, just show my targets",
+      "mealsPerDay": "Meals per day",
+      "presetLede": "We'll build a simple day (a protein, a carb and a vegetable per meal, eggs, fruit and milk for breakfast) and check it against your vitamins and minerals. Swap anything you like.",
+      "ownLede": "You'll start with empty meals and add foods from the list. Totals and vitamins update as you go.",
+      "start": "Create plan",
+      "offNote": "No meal plan: you're following your targets only.",
+      "setUp": "Set up a meal plan",
+      "defaultDay": "Normal day",
+      "meal": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "snack": "Snack",
+        "dinner": "Dinner",
+        "morningSnack": "Morning snack",
+        "afternoonSnack": "Afternoon snack",
+        "eveningSnack": "Evening snack"
+      },
+      "unit": {
+        "piece": {
+          "one": "pc",
+          "other": "pcs"
+        },
+        "slice": {
+          "one": "slice",
+          "other": "slices"
+        },
+        "tbsp": {
+          "one": "tbsp",
+          "other": "tbsp"
+        }
+      },
+      "changeMealsTitle": "Change to {n} meals a day?",
+      "changeMealsPreset": "Every day of your plan will be made again for the new number of meals. Swaps you made are lost.",
+      "changeMealsOwn": "Foods in meals that no longer exist will be removed.",
+      "turnOffTitle": "Turn off the meal plan?",
+      "turnOffMessage": "Your plan is kept, so you can turn it back on later.",
+      "turnOff": "Turn off plan",
+      "title": "Meal plan",
+      "modePreset": "made for you",
+      "modeOwn": "your own",
+      "editDay": "Edit this day",
+      "addDay": "+ Day",
+      "resized": "Your calorie target moved from {from} to {to} kcal, so carb portions were adjusted:",
+      "resizedOk": "Got it",
+      "renameMeal": "Rename meal",
+      "swap": "Swap for something similar",
+      "remove": "Remove",
+      "amount": "Amount of {food}",
+      "macroLine": "P {p} · C {c} · F {f}",
+      "addFood": "+ Add food",
+      "totalsTitle": "Day totals",
+      "kcal": "Calories",
+      "fibre": "Fibre",
+      "micros": "Vitamins & minerals",
+      "microsOk": "This day covers at least 70% of every vitamin and mineral we track.",
+      "gap": "{nutrient}: {pct}%. Try adding {food}.",
+      "swapTitle": "Swap {food}",
+      "swapLede": "Same calories. The line under each option shows how the macros change.",
+      "delta": {
+        "protein": "{n} g protein",
+        "carbs": "{n} g carbs",
+        "fat": "{n} g fat",
+        "same": "about the same macros"
+      },
+      "addFoodTitle": "Add to {meal}",
+      "search": "Search foods",
+      "groupAll": "All",
+      "group": {
+        "protein": "Protein",
+        "carb": "Carbs",
+        "veg": "Vegetables",
+        "fruit": "Fruit",
+        "dairy": "Dairy",
+        "fat": "Fats"
+      },
+      "newDayTitle": "New day",
+      "dayName": "Name",
+      "dayNamePlaceholder": "e.g. Fish day",
+      "weekdays": "Use on",
+      "style": "Style",
+      "styles": {
+        "normal": "Balanced",
+        "high_carb": "High carb",
+        "low_carb": "Low carb"
+      },
+      "proteinPref": "Main protein",
+      "prefs": {
+        "any": "Mixed",
+        "meat": "Meat",
+        "fish": "Fish",
+        "plant": "Plant-based"
+      },
+      "copyNote": "The new day starts as a copy of the one you're looking at.",
+      "regenerate": "Make again",
+      "deleteDayTitle": "Delete this day?",
+      "saveMeal": "Save as my meal",
+      "saveMealLede": "Saved meals can be dropped into any meal of any day.",
+      "foodsPrices": "Foods & prices",
+      "costDay": "Cost per day",
+      "costMonth": "≈ {n} a month",
+      "unpriced": {
+        "one": "{count} food without a price",
+        "other": "{count} foods without a price"
+      },
+      "tabFoods": "Foods",
+      "tabMeals": "My meals ({count})",
+      "noSavedMeals": "No saved meals yet. Tap ☆ next to a meal to save it.",
+      "newFood": "+ Create my own food",
+      "mine": "mine",
+      "macroP": "P",
+      "macroC": "C",
+      "macroF": "F",
+      "richIn": "Rich in {list}",
+      "statProtein": "Protein",
+      "statCarbs": "Carbs",
+      "statFat": "Fat"
+    },
+    "prices": {
+      "title": "Foods & prices",
+      "currency": "Currency",
+      "lede": "Add what you pay for the foods you use most. Cost per meal, per day and per month appear on the plan.",
+      "edit": "Edit",
+      "deleteTitle": "Delete {food}?",
+      "deleteUsed": "It's in your plan; those lines will be removed too.",
+      "priceOf": "Price of {food}",
+      "per": "Priced per",
+      "perUnit": {
+        "kg": "per kg",
+        "l": "per litre",
+        "piece": "per piece",
+        "slice": "per slice",
+        "tbsp": "per tbsp"
+      },
+      "editFood": "Edit food",
+      "foodName": "Name",
+      "group": "Food group",
+      "per100": "Per 100 g",
+      "macro": {
+        "kcal": "kcal",
+        "protein_g": "Protein (g)",
+        "carbs_g": "Carbs (g)",
+        "fat_g": "Fat (g)",
+        "fiber_g": "Fibre (g)"
+      },
+      "unit": "Counted in",
+      "grams": "grams",
+      "unitGrams": "Grams per unit"
+    },
+    "track": {
+      "title": "What did you eat?",
+      "day": "Day",
+      "off": "Meal tracking is off in Settings: ticks are kept but don't count towards the day's nutrition.",
+      "offPlan": "Off-plan",
+      "addOffPlan": "+ Off-plan food",
+      "eaten": "{kcal} / {target} kcal · {p} g protein",
+      "offPlanShort": "today"
     }
   },
   "activities": {
@@ -881,7 +1068,7 @@
       "title": "Workout {em}",
       "titleEm": "complete",
       "minutes": "minutes",
-      "volume": "kg volume",
+      "volume": "Volume (kg)",
       "sets": "sets",
       "newPrs": "New PRs {em}",
       "prev": "prev {value}",
@@ -964,9 +1151,9 @@
   },
   "exDetail": {
     "prsTitle": "Personal records",
-    "heaviest": "kg heaviest",
+    "heaviest": "Heaviest (kg)",
     "e1rm": "est. 1RM",
-    "bestVol": "best set vol",
+    "bestVol": "Best set volume",
     "noSets": "No completed working sets yet for this exercise.",
     "e1rmChart": "Estimated 1RM over time",
     "e1rmSeries": "Est. 1RM (kg)",
@@ -1091,7 +1278,7 @@
       "title": "Streak",
       "current": "current",
       "longest": "longest",
-      "atRisk": "⚠️ at risk"
+      "atRisk": "at risk"
     },
     "weight": {
       "title": "Bodyweight trend",
@@ -1120,7 +1307,7 @@
         "over": "over"
       },
       "thinking": "Thinking…",
-      "ai": "✦ Generate AI plan"
+      "ai": "Generate AI plan"
     }
   },
   "ranksPage": {
@@ -1201,7 +1388,9 @@
       "duration_min": "duration",
       "language": "language",
       "rest_seconds": "rest time"
-    }
+    },
+    "fat_below_minimum": "Fat can't go below {min} g a day.",
+    "unknown_food": "This plan uses a food that doesn't exist ({food})."
   },
   "splits": {
     "full_body": "Full Body",

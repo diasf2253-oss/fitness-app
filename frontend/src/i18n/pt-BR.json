@@ -10,7 +10,7 @@
     "logOut": "Sair",
     "loggingOut": "Saindo…",
     "save": "Salvar",
-    "saved": "✓ Salvo",
+    "saved": "Salvo",
     "reset": "Redefinir",
     "tryAgain": "Tentar de novo",
     "checking": "Verificando…",
@@ -161,7 +161,7 @@
       "title": "Conta",
       "password": "Senha",
       "change": "Alterar",
-      "updated": "✓ Atualizada",
+      "updated": "Atualizada",
       "new": "Nova",
       "confirm": "Confirmar",
       "newPlaceholder": "8+ caracteres",
@@ -238,6 +238,16 @@
       "title": "Dados",
       "footer": "Adicione ou corrija dias à mão — registros manuais sempre valem mais que os dados sincronizados.",
       "manualLog": "Registro manual"
+    },
+    "diet": {
+      "title": "Dieta",
+      "footer": "Preferências e alimentos que você não come moldam o plano alimentar que montamos para você.",
+      "prefs": "Preferências alimentares",
+      "dislikes": "Alimentos que não como",
+      "removeDislike": "Remover {food}",
+      "addDislike": "Adicionar um alimento que você não come…",
+      "tracking": "Contar refeições marcadas",
+      "trackingHint": "As refeições marcadas viram a nutrição do dia e valem mais que o Apple Saúde."
     }
   },
   "units": {
@@ -309,6 +319,10 @@
       "health": {
         "title": "Conectar o Apple Saúde",
         "sub": "Envie peso, passos e sono do seu iPhone automaticamente."
+      },
+      "dietPrefs": {
+        "title": "Alguma preferência alimentar?",
+        "sub": "Escolha todas que se aplicam. Usamos isso no seu plano alimentar, e você pode mudar nas Configurações."
       }
     },
     "reasons": {
@@ -392,6 +406,16 @@
     "warnings": {
       "cut": "Perder 1 kg por semana é agressivo, mesmo para quem treina há anos. Você pode perder músculo, dormir pior, se recuperar mais devagar, ficar sem energia e com muita fome, e ter alterações hormonais (ex.: testosterona mais baixa ou menstruação irregular). Use só em fases curtas e desacelere se a força ou o sono caírem.",
       "days": "Treinar todo dia não deixa nenhum dia inteiro de recuperação. Isso aumenta o risco de lesões por sobrecarga, estagnação e sono ruim. Mantenha algumas sessões leves e preste atenção a dores nas articulações ou cansaço."
+    },
+    "dietPrefs": {
+      "none": "Sem restrições",
+      "vegetarian": "Vegetariano",
+      "vegan": "Vegano",
+      "pescatarian": "Pescetariano",
+      "lactose_free": "Sem lactose",
+      "gluten_free": "Sem glúten",
+      "no_pork": "Sem carne de porco",
+      "nut_allergy": "Alergia a castanhas"
     }
   },
   "tour": {
@@ -542,7 +566,7 @@
     "lastDays": " · últimos {n} dias"
   },
   "weight": {
-    "title": "⚖ Peso",
+    "title": "Peso",
     "logAria": "Registrar peso",
     "avg7": "média 7 dias",
     "noChange": "— sem mudança",
@@ -641,15 +665,15 @@
     "training": {
       "title": "Treino",
       "last7": "últimos 7 dias",
-      "volume": "kg de volume",
+      "volume": "Volume (kg)",
       "sessions": "sessões",
       "streak": "sequência",
       "atRisk": "sequência · em risco",
       "empty": "Nenhum treino nesta semana. {link}",
       "startOne": "Começar um ›"
     },
-    "steps": "👟 Passos",
-    "sleep": "☾ Sono",
+    "steps": "Passos",
+    "sleep": "Sono",
     "asleep": "dormindo",
     "stepsUnit": "passos",
     "hours": "{h}h {m}min"
@@ -672,7 +696,7 @@
     "sleep": "Sono",
     "intake": "Consumo",
     "macros": "{kcal} kcal · {p}P/{c}C/{f}G",
-    "done": "✓ feito",
+    "done": "feito",
     "nothing": "Nada registrado neste dia."
   },
   "micros": {
@@ -766,6 +790,169 @@
       "line": "{date} · {n} min",
       "delete": "Excluir sessão",
       "note": "O gasto é uma estimativa (METs). Ele não muda sua meta diretamente — a tendência semanal já o captura, então somá-lo contaria em dobro."
+    },
+    "fatMin": "Mínimo de {n} g",
+    "plan": {
+      "question": "Você quer seguir uma dieta?",
+      "questionLede": "Um plano alimentar transforma suas metas em comida: refeições simples e baratas, ajustadas às suas calorias e macros. Você pode mudar de ideia quando quiser.",
+      "choosePreset": "Sim, monte um plano para mim",
+      "chooseOwn": "Sim, vou montar o meu",
+      "chooseNone": "Não, só mostre minhas metas",
+      "mealsPerDay": "Refeições por dia",
+      "presetLede": "Vamos montar um dia simples (uma proteína, um carboidrato e um vegetal por refeição; ovos, fruta e leite no café da manhã) e conferir suas vitaminas e minerais. Troque o que quiser.",
+      "ownLede": "Você começa com refeições vazias e adiciona alimentos da lista. Totais e vitaminas se atualizam na hora.",
+      "start": "Criar plano",
+      "offNote": "Sem plano alimentar: você está seguindo só suas metas.",
+      "setUp": "Montar um plano alimentar",
+      "defaultDay": "Dia normal",
+      "meal": {
+        "breakfast": "Café da manhã",
+        "lunch": "Almoço",
+        "snack": "Lanche",
+        "dinner": "Jantar",
+        "morningSnack": "Lanche da manhã",
+        "afternoonSnack": "Lanche da tarde",
+        "eveningSnack": "Ceia"
+      },
+      "unit": {
+        "piece": {
+          "one": "un",
+          "other": "un"
+        },
+        "slice": {
+          "one": "fatia",
+          "other": "fatias"
+        },
+        "tbsp": {
+          "one": "colher (sopa)",
+          "other": "colheres (sopa)"
+        }
+      },
+      "changeMealsTitle": "Mudar para {n} refeições por dia?",
+      "changeMealsPreset": "Cada dia do seu plano será montado de novo para o novo número de refeições. As trocas que você fez serão perdidas.",
+      "changeMealsOwn": "Os alimentos de refeições que deixarem de existir serão removidos.",
+      "turnOffTitle": "Desligar o plano alimentar?",
+      "turnOffMessage": "Seu plano fica guardado, então você pode ligá-lo de novo depois.",
+      "turnOff": "Desligar plano",
+      "title": "Plano alimentar",
+      "modePreset": "feito para você",
+      "modeOwn": "seu próprio",
+      "editDay": "Editar este dia",
+      "addDay": "+ Dia",
+      "resized": "Sua meta de calorias mudou de {from} para {to} kcal, então as porções de carboidrato foram ajustadas:",
+      "resizedOk": "Entendi",
+      "renameMeal": "Renomear refeição",
+      "swap": "Trocar por algo parecido",
+      "remove": "Remover",
+      "amount": "Quantidade de {food}",
+      "macroLine": "P {p} · C {c} · G {f}",
+      "addFood": "+ Adicionar alimento",
+      "totalsTitle": "Totais do dia",
+      "kcal": "Calorias",
+      "fibre": "Fibras",
+      "micros": "Vitaminas e minerais",
+      "microsOk": "Este dia cobre pelo menos 70% de todas as vitaminas e minerais que acompanhamos.",
+      "gap": "{nutrient}: {pct}%. Experimente adicionar {food}.",
+      "swapTitle": "Trocar {food}",
+      "swapLede": "Mesmas calorias. A linha abaixo de cada opção mostra como os macros mudam.",
+      "delta": {
+        "protein": "{n} g de proteína",
+        "carbs": "{n} g de carboidrato",
+        "fat": "{n} g de gordura",
+        "same": "macros quase iguais"
+      },
+      "addFoodTitle": "Adicionar ao {meal}",
+      "search": "Buscar alimentos",
+      "groupAll": "Todos",
+      "group": {
+        "protein": "Proteínas",
+        "carb": "Carboidratos",
+        "veg": "Vegetais",
+        "fruit": "Frutas",
+        "dairy": "Laticínios",
+        "fat": "Gorduras"
+      },
+      "newDayTitle": "Novo dia",
+      "dayName": "Nome",
+      "dayNamePlaceholder": "ex.: Dia de peixe",
+      "weekdays": "Usar em",
+      "style": "Estilo",
+      "styles": {
+        "normal": "Equilibrado",
+        "high_carb": "Mais carboidrato",
+        "low_carb": "Menos carboidrato"
+      },
+      "proteinPref": "Proteína principal",
+      "prefs": {
+        "any": "Variada",
+        "meat": "Carne",
+        "fish": "Peixe",
+        "plant": "Vegetal"
+      },
+      "copyNote": "O novo dia começa como uma cópia do que você está vendo.",
+      "regenerate": "Montar de novo",
+      "deleteDayTitle": "Excluir este dia?",
+      "saveMeal": "Salvar como minha refeição",
+      "saveMealLede": "Refeições salvas podem ser colocadas em qualquer refeição de qualquer dia.",
+      "foodsPrices": "Alimentos e preços",
+      "costDay": "Custo por dia",
+      "costMonth": "≈ {n} por mês",
+      "unpriced": {
+        "one": "{count} alimento sem preço",
+        "other": "{count} alimentos sem preço"
+      },
+      "tabFoods": "Alimentos",
+      "tabMeals": "Minhas refeições ({count})",
+      "noSavedMeals": "Nenhuma refeição salva ainda. Toque em ☆ ao lado de uma refeição para salvá-la.",
+      "newFood": "+ Criar meu próprio alimento",
+      "mine": "meu",
+      "macroP": "P",
+      "macroC": "C",
+      "macroF": "G",
+      "richIn": "Rico em {list}",
+      "statProtein": "Proteína",
+      "statCarbs": "Carbos",
+      "statFat": "Gordura"
+    },
+    "prices": {
+      "title": "Alimentos e preços",
+      "currency": "Moeda",
+      "lede": "Informe quanto você paga pelos alimentos que mais usa. O custo por refeição, por dia e por mês aparece no plano.",
+      "edit": "Editar",
+      "deleteTitle": "Excluir {food}?",
+      "deleteUsed": "Ele está no seu plano; essas linhas também serão removidas.",
+      "priceOf": "Preço de {food}",
+      "per": "Preço por",
+      "perUnit": {
+        "kg": "por kg",
+        "l": "por litro",
+        "piece": "por unidade",
+        "slice": "por fatia",
+        "tbsp": "por colher (sopa)"
+      },
+      "editFood": "Editar alimento",
+      "foodName": "Nome",
+      "group": "Grupo",
+      "per100": "Por 100 g",
+      "macro": {
+        "kcal": "kcal",
+        "protein_g": "Proteína (g)",
+        "carbs_g": "Carboidrato (g)",
+        "fat_g": "Gordura (g)",
+        "fiber_g": "Fibras (g)"
+      },
+      "unit": "Contado em",
+      "grams": "gramas",
+      "unitGrams": "Gramas por unidade"
+    },
+    "track": {
+      "title": "O que você comeu?",
+      "day": "Dia",
+      "off": "O registro de refeições está desligado nas Configurações: as marcações ficam salvas, mas não contam na nutrição do dia.",
+      "offPlan": "Fora do plano",
+      "addOffPlan": "+ Alimento fora do plano",
+      "eaten": "{kcal} / {target} kcal · {p} g de proteína",
+      "offPlanShort": "hoje"
     }
   },
   "activities": {
@@ -881,7 +1068,7 @@
       "title": "Treino {em}",
       "titleEm": "concluído",
       "minutes": "minutos",
-      "volume": "kg de volume",
+      "volume": "Volume (kg)",
       "sets": "séries",
       "newPrs": "Novos recordes {em}",
       "prev": "anterior {value}",
@@ -964,9 +1151,9 @@
   },
   "exDetail": {
     "prsTitle": "Recordes pessoais",
-    "heaviest": "kg máximo",
+    "heaviest": "Máximo (kg)",
     "e1rm": "1RM estimado",
-    "bestVol": "melhor vol. série",
+    "bestVol": "Melhor volume por série",
     "noSets": "Nenhuma série de trabalho concluída ainda neste exercício.",
     "e1rmChart": "1RM estimado ao longo do tempo",
     "e1rmSeries": "1RM est. (kg)",
@@ -1091,7 +1278,7 @@
       "title": "Sequência",
       "current": "atual",
       "longest": "mais longa",
-      "atRisk": "⚠️ em risco"
+      "atRisk": "em risco"
     },
     "weight": {
       "title": "Tendência do peso",
@@ -1120,7 +1307,7 @@
         "over": "acima"
       },
       "thinking": "Pensando…",
-      "ai": "✦ Gerar plano com IA"
+      "ai": "Gerar plano com IA"
     }
   },
   "ranksPage": {
@@ -1201,7 +1388,9 @@
       "duration_min": "duração",
       "language": "idioma",
       "rest_seconds": "descanso"
-    }
+    },
+    "fat_below_minimum": "A gordura não pode ficar abaixo de {min} g por dia.",
+    "unknown_food": "Este plano usa um alimento que não existe ({food})."
   },
   "splits": {
     "full_body": "Corpo inteiro",

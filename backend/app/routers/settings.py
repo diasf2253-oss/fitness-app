@@ -13,7 +13,8 @@ from app.models import User
 from app.schemas import AppSettingsOut, AppSettingsUpdate
 from app.core.errors import AppError
 from app.services.user_settings import (
-    SETTINGS_RULE_MESSAGES, get_or_create_settings, settings_rule_error,
+    DIET_FOOD_FIELDS, SETTINGS_RULE_MESSAGES, diet_food_error, fat_minimum_for,
+    get_or_create_settings, settings_rule_error,
 )
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
@@ -46,6 +47,18 @@ def update_settings(
     code = settings_rule_error(merged)
     if code:
         raise AppError(422, code, SETTINGS_RULE_MESSAGES[code])
+    if any(f in changes for f in DIET_FOOD_FIELDS):
+        food = diet_food_error({**{f: getattr(row, f) for f in DIET_FOOD_FIELDS}, **changes})
+        if food:
+            raise AppError(422, "unknown_food", SETTINGS_RULE_MESSAGES["unknown_food"].format(food=food), food=food)
+    # Fat minimum — only when fat is being changed, so a row saved before the
+    # rule existed is left alone until next edited (like the 1,600 kcal floor).
+    if changes.get("fat_max_g") is not None:
+        fat_min = fat_minimum_for(db, row)
+        if changes["fat_max_g"] < fat_min:
+            raise AppError(422, "fat_below_minimum",
+                           SETTINGS_RULE_MESSAGES["fat_below_minimum"].format(min=fat_min),
+                           min=fat_min)
     for field, value in changes.items():
         setattr(row, field, value)
     db.commit()

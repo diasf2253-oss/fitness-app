@@ -42,6 +42,7 @@ function answerToPlan(weight = '80') {
   type('25'); cont()
   type('180'); cont()
   type(weight); cont()
+  fireEvent.click(screen.getByRole('checkbox', { name: /Vegetarian/ })); cont()
   click('No, suggest one'); cont()
 }
 
@@ -59,7 +60,7 @@ describe('Onboarding save flow', () => {
     expect(calls.map(c => `${c.method} ${c.url}`)).toEqual([
       'POST /api/health/weight', 'POST /api/generator/apply', 'PUT /api/settings',
     ])
-    expect(calls[2].body).toMatchObject({ calorie_target: 2250, onboarded: true })
+    expect(calls[2].body).toMatchObject({ calorie_target: 2250, onboarded: true, dietary_prefs: ['vegetarian'] })
     expect(screen.getByText('Connect Apple Health')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
     expect(onDone).not.toHaveBeenCalled()
@@ -91,10 +92,12 @@ describe('Onboarding save flow', () => {
     expect(toggle.disabled).toBe(true)
     expect(screen.getByText(/Already created/)).toBeTruthy()
 
-    // back to the weight screen, change it, return to the plan
+    // back to the weight screen (past calories and diet preferences), change it, return to the plan
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     type('78,5'); cont()
+    cont()
     cont()
     calls.length = 0
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }))

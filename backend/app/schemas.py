@@ -5,7 +5,7 @@ We never return raw SQLAlchemy objects from API endpoints — always use these.
 from datetime import date, datetime
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 # ---------------------------------------------------------------------------
 # Shared config: enable from_attributes so we can build schemas from ORM rows
@@ -334,6 +334,139 @@ class NutritionDayOut(OrmBase):
 # Settings
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Diet planner (settings.diet_plan) — see services/diet/meal_plan.py.
+# Twin of these checks: frontend/src/local/settingsRules.js dietPlanError.
+# ---------------------------------------------------------------------------
+
+class DietPlanItem(BaseModel):
+    meal: int = Field(ge=0, le=5)
+    food: str = Field(min_length=1, max_length=40)
+    amount: float = Field(gt=0, le=5000)
+    role: Literal["protein", "carb", "veg", "fruit", "dairy", "fat"]
+
+    # Whether the food exists (built-in library or this user's custom foods) is
+    # checked on the merged settings row in routers/settings.py.
+
+
+class DietLogItem(DietPlanItem):
+    extra: bool = False   # off-plan food, not from the day's template
+
+
+class CustomFood(BaseModel):
+    key: str = Field(pattern=r"^c_[a-z0-9]{4,20}$")
+    name: str = Field(min_length=1, max_length=40)
+    group: Literal["protein", "carb", "veg", "fruit", "dairy", "fat"]
+    unit: Optional[Literal["piece", "slice", "tbsp"]] = None
+    unit_g: Optional[float] = Field(None, gt=0, le=1000)
+    tags: list[Literal["meat", "pork", "fish", "dairy", "egg", "gluten", "nuts", "soy"]] = Field(default_factory=list)
+    # per 100 g
+    kcal: float = Field(ge=0, le=900)
+    protein_g: float = Field(ge=0, le=100)
+    carbs_g: float = Field(ge=0, le=100)
+    fat_g: float = Field(ge=0, le=100)
+    fiber_g: float = Field(0, ge=0, le=100)
+
+    @model_validator(mode="after")
+    def _unit_needs_grams(self):
+        if self.unit and not self.unit_g:
+            raise ValueError("a unit needs its weight in grams")
+        return self
+
+
+class SavedMealItem(BaseModel):
+    food: str = Field(min_length=1, max_length=40)
+    amount: float = Field(gt=0, le=5000)
+    role: Literal["protein", "carb", "veg", "fruit", "dairy", "fat"]
+
+
+class SavedMeal(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=40)
+    items: list[SavedMealItem] = Field(min_length=1, max_length=20)
+
+
+class FoodPrice(BaseModel):
+    price: float = Field(ge=0, le=100000)
+    per: Literal["kg", "l", "unit"]
+
+
+DietaryPref = Literal["vegetarian", "vegan", "pescatarian", "lactose_free", "gluten_free", "no_pork", "nut_allergy"]
+
+
+class DietLogIn(BaseModel):
+    template_id: Optional[str] = Field(None, max_length=40)
+    eaten: list[int] = Field(default_factory=list, max_length=6)
+    items: list[DietLogItem] = Field(default_factory=list, max_length=120)
+
+
+class DietLogOut(BaseModel):
+    date: date
+    template_id: Optional[str] = None
+    eaten: list[int] = Field(default_factory=list)
+    items: list[DietLogItem] = Field(default_factory=list)
+    tracking: bool = True     # false ⇒ ticks are kept but not written to nutrition
+
+
+class DietTemplate(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=40)
+    weekdays: list[int] = Field(default_factory=list, max_length=7)
+    style: Literal["normal", "high_carb", "low_carb"] = "normal"
+    protein_pref: Literal["any", "meat", "fish", "plant"] = "any"
+    items: list[DietPlanItem] = Field(default_factory=list, max_length=80)
+
+    @field_validator("weekdays")
+    @classmethod
+    def _weekdays(cls, v: list[int]) -> list[int]:
+        if any(d < 0 or d > 6 for d in v) or len(set(v)) != len(v):
+            raise ValueError("weekdays must be distinct numbers 0-6")
+        return v
+
+
+class DietPlan(BaseModel):
+    # none = just the targets (today's Diet page) · preset = generated · own = built by hand
+    mode: Literal["none", "preset", "own"] = "none"
+    meals_per_day: int = Field(3, ge=2, le=6)
+    # One entry per meal; null = the default name for that position
+    meal_names: list[Optional[str]] = Field(default_factory=list, max_length=6)
+    # The calorie target the items were sized for; when the adaptive target
+    # moves away from it, the app re-sizes carbs (meal_plan.resize_carbs).
+    based_on_kcal: Optional[int] = None
+    templates: list[DietTemplate] = Field(default_factory=list, max_length=7)
+
+    @field_validator("meal_names")
+    @classmethod
+    def _names(cls, v):
+        if any(n is not None and len(n) > 30 for n in v):
+            raise ValueError("meal names are at most 30 characters")
+        return v
+
+    @model_validator(mode="after")
+    def _items_fit_meals(self):
+        for t in self.templates:
+            if any(it.meal >= self.meals_per_day for it in t.items):
+                raise ValueError("an item points at a meal past meals_per_day")
+        return self
+
+
+class DietGenerateIn(BaseModel):
+    meals_per_day: int = Field(3, ge=2, le=6)
+    style: Literal["normal", "high_carb", "low_carb"] = "normal"
+    protein_pref: Literal["any", "meat", "fish", "plant"] = "any"
+
+
+class NutrientGap(BaseModel):
+    nutrient: str
+    pct: int
+    suggest: Optional[str] = None
+
+
+class DietGenerateOut(BaseModel):
+    items: list[DietPlanItem]
+    gaps: list[NutrientGap]
+
+
 class AppSettingsUpdate(BaseModel):
     # Never below 1,600 kcal, on any save (MIN_CALORIES in starting_target.py)
     calorie_target: Optional[int] = Field(None, ge=1600)
@@ -366,6 +499,15 @@ class AppSettingsUpdate(BaseModel):
     streak_rest_gap: Optional[int] = None
     default_rest_seconds: Optional[int] = None
     goal_rate_kg_per_week: Optional[float] = None
+    # Diet planner (null = never answered "follow a diet?")
+    diet_plan: Optional[DietPlan] = None
+    custom_foods: Optional[list[CustomFood]] = Field(None, max_length=200)
+    saved_meals: Optional[list[SavedMeal]] = Field(None, max_length=50)
+    food_prices: Optional[dict[str, FoodPrice]] = Field(None, max_length=400)
+    currency: Optional[Literal["GBP", "EUR", "BRL", "USD"]] = None
+    dietary_prefs: Optional[list[DietaryPref]] = Field(None, max_length=7)
+    disliked_foods: Optional[list[str]] = Field(None, max_length=100)
+    plan_tracking: Optional[bool] = None
 
 
 class AppSettingsOut(OrmBase):
@@ -386,6 +528,14 @@ class AppSettingsOut(OrmBase):
     training_days_per_week: Optional[int] = None
     tour_seen: Optional[bool] = None
     language: Optional[str] = None
+    diet_plan: Optional[dict] = None
+    custom_foods: Optional[list] = None
+    saved_meals: Optional[list] = None
+    food_prices: Optional[dict] = None
+    currency: Optional[str] = None
+    dietary_prefs: Optional[list] = None
+    disliked_foods: Optional[list] = None
+    plan_tracking: Optional[bool] = None
     # Adaptive calorie engine (goal is signed: − cut · 0 maintain · + bulk)
     goal_kg_per_week: float = -0.5
     adapt_step_kcal: int = 100
@@ -482,6 +632,8 @@ class EnergySummary(BaseModel):
 
 class DietOut(BaseModel):
     energy: EnergySummary
+    diet_plan: Optional[dict] = None   # settings.diet_plan (null = not answered yet)
+    fat_min_g: int                     # lowest fat target a save accepts
     nutrients: list[NutrientStatus]
     nutrient_days: int          # how many days the micro average covers
     activities: list[ActivityOut]
