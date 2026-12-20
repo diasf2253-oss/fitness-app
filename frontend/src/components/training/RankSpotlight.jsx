@@ -73,6 +73,26 @@ export default function RankSpotlight({ tier, division, color, size = 96, label,
   )
 }
 
+/**
+ * Hover-only version for the Tiers row: full materials and the same float +
+ * glow on desktop hover, but it isn't a button — no tap state, no card, no
+ * shimmer (it's a reference row, not your rank).
+ */
+export function RankHover({ tier, division, color, size = 52 }) {
+  return (
+    <span className="rank-spot" style={{ '--rank-color': color || 'var(--color-muted)' }}>
+      <span className="rank-spot-btn rank-hover">
+        <span className="rank-spot-glow" aria-hidden="true"><span /></span>
+        <span className="rank-spot-lift">
+          <span className="rank-spot-bob">
+            <RankEmblem tier={tier} division={division} color={color} size={size} detail="full" />
+          </span>
+        </span>
+      </span>
+    </span>
+  )
+}
+
 /** Thin LP progress bar in the tier colour. value: 0–100. */
 export function LpBar({ value, color }) {
   const v = Math.max(0, Math.min(100, Number(value) || 0))

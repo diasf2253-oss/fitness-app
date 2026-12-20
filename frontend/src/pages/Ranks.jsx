@@ -9,7 +9,7 @@ import { apiFetch } from '../lib/api'
 import { Loading, ErrorBox } from '../components/ui/States'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import RankEmblem, { overallRank, nextDivision } from '../components/training/RankEmblem'
-import RankSpotlight, { LpBar } from '../components/training/RankSpotlight'
+import RankSpotlight, { LpBar, RankHover } from '../components/training/RankSpotlight'
 import { IMG_W, IMG_H, MUSCLE_SHAPES } from '../data/muscleShapes'
 import { detectRankUp } from '../lib/rankSignature'
 import { playRankUp } from '../lib/audio'
@@ -284,7 +284,7 @@ export default function Ranks() {
             <div className="rank-legend">
               {data.tiers.map(tier => (
                 <div key={tier} className="rank-legend-item">
-                  <RankEmblem tier={tier} division="I" color={data.tier_colors[tier]} size={40} />
+                  <RankHover tier={tier} division="I" color={data.tier_colors[tier]} size={52} />
                   <span>{term('ranks.tiers', tier)}</span>
                 </div>
               ))}

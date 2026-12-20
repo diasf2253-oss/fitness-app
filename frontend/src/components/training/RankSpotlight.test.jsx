@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import React from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import RankSpotlight, { LpBar } from './RankSpotlight'
+import RankSpotlight, { LpBar, RankHover } from './RankSpotlight'
 
 afterEach(cleanup)
 
@@ -50,5 +50,18 @@ describe('<RankSpotlight>', () => {
   it('LpBar clamps to 0–100', () => {
     render(<LpBar value={140} color="#fff" />)
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('100')
+  })
+})
+
+describe('<RankHover> (Tiers row)', () => {
+  it('draws the full-detail emblem with the hover classes but nothing clickable', () => {
+    const { container } = render(<RankHover tier="Titan" division="I" color="#e2556a" size={52} />)
+    expect(screen.getByRole('img', { name: 'Titan I' })).toBeTruthy()
+    expect(container.querySelector('button')).toBeNull()
+    expect(container.querySelector('.rank-spot-btn .rank-spot-lift')).toBeTruthy()
+    expect(container.querySelector('.rank-spot-glow')).toBeTruthy()
+    // full detail (52px ≥ 48): Titan's glowing edge layers are drawn; no shimmer here
+    expect(container.querySelectorAll('svg path').length).toBeGreaterThan(8)
+    expect(container.querySelector('.rank-shimmer')).toBeNull()
   })
 })
