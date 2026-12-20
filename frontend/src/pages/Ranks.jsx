@@ -8,7 +8,8 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { apiFetch } from '../lib/api'
 import { Loading, ErrorBox } from '../components/ui/States'
 import WidgetLabel from '../components/ui/WidgetLabel'
-import RankEmblem, { overallRank } from '../components/training/RankEmblem'
+import RankEmblem, { overallRank, nextDivision } from '../components/training/RankEmblem'
+import RankSpotlight, { LpBar, RankHover } from '../components/training/RankSpotlight'
 import { IMG_W, IMG_H, MUSCLE_SHAPES } from '../data/muscleShapes'
 import { detectRankUp } from '../lib/rankSignature'
 import { playRankUp } from '../lib/audio'
@@ -89,6 +90,91 @@ function TierBadge({ color, tier, division, lp }) {
   )
 }
 
+/** "Next: Gold I" under an LP bar, or "Top of the ladder". */
+function NextLine({ tier, division }) {
+  const { t, term } = useT()
+  const next = nextDivision(tier, division)
+  return (
+    <div className="rank-card-sub">
+      {next ? t('ranksPage.nextDivision', { rank: `${term('ranks.tiers', next.tier)} ${next.division}` }) : t('ranksPage.topOfLadder')}
+    </div>
+  )
+}
+
+/** Detail card for one body part (ranked or not). */
+function BodyPartCard({ bp, needBodyweight }) {
+  const { t, term } = useT()
+  if (!bp.ranked) {
+    return (
+      <>
+        <div className="rank-card-title">{t('ranksPage.notRankedYet')}</div>
+        <p className="rank-card-sub" style={{ margin: '0.3rem 0 0' }}>
+          {needBodyweight ? t('ranksPage.needBodyweight')
+            : bp.tracked === false ? t('ranksPage.noTagged') : t('ranksPage.howToRank')}
+        </p>
+      </>
+    )
+  }
+  return (
+    <>
+      <div className="rank-card-title" style={{ color: bp.color }}>
+        {term('ranks.tiers', bp.tier)} {bp.division} {t('ranksPage.lp', { n: bp.lp })}
+      </div>
+      <div className="rank-card-sub">{term('muscles', bp.muscle)} · {t('ranksPage.avgAcross', { count: bp.n_exercises })}</div>
+      <LpBar value={bp.lp} color={bp.color} />
+      <NextLine tier={bp.tier} division={bp.division} />
+    </>
+  )
+}
+
+/** The selected body part's big emblem (keyed by muscle, so its card closes on a new pick). */
+function SelectedEmblem({ bp, needBodyweight }) {
+  const { t, term } = useT()
+  const rank = bp.ranked ? `${term('ranks.tiers', bp.tier)} ${bp.division}` : t('ranks.unranked')
+  return (
+    <RankSpotlight tier={bp.ranked ? bp.tier : null} division={bp.division} color={bp.ranked ? bp.color : null} size={80}
+      label={t('ranksPage.showDetails', { rank: `${term('muscles', bp.muscle)} ${rank}` })}>
+      <BodyPartCard bp={bp} needBodyweight={needBodyweight} />
+    </RankSpotlight>
+  )
+}
+
+/** Detail card for the overall rank: average LP bar, then every body part. */
+function OverallCard({ overall, bodyParts, needBodyweight }) {
+  const { t, term } = useT()
+  if (!overall) {
+    return (
+      <>
+        <div className="rank-card-title">{t('ranksPage.notRankedYet')}</div>
+        <p className="rank-card-sub" style={{ margin: '0.3rem 0 0' }}>
+          {needBodyweight ? t('ranksPage.needBodyweight') : t('ranksPage.firstRank')}
+        </p>
+      </>
+    )
+  }
+  const unranked = bodyParts.filter(b => !b.ranked && b.tracked !== false).length
+  return (
+    <>
+      <div className="rank-card-title" style={{ color: overall.color }}>
+        {term('ranks.tiers', overall.tier)} {overall.division} {t('ranksPage.lp', { n: overall.lp })}
+      </div>
+      <div className="rank-card-sub">{t('ranksPage.average', { count: overall.n })}</div>
+      <LpBar value={overall.lp} color={overall.color} />
+      <NextLine tier={overall.tier} division={overall.division} />
+      <ul className="rank-card-list">
+        {overall.parts.map(p => (
+          <li key={p.muscle}>
+            <RankEmblem tier={p.tier} division={p.division} color={p.color} size={22} />
+            <span>{term('muscles', p.muscle)}</span>
+            <span style={{ color: p.color, fontWeight: 600 }}>{term('ranks.tiers', p.tier)} {p.division}</span>
+          </li>
+        ))}
+      </ul>
+      {unranked > 0 && <div className="rank-card-sub" style={{ marginTop: '0.4rem' }}>{t('ranksPage.notRankedCount', { count: unranked })}</div>}
+    </>
+  )
+}
+
 export default function Ranks() {
   const { t, term, fmtNumber } = useT()
   const [data, setData] = useState(null)
@@ -140,7 +226,10 @@ export default function Ranks() {
 
           {/* Overall rank hero */}
           <div className="card rank-hero" style={overall ? { '--rank-color': overall.color } : undefined}>
-            <RankEmblem tier={overall?.tier} division={overall?.division} color={overall?.color} size={104} />
+            <RankSpotlight tier={overall?.tier} division={overall?.division} color={overall?.color} size={104}
+              label={t('ranksPage.showDetails', { rank: overall ? `${term('ranks.tiers', overall.tier)} ${overall.division}` : t('ranks.unranked') })}>
+              <OverallCard overall={overall} bodyParts={data.body_parts} needBodyweight={!data.bodyweight} />
+            </RankSpotlight>
             <div>
               <WidgetLabel>{t('ranksPage.overall')}</WidgetLabel>
               <div className="rank-hero-title" style={{ color: overall?.color }}>
@@ -166,19 +255,25 @@ export default function Ranks() {
               {!sel ? (
                 <p className="muted" style={{ fontSize: '0.85rem' }}>{t('ranksPage.selectMuscle')}</p>
               ) : sel.ranked ? (
-                <div className="row" style={{ alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                  <strong style={{ fontSize: '1rem' }}>{term('muscles', sel.muscle)}</strong>
-                  <TierBadge color={sel.color} tier={sel.tier} division={sel.division} lp={sel.lp} />
-                  <span className="muted" style={{ fontSize: '0.8rem' }}>
-                    {t('ranksPage.avgAcross', { count: sel.n_exercises })}
-                  </span>
+                <div className="rank-select">
+                  <SelectedEmblem key={sel.muscle} bp={sel} needBodyweight={!data.bodyweight} />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: 0 }}>
+                    <strong style={{ fontSize: '1rem' }}>{term('muscles', sel.muscle)}</strong>
+                    <span><TierBadge color={sel.color} tier={sel.tier} division={sel.division} lp={sel.lp} /></span>
+                    <span className="muted" style={{ fontSize: '0.8rem' }}>
+                      {t('ranksPage.avgAcross', { count: sel.n_exercises })}
+                    </span>
+                  </div>
                 </div>
               ) : (
-                <p className="muted" style={{ fontSize: '0.85rem' }}>
-                  <strong>{term('muscles', sel.muscle)}</strong>{sel.tracked === false
-                    ? t('ranksPage.notTrackedLong')
-                    : t('ranksPage.unrankedLong')}
-                </p>
+                <div className="rank-select">
+                  <SelectedEmblem key={sel.muscle} bp={sel} needBodyweight={!data.bodyweight} />
+                  <p className="muted" style={{ fontSize: '0.85rem', margin: 0 }}>
+                    <strong>{term('muscles', sel.muscle)}</strong>{sel.tracked === false
+                      ? t('ranksPage.notTrackedLong')
+                      : t('ranksPage.unrankedLong')}
+                  </p>
+                </div>
               )}
             </div>
           </div>
@@ -189,7 +284,7 @@ export default function Ranks() {
             <div className="rank-legend">
               {data.tiers.map(tier => (
                 <div key={tier} className="rank-legend-item">
-                  <RankEmblem tier={tier} division="I" color={data.tier_colors[tier]} size={40} />
+                  <RankHover tier={tier} division="I" color={data.tier_colors[tier]} size={52} />
                   <span>{term('ranks.tiers', tier)}</span>
                 </div>
               ))}

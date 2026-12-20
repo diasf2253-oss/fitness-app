@@ -1345,7 +1345,17 @@
     },
     "noTagged": "Aparece no mapa por anatomia, mas nenhum exercício está associado a ele ainda — não pode ter rank.",
     "noLifts": "Nenhum exercício registrado para este músculo ainda — o rank dele é a média de todos os exercícios com que você o treina.",
-    "e1rmLine": "{n} kg 1RM · {set}"
+    "e1rmLine": "{n} kg 1RM · {set}",
+    "notRankedYet": "Ainda sem rank",
+    "howToRank": "Registre uma série com carga de qualquer exercício que trabalhe este músculo — sua melhor série define o rank.",
+    "nextDivision": "Próximo: {rank}",
+    "topOfLadder": "Topo da escada",
+    "lpProgress": "{n} / 100 PL",
+    "showDetails": "{rank} — ver detalhes",
+    "notRankedCount": {
+      "one": "+ {count} músculo ainda sem rank",
+      "other": "+ {count} músculos ainda sem rank"
+    }
   },
   "errors": {
     "not_found": "{what} não encontrado(a) — pode ter sido excluído(a) em outro aparelho.",

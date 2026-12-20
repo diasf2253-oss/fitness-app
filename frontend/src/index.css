@@ -1062,6 +1062,84 @@ button.range-chip:hover { background: rgba(241, 234, 217, 0.12); }
 }
 @media (min-width: 700px) { .rank-legend { grid-template-columns: repeat(9, 1fr); } }
 .rank-legend-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.68rem; color: var(--color-muted); }
+
+/* ---- Big rank emblems: hover/tap float + glow, idle shimmer, detail card ----
+   (RankSpotlight.jsx). transform/opacity only, so it stays cheap to animate.
+   Small badges never get these classes, so they never move. */
+.rank-spot { position: relative; display: inline-flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+button.rank-spot-btn {
+  position: relative; display: grid; place-items: center;
+  padding: 0; margin: 0; min-height: 0; border: 0; border-radius: 50%;
+  background: none; box-shadow: none; color: inherit; line-height: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+button.rank-spot-btn:hover, button.rank-spot-btn:active { background: none; transform: none; }
+.rank-hover { position: relative; display: grid; place-items: center; line-height: 0; }
+button.rank-spot-btn:focus-visible { outline: 2px solid var(--color-border-str); outline-offset: 4px; }
+.rank-spot-lift, .rank-spot-bob { display: block; position: relative; z-index: 1; }
+.rank-spot-lift { transition: transform 0.45s var(--ease); }
+.rank-spot-glow {
+  position: absolute; inset: 4%; border-radius: 50%; pointer-events: none;
+  opacity: 0; transition: opacity 0.5s var(--ease);
+}
+.rank-spot-glow > span {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--rank-color) 55%, transparent), color-mix(in srgb, var(--rank-color) 18%, transparent) 55%, transparent);
+}
+.rank-spot-btn.is-active .rank-spot-lift { transform: translateY(-4px); }
+.rank-spot-btn.is-active .rank-spot-bob { animation: rank-bob 3.2s ease-in-out 0.45s infinite; }
+.rank-spot-btn.is-active .rank-spot-glow { opacity: 1; }
+.rank-spot-btn.is-active .rank-spot-glow > span { animation: rank-pulse 3.2s ease-in-out infinite; }
+@media (hover: hover) {
+  .rank-spot-btn:hover .rank-spot-lift { transform: translateY(-4px); }
+  .rank-spot-btn:hover .rank-spot-bob { animation: rank-bob 3.2s ease-in-out 0.45s infinite; }
+  .rank-spot-btn:hover .rank-spot-glow { opacity: 1; }
+  .rank-spot-btn:hover .rank-spot-glow > span { animation: rank-pulse 3.2s ease-in-out infinite; }
+}
+@keyframes rank-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes rank-pulse { 0%, 100% { transform: scale(0.92); opacity: 0.75; } 50% { transform: scale(1.06); opacity: 1; } }
+
+/* Idle shimmer (Diamond and up): a faint band sweeps across every ~6s. */
+.rank-shimmer { opacity: 0.35; animation: rank-shimmer 6.5s ease-in-out infinite; }
+@keyframes rank-shimmer {
+  0%       { transform: translateX(0); }
+  45%, 100% { transform: translateX(64px); }
+}
+
+/* Floating detail card, just below the emblem; --shift keeps it on-screen. */
+.rank-card {
+  position: absolute; top: calc(100% + 10px); left: 50%; z-index: 30;
+  width: min(280px, calc(100vw - 24px));
+  transform: translateX(calc(-50% + var(--shift, 0px)));
+  padding: 0.8rem 0.9rem; text-align: left; line-height: 1.35;
+  background: var(--color-elevated); color: var(--color-text);
+  border: 1px solid var(--color-border-str); border-radius: var(--radius-lg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  animation: rank-card-in 0.18s var(--ease);
+}
+.rank-card::before {   /* little arrow pointing at the emblem */
+  content: ''; position: absolute; top: -6px; left: calc(50% - 6px - var(--shift, 0px));
+  width: 12px; height: 12px; transform: rotate(45deg);
+  background: var(--color-elevated);
+  border-left: 1px solid var(--color-border-str); border-top: 1px solid var(--color-border-str);
+}
+@keyframes rank-card-in { from { opacity: 0; } to { opacity: 1; } }
+.rank-card-title { font-weight: 650; font-size: 0.95rem; }
+.rank-card-sub { font-size: 0.75rem; color: var(--color-muted); }
+.rank-lp-bar { height: 6px; border-radius: 999px; background: rgba(241, 234, 217, 0.1); overflow: hidden; margin: 0.45rem 0 0.3rem; }
+.rank-lp-bar > span { display: block; height: 100%; border-radius: inherit; }
+.rank-card-list { list-style: none; margin: 0.6rem 0 0; padding: 0.55rem 0 0; border-top: 1px solid var(--color-border); display: grid; gap: 0.3rem; max-height: 220px; overflow-y: auto; }
+.rank-card-list li { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; }
+.rank-card-list li > span:first-of-type { flex: 1; }
+.rank-select { display: flex; align-items: center; gap: 0.9rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Glow only: no float, no bob, no pulse, no shimmer. */
+  .rank-spot-btn .rank-spot-lift, .rank-spot-btn:hover .rank-spot-lift,
+  .rank-spot-btn.is-active .rank-spot-lift { transform: none; }
+  .rank-spot-bob, .rank-spot-glow > span, .rank-card { animation: none !important; }
+  .rank-shimmer { animation: none !important; opacity: 0; }
+}
 a.rank-button {
   display: flex;
   align-items: center;

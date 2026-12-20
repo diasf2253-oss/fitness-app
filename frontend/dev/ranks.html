@@ -1,0 +1,19 @@
+<!doctype html>
+<!--
+  Dev-only: the real Ranks page fed with the demo account's ranks
+  (dev/ranks-demo.json, from `python -m app.cli.seed_demo`), so the emblem
+  hover/tap/card can be checked without signing in or running the backend.
+  Open http://localhost:5173/dev/ranks.html (add ?empty=1 for "nothing ranked").
+  Use the browser's 390px view to check the phone layout. NOT part of the production build.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ranks — dev preview</title>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="./ranks.jsx"></script>
+</body>
+</html>
