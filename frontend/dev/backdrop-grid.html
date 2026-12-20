@@ -1,0 +1,38 @@
+<!doctype html>
+<!--
+  Dev-only: all four time-of-day phases of the forest backdrop side by side.
+    /dev/backdrop-grid.html?mode=phone&view=home     (4 × 390×844)
+    /dev/backdrop-grid.html?mode=desktop&view=home   (4 × 1440×900, shown at 50%)
+  view=workout shows the quieter busy-screen version. NOT built for production.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Forest backdrop — all phases</title>
+  <style>
+    body { margin: 0; padding: 16px; background: #050807; font: 12px system-ui, sans-serif; color: #9aa; }
+    .grid { display: flex; flex-wrap: wrap; gap: 16px; }
+    figure { margin: 0; }
+    figcaption { padding: 0 0 6px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .frame { overflow: hidden; border-radius: 12px; border: 1px solid #222; }
+    iframe { border: 0; display: block; transform-origin: 0 0; }
+  </style>
+</head>
+<body>
+  <div class="grid" id="grid"></div>
+  <script>
+    const q = new URLSearchParams(location.search)
+    const desktop = q.get('mode') === 'desktop'
+    const view = q.get('view') || 'home'
+    const [w, h, s] = desktop ? [1440, 900, 0.5] : [390, 844, 1]
+    for (const phase of ['dawn', 'day', 'dusk', 'night']) {
+      const fig = document.createElement('figure')
+      fig.innerHTML = `<figcaption>${phase} · ${view}</figcaption>
+        <div class="frame" style="width:${w * s}px;height:${h * s}px">
+          <iframe src="./backdrop.html?view=${view}&scene=${phase}" width="${w}" height="${h}" style="transform:scale(${s})"></iframe>
+        </div>`
+      document.getElementById('grid').append(fig)
+    }
+  </script>
+</body>
+</html>
