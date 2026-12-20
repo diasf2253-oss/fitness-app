@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import './index.css'
 import { isLocalFirst } from './local/mode'
-import { syncNow } from './local/sync'
+import { syncShared } from './local/sync'
 import { installUnlockListeners, playAppOpen, playTap, preload } from './lib/audio'
 
 // Link-based onboarding via URL params, then strip them so they aren't left
@@ -108,7 +108,7 @@ if (isLocalFirst()) {
     const forced = reason === 'resume' && consumeForcedResync()
     if (!forced && (inFlight || Date.now() - lastSyncAt < RESYNC_AFTER_MS)) return
     inFlight = true
-    syncNow()
+    syncShared()
       .then(r => {
         if (r.reachable) console.info(`[sync:${reason}] pushed ${r.pushed}, pulled ${r.pulled}`)
         else console.info(`[sync:${reason}] API not reachable or not logged in — staying local`)
