@@ -31,6 +31,7 @@ import StagingBadge from './components/StagingBadge'
 import { Loading } from './components/ui/States'
 import { isLocalFirst } from './local/mode'
 import { ensureFirstSync } from './local/sync'
+import ForestBackdrop from './components/backdrop/ForestBackdrop'
 import { I18nProvider, useT } from './i18n/I18nProvider'
 import { hasDeviceLanguage, readDeviceLanguage } from './i18n'
 import HealthSyncBanner from './components/health/HealthSyncBanner'
@@ -363,6 +364,8 @@ export default function App() {
   return (
     <I18nProvider>
       <AuthProvider>
+        {/* Decorative scene behind every screen — rendered once, never scrolls */}
+        <ForestBackdrop />
         <AppShell />
         {/* In-app "Are you sure?" sheet used instead of window.confirm() */}
         <ConfirmHost />

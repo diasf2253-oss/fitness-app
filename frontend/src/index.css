@@ -83,7 +83,8 @@
   font-optical-sizing: auto;
   font-feature-settings: 'cv11', 'ss03'; /* Inter: single-storey a off, rounder digits */
   color: var(--color-text);
-  background: var(--color-bg);
+  background: #111a19;
+  overscroll-behavior: none;
   color-scheme: dark; /* native widgets (date picker, scrollbars) match the theme */
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -92,26 +93,16 @@
 body {
   min-height: 100dvh;
   overflow-x: hidden;
-  /* Soft emerald "mist" so the Noir base reads atmospheric, never flat */
-  background:
-    radial-gradient(1100px 520px at 50% -8%, rgba(40, 65, 57, 0.55), transparent 60%),
-    radial-gradient(900px 480px at 92% 112%, rgba(40, 65, 57, 0.30), transparent 55%),
-    var(--color-bg);
-  background-attachment: fixed;
-}
-
-/* Desktop (the laptop experience): the whole app sits in a calm misty valley.
-   Opaque cards float over it; the image shows through the gaps, the page hero,
-   and the translucent sidebar — the Cairn "panels over a landscape" feel.
-   The phone keeps the lighter radial mist above for legibility + battery. */
-@media (min-width: 1024px) {
-  body {
-    background:
-      radial-gradient(1100px 520px at 50% -8%, rgba(128, 144, 118, 0.12), transparent 60%),
-      url("/bg-valley.jpg") center top / cover no-repeat,
-      var(--color-bg);
-    background-attachment: fixed;
-  }
+  /* Plain base colour on html AND body (same as theme-color + the manifest's
+     background_color). iOS rubber-bands past the top/bottom and shows these,
+     so they must be flat — the old fixed gradient stretched into a green band
+     there (iOS ignores background-attachment: fixed). The atmosphere lives in
+     the fixed ForestBackdrop layer instead. */
+  background: #111a19;
+  overscroll-behavior: none;
+  /* Own stacking context so the backdrop (z-index: -1) paints above body's
+     background but below everything else. */
+  isolation: isolate;
 }
 
 a {
@@ -688,17 +679,20 @@ input#acc-name { width: 14rem; max-width: 100%; }
 
 .workout-header {
   position: sticky;
-  top: 0;
+  /* Floats like the bottom nav: inset, rounded, clear of the notch */
+  top: calc(0.5rem + env(safe-area-inset-top));
   z-index: 50; /* below rest timer (150) and nav (100) overlays */
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: calc(0.55rem + env(safe-area-inset-top)) 1.1rem 0.55rem;
-  margin: calc(-1.5rem - env(safe-area-inset-top)) -1.1rem 0.9rem;
+  padding: 0.45rem 0.5rem 0.45rem 1.15rem;
+  margin: 0 0 0.9rem;
   background: color-mix(in srgb, var(--color-bg) 84%, transparent);
   backdrop-filter: saturate(130%) blur(14px);
   -webkit-backdrop-filter: saturate(130%) blur(14px);
-  border-bottom: 1px solid var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-lg);
 }
 .workout-header h1 {
   font-size: 1.35rem;
@@ -706,10 +700,7 @@ input#acc-name { width: 14rem; max-width: 100%; }
 }
 
 @media (min-width: 1024px) {
-  .workout-header {
-    padding: 0.65rem 2.2rem;
-    margin: -2.1rem -2.2rem 1rem;
-  }
+  .workout-header { top: 1rem; margin-bottom: 1rem; }
 }
 
 /* ---- State-entrance for overlays (rest timer) ---- */
@@ -1672,3 +1663,107 @@ button.icon-btn svg { width: 16px; height: 16px; }
 .track-extra .stat-box { padding: 0.35rem 0.15rem; }
 .track-extra .stat-box-value { font-size: var(--text-sm); }
 @media (min-width: 640px) { .track-extra-stats { order: 0; } }
+
+/* ---- Forest-edge backdrop (components/backdrop/ForestBackdrop.jsx) ----
+   Fixed, decorative, never load-bearing. Colours arrive as custom properties
+   (set per time-of-day phase); registering them lets CSS cross-fade a phase
+   change over 3s instead of snapping. */
+@property --scene-sky-top     { syntax: '<color>';  inherits: true; initial-value: #111a19; }
+@property --scene-glow        { syntax: '<color>';  inherits: true; initial-value: #9dbfa9; }
+@property --scene-far-hill    { syntax: '<color>';  inherits: true; initial-value: #111a19; }
+@property --scene-far-trees   { syntax: '<color>';  inherits: true; initial-value: #111a19; }
+@property --scene-mid-trees   { syntax: '<color>';  inherits: true; initial-value: #111a19; }
+@property --scene-near-trees  { syntax: '<color>';  inherits: true; initial-value: #111a19; }
+@property --scene-glow-op     { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --scene-stars       { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --scene-moon        { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --scene-sun         { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --scene-mist1       { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --scene-mist2       { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+.forest-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  background: #111a19;
+  transition-property: --scene-sky-top, --scene-glow, --scene-far-hill, --scene-far-trees,
+    --scene-mid-trees, --scene-near-trees, --scene-glow-op, --scene-stars, --scene-moon,
+    --scene-sun, --scene-mist1, --scene-mist2;
+  transition-duration: 3s;
+  transition-timing-function: ease-in-out;
+}
+
+.forest-scene {
+  position: absolute;
+  inset: 0;
+  container-type: size;   /* --s uses cqw/cqh of this box */
+}
+.forest-landscape { display: none; }
+@media (min-aspect-ratio: 1/1) {
+  .forest-portrait { display: none; }
+  .forest-landscape { display: block; }
+}
+
+.forest-strip {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  display: block;
+}
+
+.fb-sky-top   { stop-color: var(--scene-sky-top); }
+.fb-glow-stop { stop-color: var(--scene-glow); }
+.fb-stars     { opacity: var(--scene-stars); }
+.fb-moon      { opacity: var(--scene-moon); }
+.fb-sun       { opacity: var(--scene-sun); }
+.fb-far-hill   { fill: var(--scene-far-hill); }
+.fb-far-trees  { fill: var(--scene-far-trees); }
+.fb-mid-trees  { fill: var(--scene-mid-trees); }
+.fb-near-trees { fill: var(--scene-near-trees); }
+
+.fb-glow {
+  position: absolute;
+  opacity: var(--scene-glow-op);
+}
+.fb-glow-inner {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(closest-side, var(--scene-glow), transparent);
+  animation: fb-breathe 22s ease-in-out infinite alternate;
+  will-change: opacity;
+}
+
+.fb-mist {
+  position: absolute;
+  background: radial-gradient(closest-side,
+    var(--scene-glow) 0%,
+    color-mix(in srgb, var(--scene-glow) 70%, transparent) 35%,
+    color-mix(in srgb, var(--scene-glow) 25%, transparent) 65%,
+    transparent 100%);
+  will-change: transform;
+}
+.fb-mist1 { opacity: var(--scene-mist1); animation: fb-drift 38s ease-in-out infinite alternate; }
+.fb-mist2 { opacity: var(--scene-mist2); animation: fb-drift 54s ease-in-out infinite alternate-reverse; }
+
+@keyframes fb-breathe {
+  from { opacity: 0.75; }
+  to   { opacity: 1; }
+}
+@keyframes fb-drift {
+  from { transform: translateX(-26px); }
+  to   { transform: translateX(26px); }
+}
+
+/* Busy screens (Workout logging, Diet): quieter and still */
+.forest-backdrop.is-quiet .fb-anim { animation: none; }
+/* App in the background: nothing moves */
+.forest-backdrop[data-paused] .fb-anim { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .forest-backdrop { transition: none; }
+  .forest-backdrop .fb-anim { animation: none; }
+}

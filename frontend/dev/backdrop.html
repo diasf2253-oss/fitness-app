@@ -1,0 +1,20 @@
+<!doctype html>
+<!--
+  Dev-only forest-backdrop preview. Open while `npm run dev` is running:
+    /dev/backdrop.html?view=home&scene=dusk
+    /dev/backdrop.html?view=workout&scene=night
+  Real app CSS (.page, .card, .workout-header, .nav) over the real
+  <ForestBackdrop />, with placeholder content — no sign-in needed.
+  NOT part of the production build (vite only builds index.html).
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Forest backdrop — preview</title>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="./backdrop.jsx"></script>
+</body>
+</html>
