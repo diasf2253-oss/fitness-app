@@ -1,0 +1,286 @@
+{
+ "_doc": "Shared by tests/test_percent_goals.py and frontend/src/local/goalTargets.test.js — the server and the phone must agree on every line.",
+ "goal_kg": [
+  {
+   "pct": -0.75,
+   "trend": 82.0,
+   "kg": -0.62
+  },
+  {
+   "pct": -0.5,
+   "trend": 80.0,
+   "kg": -0.4
+  },
+  {
+   "pct": -1.0,
+   "trend": 95.4,
+   "kg": -0.95
+  },
+  {
+   "pct": 0.25,
+   "trend": 70.3,
+   "kg": 0.18
+  },
+  {
+   "pct": 1.0,
+   "trend": 64.0,
+   "kg": 0.64
+  },
+  {
+   "pct": 0.0,
+   "trend": 80.0,
+   "kg": 0.0
+  },
+  {
+   "pct": -0.5,
+   "trend": null,
+   "kg": 0.0
+  },
+  {
+   "pct": -0.25,
+   "trend": 83.37,
+   "kg": -0.21
+  }
+ ],
+ "protein_grams": [
+  {
+   "ratio": 2.0,
+   "trend": 82.0,
+   "fallback": 180,
+   "grams": 164
+  },
+  {
+   "ratio": 2.0,
+   "trend": 81.75,
+   "fallback": 180,
+   "grams": 164
+  },
+  {
+   "ratio": 1.8,
+   "trend": 70.3,
+   "fallback": 150,
+   "grams": 127
+  },
+  {
+   "ratio": 2.2,
+   "trend": 95.4,
+   "fallback": 180,
+   "grams": 210
+  },
+  {
+   "ratio": 2.0,
+   "trend": null,
+   "fallback": 165,
+   "grams": 165
+  }
+ ],
+ "pct_from_kg": [
+  {
+   "kg": -0.5,
+   "trend": 80.0,
+   "veteran": false,
+   "pct": -0.5,
+   "clamped": false
+  },
+  {
+   "kg": -0.25,
+   "trend": 82.0,
+   "veteran": false,
+   "pct": -0.25,
+   "clamped": false
+  },
+  {
+   "kg": -0.5,
+   "trend": 60.0,
+   "veteran": false,
+   "pct": -0.75,
+   "clamped": false
+  },
+  {
+   "kg": -1.0,
+   "trend": 80.0,
+   "veteran": true,
+   "pct": -1.0,
+   "clamped": true
+  },
+  {
+   "kg": -1.0,
+   "trend": 60.0,
+   "veteran": true,
+   "pct": -1.0,
+   "clamped": true
+  },
+  {
+   "kg": -1.0,
+   "trend": 60.0,
+   "veteran": false,
+   "pct": -0.75,
+   "clamped": true
+  },
+  {
+   "kg": 0.5,
+   "trend": 45.0,
+   "veteran": false,
+   "pct": 1.0,
+   "clamped": false
+  },
+  {
+   "kg": 0.0,
+   "trend": null,
+   "veteran": false,
+   "pct": 0.0,
+   "clamped": false
+  },
+  {
+   "kg": -0.5,
+   "trend": null,
+   "veteran": false,
+   "pct": -0.5,
+   "clamped": false
+  },
+  {
+   "kg": 0.25,
+   "trend": null,
+   "veteran": false,
+   "pct": 0.25,
+   "clamped": false
+  },
+  {
+   "kg": -0.4,
+   "trend": 80.0,
+   "veteran": false,
+   "pct": -0.5,
+   "clamped": false
+  }
+ ],
+ "ratio_from_grams": [
+  {
+   "grams": 170,
+   "trend": 81.0,
+   "ratio": 2.1,
+   "clamped": false
+  },
+  {
+   "grams": 180,
+   "trend": 80.0,
+   "ratio": 2.2,
+   "clamped": true
+  },
+  {
+   "grams": 180,
+   "trend": 72.0,
+   "ratio": 2.2,
+   "clamped": true
+  },
+  {
+   "grams": 120,
+   "trend": 80.0,
+   "ratio": 1.8,
+   "clamped": true
+  },
+  {
+   "grams": 164,
+   "trend": 82.0,
+   "ratio": 2.0,
+   "clamped": false
+  },
+  {
+   "grams": 180,
+   "trend": null,
+   "ratio": 2.0,
+   "clamped": false
+  },
+  {
+   "grams": null,
+   "trend": 80.0,
+   "ratio": 2.0,
+   "clamped": false
+  },
+  {
+   "grams": 205,
+   "trend": 100.0,
+   "ratio": 2.1,
+   "clamped": false
+  }
+ ],
+ "snap_pct": [
+  [
+   -0.3,
+   -0.25
+  ],
+  [
+   -0.375,
+   -0.25
+  ],
+  [
+   -0.62,
+   -0.5
+  ],
+  [
+   0.1,
+   0.0
+  ],
+  [
+   1.4,
+   1.0
+  ],
+  [
+   -2.0,
+   -1.0
+  ],
+  [
+   0.875,
+   1.0
+  ]
+ ],
+ "snap_protein": [
+  [
+   2.05,
+   2.1
+  ],
+  [
+   1.95,
+   2.0
+  ],
+  [
+   1.5,
+   1.8
+  ],
+  [
+   2.5,
+   2.2
+  ],
+  [
+   2.14,
+   2.1
+  ],
+  [
+   1.86,
+   1.9
+  ]
+ ],
+ "trend_weight": [
+  {
+   "weights": {
+    "2026-12-07": 81.0,
+    "2026-12-08": 80.6,
+    "2026-12-14": 80.2,
+    "2026-12-16": 79.9
+   },
+   "today": "2026-12-20",
+   "trend": 80.05
+  },
+  {
+   "weights": {
+    "2026-12-01": 90.0
+   },
+   "today": "2026-12-20",
+   "trend": 90.0
+  },
+  {
+   "weights": {},
+   "today": "2026-12-20",
+   "trend": null
+  }
+ ]
+}

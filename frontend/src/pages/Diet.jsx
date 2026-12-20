@@ -12,7 +12,11 @@ import WidgetLabel from '../components/ui/WidgetLabel'
 import NutrientBreakdown from '../components/health/NutrientBreakdown'
 import MealPlanner from '../components/diet/MealPlanner'
 import { CUT_WARNING } from '../components/onboarding/introLogic'
-import { MIN_GOAL, SAFE_MIN_GOAL, isVeteran } from '../local/settingsRules'
+import { MAX_GOAL, MIN_GOAL, SAFE_MIN_GOAL, isVeteran } from '../local/settingsRules'
+import {
+  MAX_PROTEIN, MIN_PROTEIN, PCT_STEP, PROTEIN_STEP, goalKgPerWeek, proteinGrams,
+} from '../local/goalTargets'
+import { fmtPct, goalBoth, goalLevel, proteinReadout } from '../lib/goalFormat'
 import { useT } from '../i18n/I18nProvider'
 import { fmtDate, fmtNumber, t, term } from '../i18n'
 
@@ -21,12 +25,9 @@ function todayIso() {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
 const fmtShort = iso => fmtDate(iso, { month: 'short', day: 'numeric' })
-// Goal is signed: negative = cut, 0 = maintain, positive = bulk (H1a slider)
-function goalText(rate) {
-  if (rate < 0) return t('diet.goal.lose', { n: fmtNumber(Math.abs(rate)) })
-  if (rate > 0) return t('diet.goal.gain', { n: fmtNumber(rate) })
-  return t('diet.goal.maintain')
-}
+// Goal is a signed % of bodyweight a week: − cut · 0 maintain · + bulk. The kg
+// it means today comes from the trend weight (null ⇒ no weigh-in yet).
+const goalText = (pct, kg) => t('diet.goal.line', { level: goalLevel(pct), both: goalBoth(pct, kg) })
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1)
 const activityName = type => { const n = term('activities', type); return n === type ? cap(type) : n }
 
@@ -58,11 +59,11 @@ export default function Diet() {
   const [error, setError] = useState(null)
 
   const [goalOpen, setGoalOpen] = useState(false)
-  const [goal, setGoal] = useState(-0.5)
-  const [protein, setProtein] = useState(180)
+  const [goal, setGoal] = useState(-0.5)        // % of bodyweight a week
+  const [protein, setProtein] = useState(2.0)    // g per kg of trend weight
   const [fat, setFat] = useState(100)
   const [savingGoal, setSavingGoal] = useState(false)
-  // 3+ years of training unlocks cuts faster than −0.5 kg/week (server-enforced)
+  // 3+ years of training unlocks a cut faster than −0.75 %/week (server-enforced)
   const [veteran, setVeteran] = useState(false)
   const [settings, setSettings] = useState(null)
   const [fastCutAck, setFastCutAck] = useState(false)
@@ -77,8 +78,8 @@ export default function Diet() {
     apiFetch('/api/diet')
       .then(d => {
         setData(d)
-        setGoal(d.energy.goal_kg_per_week)
-        setProtein(d.energy.protein_target_g)
+        setGoal(d.energy.goal_pct_per_week)
+        setProtein(d.energy.protein_g_per_kg)
         setFat(d.energy.fat_target_g)
       })
       .catch(err => setError(err.message))
@@ -98,8 +99,8 @@ export default function Diet() {
       await apiFetch('/api/settings', {
         method: 'PUT',
         body: JSON.stringify({
-          goal_kg_per_week: Number(goal),
-          protein_target_g: Number(protein),
+          goal_pct_per_week: Number(goal),
+          protein_g_per_kg: Number(protein),
           fat_max_g: Number(fat),
         }),
       })
@@ -128,6 +129,10 @@ export default function Diet() {
 
   const e = data?.energy
   const change = e?.weekly_change_kg
+  // What the slider positions mean today, at the current trend weight
+  const trend = e?.weight_trend_kg ?? null
+  const goalKgNow = trend ? goalKgPerWeek(goal, trend) : null
+  const proteinNow = trend ? proteinGrams(protein, trend, null) : null
 
   return (
     <div className="page">
@@ -150,7 +155,7 @@ export default function Diet() {
               <div className="stat-num" style={{ fontSize: '2.6rem' }}>{fmtNumber(e.calorie_target)}</div>
               <span className="muted">{t('diet.dailyTarget')}</span>
             </div>
-            <div className="inst" style={{ marginTop: 2 }}>{goalText(e.goal_kg_per_week)}</div>
+            <div className="inst" style={{ marginTop: 2 }}>{goalText(e.goal_pct_per_week, trend ? e.goal_kg_per_week : null)}</div>
 
             <hr className="rule" style={{ margin: '1rem 0' }} />
 
@@ -188,14 +193,14 @@ export default function Diet() {
                 <WidgetLabel>{t('diet.weeklyGoal')}</WidgetLabel>
                 <div style={{ margin: '0.5rem 0 0.25rem' }}>
                   <input
-                    type="range" min={minGoal} max="0.5" step="0.01"
+                    type="range" min={minGoal} max={MAX_GOAL} step={PCT_STEP}
                     value={goal}
                     onChange={ev => { setGoal(Number(ev.target.value)); setFastCutAck(false) }}
                     aria-label={t('diet.sliderAria')}
                     style={{ width: '100%', margin: 0 }}
                   />
                   <div className="row" style={{ justifyContent: 'space-between', marginTop: 4 }}>
-                    {[[t('diet.presets.cut', { n: `−${fmtNumber(Math.abs(minGoal), { minimumFractionDigits: 1 })}` }), minGoal], [t('diet.presets.maintain'), 0], [t('diet.presets.bulk'), 0.5]].map(([label, v]) => (
+                    {[[t('diet.presets.cut', { n: `${fmtPct(minGoal)}%` }), minGoal], [t('diet.presets.maintain'), 0], [t('diet.presets.bulk', { n: `${fmtPct(MAX_GOAL)}%` }), MAX_GOAL]].map(([label, v]) => (
                       <button
                         key={label}
                         className="secondary"
@@ -212,10 +217,7 @@ export default function Diet() {
                   </div>
                 </div>
                 <div className="tnum" style={{ textAlign: 'center', margin: '0.35rem 0 1rem', fontSize: '0.95rem' }}>
-                  {t('diet.goalReadout', {
-                    value: `${goal > 0 ? '+' : ''}${fmtNumber(Number(goal), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-                    mode: t(`diet.modes.${goal < 0 ? 'cut' : goal > 0 ? 'bulk' : 'maintain'}`),
-                  })}
+                  {t('diet.goalReadout', { level: goalLevel(goal), both: goalBoth(goal, goalKgNow) })}
                 </div>
                 {fastCut && (
                   <div className="intro-warning" role="note" style={{ margin: '0 0 1rem' }}>
@@ -226,11 +228,18 @@ export default function Diet() {
                     </label>
                   </div>
                 )}
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>{t('diet.proteinG')}</label>
-                    <input type="number" inputMode="numeric" min="0" value={protein} onChange={ev => setProtein(ev.target.value)} />
+                <div className="form-group" style={{ marginBottom: '0.75rem' }}>
+                  <label htmlFor="diet-protein">{t('diet.proteinG')}</label>
+                  <input
+                    id="diet-protein" type="range" min={MIN_PROTEIN} max={MAX_PROTEIN} step={PROTEIN_STEP}
+                    value={protein} onChange={ev => setProtein(Number(ev.target.value))}
+                    aria-label={t('diet.proteinAria')} style={{ width: '100%', margin: 0 }}
+                  />
+                  <div className="tnum" style={{ textAlign: 'center', marginTop: 4, fontSize: '0.95rem' }}>
+                    {proteinReadout(protein, proteinNow)}
                   </div>
+                </div>
+                <div className="form-row">
                   <div className="form-group">
                     <label>{t('diet.fatG')}</label>
                     <input type="number" inputMode="numeric" min={data.fat_min_g} value={fat} onChange={ev => setFat(ev.target.value)} />

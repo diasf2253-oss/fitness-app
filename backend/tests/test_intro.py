@@ -62,25 +62,32 @@ class TestSettingsRules:
         assert put(auth_client, training_days_per_week=8).status_code == 422
 
     def test_fast_cut_needs_three_plus_years(self, auth_client):
-        assert put(auth_client, goal_kg_per_week=-1.0).status_code == 422
-        assert put(auth_client, training_experience="1to3", goal_kg_per_week=-1.0).status_code == 422
-        assert put(auth_client, training_experience="3plus", goal_kg_per_week=-1.0).status_code == 200
-        assert auth_client.get("/api/settings").json()["goal_kg_per_week"] == -1.0
+        assert put(auth_client, goal_pct_per_week=-1.0).status_code == 422
+        r = put(auth_client, training_experience="1to3", goal_pct_per_week=-1.0)
+        assert r.status_code == 422 and r.json()["code"] == "goal_needs_veteran"
+        # −0.75 % is the fastest cut open to everyone
+        assert put(auth_client, training_experience="1to3", goal_pct_per_week=-0.75).status_code == 200
+        assert put(auth_client, training_experience="3plus", goal_pct_per_week=-1.0).status_code == 200
+        assert auth_client.get("/api/settings").json()["goal_pct_per_week"] == -1.0
 
-    def test_goal_range(self, auth_client):
+    def test_bulk_up_to_one_percent_is_open_to_everyone(self, auth_client):
+        assert put(auth_client, training_experience="new", goal_pct_per_week=1.0).status_code == 200
+
+    def test_goal_range_and_steps(self, auth_client):
         put(auth_client, training_experience="3plus")
-        assert put(auth_client, goal_kg_per_week=-1.01).status_code == 422
-        assert put(auth_client, goal_kg_per_week=0.51).status_code == 422
-        assert put(auth_client, goal_kg_per_week=-0.5).status_code == 200
+        assert put(auth_client, goal_pct_per_week=-1.25).status_code == 422
+        assert put(auth_client, goal_pct_per_week=1.25).status_code == 422
+        assert put(auth_client, goal_pct_per_week=-0.3).status_code == 422   # not a 0.25 step
+        assert put(auth_client, goal_pct_per_week=-0.5).status_code == 200
 
     def test_rule_checks_stored_experience_on_partial_save(self, auth_client):
         put(auth_client, training_experience="3plus")
         # Only the goal is sent; the stored 3plus unlocks it.
-        assert put(auth_client, goal_kg_per_week=-0.75).status_code == 200
+        assert put(auth_client, goal_pct_per_week=-1.0).status_code == 200
         # Lowering experience while the fast cut is still set is refused.
         assert put(auth_client, training_experience="1to3").status_code == 422
         # Lowering both together is fine.
-        assert put(auth_client, training_experience="1to3", goal_kg_per_week=-0.5).status_code == 200
+        assert put(auth_client, training_experience="1to3", goal_pct_per_week=-0.75).status_code == 200
 
     def test_seven_days_needs_three_plus_years(self, auth_client):
         assert put(auth_client, training_days_per_week=7).status_code == 422
@@ -96,8 +103,8 @@ class TestSettingsRules:
     def test_intro_finish_payload(self, auth_client):
         """The one PUT the intro sends at the end."""
         r = put(auth_client, sex="female", age=30, height_cm=165, intro_reason="lose_fat",
-                training_experience="3plus", training_days_per_week=7, goal_kg_per_week=-1.0,
-                calorie_target=1600, protein_target_g=120, calorie_floor=1600,
+                training_experience="3plus", training_days_per_week=7, goal_pct_per_week=-1.0,
+                calorie_target=1600, protein_g_per_kg=2.0, calorie_floor=1600,
                 streak_rest_gap=1, tour_seen=False, onboarded=True)
         assert r.status_code == 200, r.text
         assert r.json()["onboarded"] is True
@@ -135,12 +142,12 @@ class TestSyncClamp:
     def test_clamps_locked_choices_for_non_veterans(self, auth_client):
         later = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
         r = auth_client.post("/api/sync/push", json={"tables": {"settings": [{
-            "training_experience": "lt1", "goal_kg_per_week": -1.0,
+            "training_experience": "lt1", "goal_pct_per_week": -1.0,
             "training_days_per_week": 7, "updated_at": later,
         }]}})
         assert r.status_code == 200, r.text
         s = auth_client.get("/api/settings").json()
-        assert s["goal_kg_per_week"] == -0.5
+        assert s["goal_pct_per_week"] == -0.75
         assert s["training_days_per_week"] == 6
 
     def test_clamped_row_comes_back_newer_than_the_device_copy(self, auth_client):
@@ -148,20 +155,20 @@ class TestSyncClamp:
         its unclamped value — server and phone disagree forever."""
         pushed_at = datetime.now(timezone.utc) + timedelta(minutes=5)
         auth_client.post("/api/sync/push", json={"tables": {"settings": [{
-            "training_experience": "lt1", "goal_kg_per_week": -1.0,
+            "training_experience": "lt1", "goal_pct_per_week": -1.0,
             "updated_at": pushed_at.isoformat(),
         }]}})
         row = auth_client.get("/api/sync/pull").json()["tables"]["settings"][0]
-        assert row["goal_kg_per_week"] == -0.5
+        assert row["goal_pct_per_week"] == -0.75
         pulled_at = datetime.fromisoformat(row["updated_at"]).replace(tzinfo=timezone.utc)
         assert pulled_at > pushed_at
 
     def test_veteran_choices_survive_sync(self, auth_client):
         later = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
         auth_client.post("/api/sync/push", json={"tables": {"settings": [{
-            "training_experience": "3plus", "goal_kg_per_week": -1.0,
+            "training_experience": "3plus", "goal_pct_per_week": -1.0,
             "training_days_per_week": 7, "updated_at": later,
         }]}})
         s = auth_client.get("/api/settings").json()
-        assert s["goal_kg_per_week"] == -1.0
+        assert s["goal_pct_per_week"] == -1.0
         assert s["training_days_per_week"] == 7

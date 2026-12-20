@@ -41,7 +41,7 @@ from app.services.health.store import (
 )
 from app.services.training.stats import session_summary
 from app.services.training.streak import streak_snapshot
-from app.services.user_settings import get_or_create_settings
+from app.services.user_settings import get_or_create_settings, effective_targets, trend_weight_for
 
 router = APIRouter(tags=["dashboard"])
 
@@ -146,7 +146,7 @@ def get_dashboard(
     s = get_or_create_settings(db, user_id)
     targets = DashboardTargets(
         calorie_target=s.calorie_target,
-        protein_target_g=s.protein_target_g,
+        protein_target_g=effective_targets(s, trend_weight_for(db, user_id))["protein_target_g"],
         fat_max_g=s.fat_max_g,
         unit_system=s.unit_system,
     )

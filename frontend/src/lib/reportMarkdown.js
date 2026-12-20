@@ -7,15 +7,10 @@
  * (`report.*` / `reportMd.*` keys) with local number and date formats.
  */
 import { fmtDate, fmtNumber, t, term } from '../i18n'
+import { planGoalText } from './goalFormat'
 
 const day = iso => (iso ? fmtDate(iso, { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 const signed = v => `${v > 0 ? '+' : ''}${fmtNumber(v)}`
-
-function goalText(rate) {
-  if (rate < 0) return t('diet.goal.lose', { n: fmtNumber(Math.abs(rate)) })
-  if (rate > 0) return t('diet.goal.gain', { n: fmtNumber(rate) })
-  return t('diet.goal.maintain')
-}
 
 export function localizedReportMarkdown(r) {
   const NONE = t('reportMd.none')
@@ -66,7 +61,7 @@ export function localizedReportMarkdown(r) {
 
   const p = r.plan
   lines.push(`## ${t('report.plan.title')}`, '',
-    t('reportMd.calorieTarget', { kcal: fmtNumber(p.calorie_target), goal: goalText(p.goal_kg_per_week), date: day(p.next_adapt) }))
+    t('reportMd.calorieTarget', { kcal: fmtNumber(p.calorie_target), goal: planGoalText(p), date: day(p.next_adapt) }))
   if (p.volume_flags.length) {
     for (const f of p.volume_flags) {
       lines.push(t('reportMd.flag', {

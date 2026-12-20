@@ -19,7 +19,7 @@ def test_two_word_thing_keeps_its_key(auth_client):
 
 def test_settings_rule_has_code(auth_client):
     auth_client.put("/api/settings", json={"training_experience": "1to3"})
-    r = auth_client.put("/api/settings", json={"goal_kg_per_week": -1.0})
+    r = auth_client.put("/api/settings", json={"goal_pct_per_week": -1.0})
     assert r.status_code == 422
     assert r.json()["code"] == "goal_needs_veteran"
     assert "3+ years" in r.json()["detail"]

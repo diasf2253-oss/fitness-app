@@ -9,9 +9,18 @@ import { streakSnapshot } from './streak'
 import { epley1rm } from './workout'
 import { isoWeekStart, weeklyAverages } from './weight_trend'
 import { addDays, round, todayIso } from './util'
+import { effectiveTargets } from '../goalTargets'
+import { trendWeightFor } from './diet'
 
 const PERIOD_DAYS = { weekly: 7, biweekly: 14 }
 const g = (x) => `${+x}`   // Python's :g — drop trailing .0
+
+/** '−0.75 %/wk ≈ −0.62 kg/wk' ('maintain' at 0) — twin of report.goal_text. */
+export function goalText(pct, kg) {
+  if (!pct) return 'maintain'
+  const sign = x => (x > 0 ? '+' : x < 0 ? '−' : '')
+  return `${sign(pct)}${g(Math.abs(pct))} %/wk ≈ ${sign(kg)}${g(Math.abs(kg))} kg/wk`
+}
 
 async function joinMaps() {
   const [sets, ses, sessions, exercises] = await Promise.all([
@@ -75,10 +84,10 @@ async function bodyweight(end, weeksBack) {
   }
 }
 
-async function dietSection(start, end, settings) {
+async function dietSection(start, end, settings, derived) {
   const rows = (await db.nutrition_day.toArray()).filter(n => n.date >= start && n.date <= end)
   if (rows.length === 0) return null
-  const calT = settings.calorie_target, protT = settings.protein_target_g
+  const calT = settings.calorie_target, protT = derived.protein_target_g
   const calOk = rows.filter(n => n.calories && Math.abs(n.calories - calT) <= 0.10 * calT).length
   const protOk = rows.filter(n => n.protein_g && n.protein_g >= 0.90 * protT).length
   const n = rows.length
@@ -137,6 +146,7 @@ async function buildReport(period = 'weekly') {
   const start = addDays(today, -(days - 1))
 
   const settings = (await db.settings.get(1)) || {}
+  const derived = effectiveTargets(settings, await trendWeightFor())
   const streak = await streakSnapshot()
   const prs = await periodPrs(start, today)
 
@@ -146,11 +156,12 @@ async function buildReport(period = 'weekly') {
     prs: { items: prs, count: prs.length },
     streak: { current: streak.current, longest: streak.longest, alive: streak.alive, at_risk: streak.at_risk },
     bodyweight: await bodyweight(today, weeksBack),
-    diet: await dietSection(start, today, settings),
+    diet: await dietSection(start, today, settings, derived),
     sleep: await sleepSection(start, today, days),
     plan: {
       calorie_target: settings.calorie_target ?? 2400,
-      goal_kg_per_week: settings.goal_kg_per_week ?? 0.5,
+      goal_pct_per_week: derived.goal_pct_per_week,
+      goal_kg_per_week: derived.goal_kg_per_week,
       next_adapt: addDays(isoWeekStart(today), 7),
       volume_flags: await currentWeekVolumeFlags(settings, today),
     },
@@ -206,7 +217,7 @@ export function reportMarkdown(r) {
 
   const p = r.plan
   lines.push('## Plan for next week', '',
-    `- Calorie target: **${p.calorie_target} kcal** (aiming to lose ${p.goal_kg_per_week} kg/wk; next adapt ${p.next_adapt})`)
+    `- Calorie target: **${p.calorie_target} kcal** (goal ${goalText(p.goal_pct_per_week, p.goal_kg_per_week)}; next adapt ${p.next_adapt})`)
   if (p.volume_flags.length) {
     for (const f of p.volume_flags) {
       lines.push(`- ${f.muscle}: ${f.count} sets — **${f.status}** target (${f.low}–${f.high})`)

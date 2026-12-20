@@ -7,14 +7,17 @@
  * Also used by the UI (intro, Diet page) to know what to lock.
  */
 import { MIN_CALORIES } from './startingTarget'
+import {
+  MAX_PCT, MAX_PROTEIN, MIN_PCT, MIN_PROTEIN, SAFE_MIN_PCT, isPctStep, isProteinStep, pctFromKg, ratioFromGrams,
+} from './goalTargets'
 import { CURRENCIES, GROUPS, PREFERENCE_EXCLUDES, PROTEIN_PREFS, STYLES, foodIndex } from './mealPlan'
 
-/** Experience level that unlocks −1.0 kg/week and 7 training days. */
+/** Experience level that unlocks −1.0 %/week and 7 training days. */
 export const VETERAN = '3plus'
-/** A goal below this (a faster cut) needs VETERAN. */
-export const SAFE_MIN_GOAL = -0.5
-export const MIN_GOAL = -1.0
-export const MAX_GOAL = 0.5
+/** A weekly goal (% of bodyweight) below this — a faster cut — needs VETERAN. */
+export const SAFE_MIN_GOAL = SAFE_MIN_PCT
+export const MIN_GOAL = MIN_PCT
+export const MAX_GOAL = MAX_PCT
 export const TRAINING_EXPERIENCE = ['new', 'lt1', '1to3', VETERAN]
 export const INTRO_REASONS = ['lose_fat', 'build_muscle', 'get_stronger', 'get_healthier', 'exploring']
 /** Interface languages (null = English). Same list as src/i18n LANGUAGES and the server's LANGUAGES. */
@@ -30,8 +33,19 @@ function fieldError(body) {
     return ['calorie_target', `calorie_target must be at least ${MIN_CALORIES}`]
   if (has('calorie_floor') && body.calorie_floor < MIN_CALORIES)
     return ['calorie_floor', `calorie_floor must be at least ${MIN_CALORIES}`]
-  if (has('goal_kg_per_week') && (body.goal_kg_per_week < MIN_GOAL || body.goal_kg_per_week > MAX_GOAL))
-    return ['goal_kg_per_week', `goal_kg_per_week must be between ${MIN_GOAL} and ${MAX_GOAL}`]
+  if (has('goal_pct_per_week') && (body.goal_pct_per_week < MIN_GOAL || body.goal_pct_per_week > MAX_GOAL))
+    return ['goal_pct_per_week', `goal_pct_per_week must be between ${MIN_GOAL} and ${MAX_GOAL}`]
+  if (has('goal_pct_per_week') && !isPctStep(body.goal_pct_per_week))
+    return ['goal_pct_per_week', 'goal_pct_per_week moves in steps of 0.25']
+  if (has('protein_g_per_kg') && (body.protein_g_per_kg < MIN_PROTEIN || body.protein_g_per_kg > MAX_PROTEIN))
+    return ['protein_g_per_kg', `protein_g_per_kg must be between ${MIN_PROTEIN} and ${MAX_PROTEIN}`]
+  if (has('protein_g_per_kg') && !isProteinStep(body.protein_g_per_kg))
+    return ['protein_g_per_kg', 'protein_g_per_kg moves in steps of 0.1']
+  // Legacy fields (older screens): still range-checked, then converted to the ratios.
+  if (has('goal_kg_per_week') && (body.goal_kg_per_week < -1.0 || body.goal_kg_per_week > 0.5))
+    return ['goal_kg_per_week', 'goal_kg_per_week must be between -1 and 0.5']
+  if (has('protein_target_g') && !(body.protein_target_g >= 0 && body.protein_target_g <= 600))
+    return ['protein_target_g', 'protein_target_g must be 0–600']
   if (has('training_days_per_week') &&
       !(Number.isInteger(body.training_days_per_week) && body.training_days_per_week >= 0 && body.training_days_per_week <= 7))
     return ['training_days_per_week', 'training_days_per_week must be 0–7']
@@ -136,7 +150,7 @@ export function dietPlanError(plan) {
 
 /** English text for each cross-field rule code (twin of SETTINGS_RULE_MESSAGES). */
 export const SETTINGS_RULE_MESSAGES = {
-  goal_needs_veteran: 'A goal faster than −0.5 kg/week needs 3+ years of training.',
+  goal_needs_veteran: 'A goal faster than −0.75% of bodyweight a week needs 3+ years of training.',
   days_needs_veteran: 'Training 7 days a week needs 3+ years of training.',
   fat_below_minimum: "Fat can't go below {min} g a day.",
   unknown_food: "This plan uses a food that doesn't exist ({food}).",
@@ -156,20 +170,41 @@ export function fatMinimumError(body, fatMin) {
  *  (mirrors settings_rule_error). */
 export function settingsRuleError(merged) {
   const veteran = isVeteran(merged.training_experience)
-  if (merged.goal_kg_per_week != null && merged.goal_kg_per_week < SAFE_MIN_GOAL && !veteran)
+  if (merged.goal_pct_per_week != null && merged.goal_pct_per_week < SAFE_MIN_GOAL && !veteran)
     return 'goal_needs_veteran'
   if (merged.training_days_per_week === 7 && !veteran)
     return 'days_needs_veteran'
   return null
 }
 
-/** Everything the server would refuse for this save as { code, detail, params }, or null. */
-export function settingsSaveError(stored, body) {
+/**
+ * An older screen's body still carrying kg/week or protein grams, turned into
+ * the ratios (twin of user_settings.convert_legacy_changes). A ratio sent in
+ * the same body wins; grams with no weight stay as the fallback grams.
+ */
+export function convertLegacyChanges(body, trendKg) {
+  const out = { ...body }
+  const kg = out.goal_kg_per_week
+  delete out.goal_kg_per_week
+  if (kg != null && out.goal_pct_per_week == null) out.goal_pct_per_week = pctFromKg(kg, trendKg, true)[0]
+  const grams = out.protein_target_g
+  delete out.protein_target_g
+  if (grams != null && out.protein_g_per_kg == null) {
+    if (trendKg) out.protein_g_per_kg = ratioFromGrams(grams, trendKg)[0]
+    else out.protein_target_g = grams
+  }
+  return out
+}
+
+/** Everything the server would refuse for this save as { code, detail, params }, or null.
+ *  `body` has already been through convertLegacyChanges (the handler does that after
+ *  the field checks, so pass the raw body here and the converted one as `converted`). */
+export function settingsSaveError(stored, body, converted = body) {
   const field = fieldError(body)
   if (field && (field[0] === 'calorie_target' || field[0] === 'calorie_floor'))
     return { code: 'calorie_min', detail: field[1], params: { min: MIN_CALORIES } }
   if (field) return { code: 'invalid', detail: field[1], params: { fields: [field[0]] } }
-  const code = settingsRuleError({ ...stored, ...body })
+  const code = settingsRuleError({ ...stored, ...converted })
   if (code) return { code, detail: SETTINGS_RULE_MESSAGES[code], params: {} }
   if (DIET_FOOD_FIELDS.some(f => body[f] !== undefined)) {
     const food = unknownFood({ ...stored, ...body })

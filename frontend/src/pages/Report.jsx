@@ -11,6 +11,7 @@ import PageHero from '../components/ui/PageHero'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import { localizedReportMarkdown } from '../lib/reportMarkdown'
 import { useT } from '../i18n/I18nProvider'
+import { planGoalText } from '../lib/goalFormat'
 
 function Section({ title, aside, children }) {
   return (
@@ -156,7 +157,7 @@ export default function Report() {
             <p style={{ fontSize: '0.9rem', margin: '0 0 0.5rem' }}>
               {t('report.plan.calorie', { value: <strong>{fmtNumber(r.plan.calorie_target)} kcal</strong> })}
               <span className="muted">{t('report.plan.goal', {
-                goal: `${r.plan.goal_kg_per_week > 0 ? '+' : ''}${fmtNumber(r.plan.goal_kg_per_week)}`,
+                goal: planGoalText(r.plan),
                 date: r.plan.next_adapt ? fmtDate(r.plan.next_adapt, { day: 'numeric', month: 'short' }) : '—',
               })}</span>
             </p>

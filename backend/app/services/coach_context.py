@@ -29,7 +29,7 @@ from app.models import (
     Set as SetModel,
 )
 from app.services.insights import period_metrics
-from app.services.user_settings import get_or_create_settings
+from app.services.user_settings import effective_targets, get_or_create_settings, trend_weight_for
 
 
 def _recent_training(db: DBSession, today: date, user_id: int, days: int = 14) -> list[str]:
@@ -95,15 +95,16 @@ def build_context(db: DBSession, user_id: int) -> str:
     nut = db.query(NutritionDay).filter(
         NutritionDay.user_id == user_id, NutritionDay.date == today
     ).first()
+    protein_t = effective_targets(s, trend_weight_for(db, user_id))["protein_target_g"]
     if nut:
         parts.append(
             f"Today's intake: {round(nut.calories)} kcal "
             f"(target {s.calorie_target}), protein {round(nut.protein_g)} g "
-            f"(target {s.protein_target_g}), carbs {round(nut.carbs_g)} g, fat {round(nut.fat_g)} g."
+            f"(target {protein_t}), carbs {round(nut.carbs_g)} g, fat {round(nut.fat_g)} g."
         )
     else:
         parts.append(
-            f"Nutrition targets: {s.calorie_target} kcal, {s.protein_target_g} g protein, "
+            f"Nutrition targets: {s.calorie_target} kcal, {protein_t} g protein, "
             f"{s.fat_max_g} g fat cap. Nothing logged today yet."
         )
 

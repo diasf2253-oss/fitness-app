@@ -29,11 +29,13 @@ import { isIOS } from './health/HealthSync'
 import { Bars, Icon } from './onboarding/IntroIcons'
 import {
   AGGRESSIVE_CUT, CUT_WARNING, DAYS_WARNING, SPEEDS, STAGES, UPPER_LOWER_REQUEST, caloriesValue, canContinue, goalLabel,
-  initialAnswers, planDefaults, planReasons, proteinValue, settingsPayload, stageOf,
+  initialAnswers, planDefaults, planProteinGrams, planReasons, settingsPayload, stageOf,
   fmtRate, suggestsUpperLower, visibleSteps, weightValue, withExperience, withGoal,
   DIETARY_PREFS, togglePref,
 } from './onboarding/introLogic'
 import { useT } from '../i18n/I18nProvider'
+import { MAX_PROTEIN, MIN_PROTEIN, PROTEIN_STEP } from '../local/goalTargets'
+import { goalLevel, proteinReadout } from '../lib/goalFormat'
 
 // Copy: intro.q.<step>.title / .sub in the message files.
 // [value, label key, icon] — the labels are message keys.
@@ -56,10 +58,6 @@ const EXPERIENCE = [
   ['1to3', 'intro.experience.1to3', 3],
   ['3plus', 'intro.experience.3plus', 4],
 ]
-const SPEED_LABELS = {
-  '-0.25': 'intro.speeds.steady', '-0.5': 'intro.speeds.moderate', '-1': 'intro.speeds.aggressive',
-  '0.25': 'intro.speeds.leanBulk', '0.5': 'intro.speeds.fasterBulk',
-}
 
 export default function Onboarding({ onDone }) {
   const { t } = useT()
@@ -87,7 +85,7 @@ export default function Onboarding({ onDone }) {
     setStep(to)
   }
 
-  const planOk = plan && caloriesValue(plan.calories) !== null && proteinValue(plan.protein) !== null
+  const planOk = plan && caloriesValue(plan.calories) !== null
   const ready = step === 'health' ? true : step === 'plan' ? planOk : canContinue(step, a)
 
   async function save() {
@@ -285,7 +283,7 @@ function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) 
                 locked={v === AGGRESSIVE_CUT && !veteran}
                 onSelect={() => set({ speed: v, speedAck: false })}
                 icon={<Bars level={i + 1} of={options.length} />}
-                label={fmtRate(v)} hint={t(SPEED_LABELS[String(v)])} />
+                label={fmtRate(v, weightValue(a))} hint={goalLevel(v)} />
             ))}
           </div>
           {a.speed === AGGRESSIVE_CUT && (
@@ -386,7 +384,6 @@ function PlanSummary({ a, plan, setPlan, routineCreated }) {
   const { t, fmtNumber } = useT()
   const reasons = planReasons(a)
   const calBad = caloriesValue(plan.calories) === null
-  const protBad = proteinValue(plan.protein) === null
   return (
     <div className="col" style={{ gap: '0.75rem' }}>
       <div className="intro-plan-card">
@@ -403,15 +400,12 @@ function PlanSummary({ a, plan, setPlan, routineCreated }) {
         </p>
         <label className="intro-plan-row" htmlFor="plan-protein">
           <span className="intro-plan-name">{t('intro.plan.protein')}</span>
-          <span className="intro-plan-input">
-            <input id="plan-protein" type="text" inputMode="numeric" value={plan.protein}
-              aria-invalid={protBad} onChange={e => setPlan(p => ({ ...p, protein: e.target.value }))} />
-            <span className="intro-unit">g</span>
-          </span>
+          <span className="intro-plan-input tnum">{proteinReadout(plan.protein, planProteinGrams(a, plan.protein))}</span>
         </label>
-        <p className={`intro-hint${protBad ? ' is-error' : ''}`}>
-          {protBad ? t('intro.plan.proteinBad') : reasons.protein}
-        </p>
+        <input id="plan-protein" type="range" min={MIN_PROTEIN} max={MAX_PROTEIN} step={PROTEIN_STEP}
+          value={plan.protein} aria-label={t('diet.proteinAria')} style={{ width: '100%', margin: '0.25rem 0 0' }}
+          onChange={e => setPlan(p => ({ ...p, protein: Number(e.target.value) }))} />
+        <p className="intro-hint">{reasons.protein}</p>
       </div>
 
       <div className="intro-plan-card intro-plan-goal">

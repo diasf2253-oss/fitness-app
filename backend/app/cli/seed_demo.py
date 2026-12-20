@@ -56,6 +56,8 @@ from app.models import (
     WeightLog,
 )
 from app.services.training.muscles import suggest_muscle_group
+from app.services.diet.goal_targets import pct_from_kg, ratio_from_grams
+from app.services.user_settings import trend_weight_for
 
 DEMO_EMAIL = "demo@example.com"
 DEMO_PASSWORD = "demo-password-123"   # the Supabase login you create for it (see above)
@@ -240,6 +242,13 @@ def seed_demo() -> None:
             if rng.random() < 0.7:
                 db.add(TrackerLog(tracker_id=meditate.id, date=d, value_num=1))
         db.add(TrackerLog(tracker_id=journal.id, date=today, value_text="Felt strong on bench today."))
+
+        # ---- Goal + protein as ratios of the trend weight (−0.25 kg/wk, 170 g) ----
+        db.flush()
+        settings_row = db.query(AppSettings).filter(AppSettings.user_id == uid).one()
+        trend = trend_weight_for(db, uid)
+        settings_row.goal_pct_per_week, _ = pct_from_kg(settings_row.goal_kg_per_week, trend, veteran=False)
+        settings_row.protein_g_per_kg, _ = ratio_from_grams(settings_row.protein_target_g, trend)
 
         db.commit()
         print(f"Demo account ready: {DEMO_EMAIL} (sign in via Supabase as {DEMO_EMAIL} / {DEMO_PASSWORD})")

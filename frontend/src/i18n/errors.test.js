@@ -61,7 +61,7 @@ describe('the twin throws the same codes as the server', () => {
   })
 
   it('settings rules', () => {
-    expect(settingsSaveError({ training_experience: '1to3' }, { goal_kg_per_week: -1.0 }).code).toBe('goal_needs_veteran')
+    expect(settingsSaveError({ training_experience: '1to3' }, { goal_pct_per_week: -1.0 }).code).toBe('goal_needs_veteran')
     expect(settingsSaveError({}, { training_days_per_week: 7 }).code).toBe('days_needs_veteran')
     expect(settingsSaveError({}, { calorie_floor: 1500 })).toMatchObject({ code: 'calorie_min', params: { min: 1600 } })
     expect(settingsSaveError({}, { training_days_per_week: 9 })).toMatchObject({ code: 'invalid', params: { fields: ['training_days_per_week'] } })

@@ -248,6 +248,10 @@
       "addDislike": "Adicionar um alimento que você não come…",
       "tracking": "Contar refeições marcadas",
       "trackingHint": "As refeições marcadas viram a nutrição do dia e valem mais que o Apple Saúde."
+    },
+    "protein": {
+      "title": "Proteína",
+      "hint": "Gramas de proteína por kg do seu peso de tendência (a média semanal das suas pesagens). 1,8–2,2 g/kg cobre o que o ganho e a manutenção de músculo precisam."
     }
   },
   "units": {
@@ -348,13 +352,6 @@
       "1to3": "1–3 anos",
       "3plus": "3+ anos"
     },
-    "speeds": {
-      "steady": "Constante",
-      "moderate": "Moderado",
-      "aggressive": "Agressivo",
-      "leanBulk": "Bulking limpo",
-      "fasterBulk": "Bulking mais rápido"
-    },
     "days": {
       "label": {
         "one": "{count} dia",
@@ -380,7 +377,6 @@
     "plan": {
       "calories": "Calorias",
       "protein": "Proteína",
-      "proteinBad": "Digite um número inteiro de gramas.",
       "goal": "Objetivo",
       "upperLower": "Sugestão: Upper/Lower em 4 dias",
       "upperLowerCreated": "Já criado — você pode mudar isso na página Rotinas.",
@@ -401,10 +397,10 @@
         "one": "Com base no seu porte, {count} dia de treino e {goal}",
         "other": "Com base no seu porte, {count} dias de treino e {goal}"
       },
-      "protein": "2 g por kg dos seus {weight} kg de peso corporal"
+      "protein": "Por kg dos seus {weight} kg de peso corporal — acompanha seu peso conforme ele muda"
     },
     "warnings": {
-      "cut": "Perder 1 kg por semana é agressivo, mesmo para quem treina há anos. Você pode perder músculo, dormir pior, se recuperar mais devagar, ficar sem energia e com muita fome, e ter alterações hormonais (ex.: testosterona mais baixa ou menstruação irregular). Use só em fases curtas e desacelere se a força ou o sono caírem.",
+      "cut": "Perder 1% do peso corporal por semana é agressivo, mesmo para quem treina há anos. Você pode perder músculo, dormir pior, se recuperar mais devagar, ficar sem energia e com muita fome, e ter alterações hormonais (ex.: testosterona mais baixa ou menstruação irregular). Use só em fases curtas e desacelere se a força ou o sono caírem.",
       "days": "Treinar todo dia não deixa nenhum dia inteiro de recuperação. Isso aumenta o risco de lesões por sobrecarga, estagnação e sono ruim. Mantenha algumas sessões leves e preste atenção a dores nas articulações ou cansaço."
     },
     "dietPrefs": {
@@ -736,9 +732,7 @@
     "ceiling": " · teto {n}",
     "dailyTarget": "kcal · meta diária",
     "goal": {
-      "lose": "Meta: perder {n} kg / semana",
-      "gain": "Meta: ganhar {n} kg / semana",
-      "maintain": "Mantendo o peso"
+      "line": "{level} · {both}"
     },
     "weeklyChange": "mudança semanal",
     "trendWeight": "peso de tendência",
@@ -758,19 +752,14 @@
       }
     },
     "weeklyGoal": "objetivo semanal",
-    "sliderAria": "Objetivo semanal de peso (kg por semana)",
+    "sliderAria": "Objetivo semanal de peso (% do peso corporal por semana)",
     "presets": {
       "cut": "Cutting {n}",
       "maintain": "Manter 0",
-      "bulk": "Bulking +0,5"
+      "bulk": "Bulking {n}"
     },
-    "goalReadout": "{value} kg / semana · {mode}",
-    "modes": {
-      "cut": "cutting",
-      "bulk": "bulking",
-      "maintain": "manter"
-    },
-    "proteinG": "Proteína (g)",
+    "goalReadout": "{level} · {both}",
+    "proteinG": "Proteína (g por kg de peso corporal)",
     "fatG": "Gordura (g)",
     "moves": "A meta se move ±100 kcal por semana rumo a esse objetivo — nunca fica abaixo do mínimo de {floor} kcal.",
     "saveGoal": "Salvar objetivo",
@@ -780,7 +769,7 @@
       "protein": "proteína",
       "fat": "gordura",
       "carbs": "carboidratos",
-      "note": "Proteína e gordura ficam fixas; os carboidratos variam para completar as calorias restantes conforme a meta se ajusta. Edite em “Mudar objetivo”."
+      "note": "A proteína acompanha seu peso de tendência (g por kg) e a gordura fica fixa; os carboidratos variam para completar as calorias restantes conforme a meta se ajusta. Edite em “Mudar objetivo” ou em Ajustes."
     },
     "activity": {
       "title": "Atividade",
@@ -954,7 +943,8 @@
       "addOffPlan": "+ Alimento fora do plano",
       "eaten": "{kcal} / {target} kcal · {p} g de proteína",
       "offPlanShort": "hoje"
-    }
+    },
+    "proteinAria": "Proteína, gramas por kg de peso corporal"
   },
   "activities": {
     "football": "Futebol",
@@ -1300,7 +1290,7 @@
     "plan": {
       "title": "Plano para a próxima semana",
       "calorie": "Meta de calorias {value}",
-      "goal": " · objetivo {goal} kg/sem · próximo ajuste {date}",
+      "goal": " · objetivo {goal} · próximo ajuste {date}",
       "onTrack": "Volume dentro da meta em todos os grupos musculares esta semana.",
       "flag": "{count} séries · {status} ({low}–{high})",
       "status": {
@@ -1364,7 +1354,7 @@
     "unknown_template": "Essa divisão pronta não está disponível.",
     "name_required": "Dê um nome primeiro.",
     "note_required": "Escreva a nota primeiro.",
-    "goal_needs_veteran": "Um objetivo mais rápido que −0,5 kg/semana exige 3+ anos de treino.",
+    "goal_needs_veteran": "Um objetivo mais rápido que −0,75% do peso corporal por semana exige 3+ anos de treino.",
     "days_needs_veteran": "Treinar 7 dias por semana exige 3+ anos de treino.",
     "calorie_min": "As metas de calorias não podem ficar abaixo de {min} kcal.",
     "invalid": "Esse valor não é permitido: {fields}.",
@@ -1450,6 +1440,23 @@
     "status": {
       "under": "abaixo",
       "over": "acima"
+    }
+  },
+  "goalFmt": {
+    "pct": "{pct}% por semana",
+    "both": "{pct}% ≈ {kg} kg/semana",
+    "pctOnly": "{pct}% por semana · registre seu peso para ver em kg",
+    "protein": "{ratio} g/kg = {grams} g hoje",
+    "proteinNoWeight": "{ratio} g/kg · registre seu peso para ver em gramas",
+    "levels": {
+      "aggressiveCut": "Cutting agressivo",
+      "moderateCut": "Cutting moderado",
+      "easyCut": "Cutting leve",
+      "gentleCut": "Cutting suave",
+      "maintain": "Manter",
+      "leanBulk": "Bulking limpo",
+      "bulk": "Bulking",
+      "fastBulk": "Bulking rápido"
     }
   }
 }
