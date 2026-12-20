@@ -1344,7 +1344,17 @@
     },
     "noTagged": "Shown on the body map for anatomy, but no exercises are tagged to it yet — it can't rank.",
     "noLifts": "No logged lifts for this muscle yet — its rank is the average of every exercise you train it with.",
-    "e1rmLine": "{n} kg 1RM · {set}"
+    "e1rmLine": "{n} kg 1RM · {set}",
+    "notRankedYet": "Not ranked yet",
+    "howToRank": "Log a weighted set of any exercise that trains this muscle — your best set gives it a rank.",
+    "nextDivision": "Next: {rank}",
+    "topOfLadder": "Top of the ladder",
+    "lpProgress": "{n} / 100 LP",
+    "showDetails": "{rank} — show details",
+    "notRankedCount": {
+      "one": "+ {count} muscle not ranked yet",
+      "other": "+ {count} muscles not ranked yet"
+    }
   },
   "errors": {
     "not_found": "{what} not found — it may have been deleted on another device.",

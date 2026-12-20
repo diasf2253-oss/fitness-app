@@ -1344,7 +1344,17 @@
     },
     "noTagged": "Zur Anatomie auf der Karte, aber noch keine Übungen zugeordnet — kann keinen Rang haben.",
     "noLifts": "Noch keine Übungen für diesen Muskel eingetragen — sein Rang ist der Durchschnitt aller Übungen, mit denen du ihn trainierst.",
-    "e1rmLine": "{n} kg 1RM · {set}"
+    "e1rmLine": "{n} kg 1RM · {set}",
+    "notRankedYet": "Noch kein Rang",
+    "howToRank": "Trage einen Satz mit Gewicht für eine Übung ein, die diesen Muskel trainiert — dein bester Satz bestimmt den Rang.",
+    "nextDivision": "Nächste: {rank}",
+    "topOfLadder": "Ganz oben auf der Leiter",
+    "lpProgress": "{n} / 100 LP",
+    "showDetails": "{rank} — Details anzeigen",
+    "notRankedCount": {
+      "one": "+ {count} Muskel noch ohne Rang",
+      "other": "+ {count} Muskeln noch ohne Rang"
+    }
   },
   "errors": {
     "not_found": "{what} nicht gefunden — vielleicht auf einem anderen Gerät gelöscht.",

@@ -1,0 +1,448 @@
+{
+ "bodyweight": 77.1,
+ "sex": "male",
+ "tiers": [
+  "Wood",
+  "Bronze",
+  "Silver",
+  "Gold",
+  "Platinum",
+  "Diamond",
+  "Champion",
+  "Titan",
+  "Olympian"
+ ],
+ "tier_colors": {
+  "Wood": "#7c6a52",
+  "Bronze": "#b06b2c",
+  "Silver": "#b8c0c8",
+  "Gold": "#e3b341",
+  "Platinum": "#45c2b1",
+  "Diamond": "#54a8e8",
+  "Champion": "#a85cd6",
+  "Titan": "#e2556a",
+  "Olympian": "#f4d35e"
+ },
+ "unranked_color": "#3a423c",
+ "body_parts": [
+  {
+   "muscle": "Chest",
+   "ranked": true,
+   "color": "#e3b341",
+   "tracked": true,
+   "n_exercises": 5,
+   "exercises": [
+    {
+     "exercise_name": "Dumbbell Bench Press",
+     "equipment": "dumbbell",
+     "best_1rm": 45.5,
+     "best_set": "32.5 kg \u00d7 15",
+     "relative": 0.59,
+     "score": 1.23,
+     "tier": "Platinum",
+     "tier_index": 4,
+     "division": "I",
+     "lp": 69,
+     "color": "#45c2b1"
+    },
+    {
+     "exercise_name": "Incline Dumbbell Press",
+     "equipment": "dumbbell",
+     "best_1rm": 38.5,
+     "best_set": "27.5 kg \u00d7 12",
+     "relative": 0.5,
+     "score": 1.19,
+     "tier": "Platinum",
+     "tier_index": 4,
+     "division": "I",
+     "lp": 8,
+     "color": "#45c2b1"
+    },
+    {
+     "exercise_name": "Barbell Bench Press",
+     "equipment": "barbell",
+     "best_1rm": 96.0,
+     "best_set": "80 kg \u00d7 6",
+     "relative": 1.25,
+     "score": 1.0,
+     "tier": "Gold",
+     "tier_index": 3,
+     "division": "II",
+     "lp": 80,
+     "color": "#e3b341"
+    },
+    {
+     "exercise_name": "Incline Barbell Press",
+     "equipment": "barbell",
+     "best_1rm": 83.3,
+     "best_set": "62.5 kg \u00d7 10",
+     "relative": 1.08,
+     "score": 1.03,
+     "tier": "Gold",
+     "tier_index": 3,
+     "division": "I",
+     "lp": 54,
+     "color": "#e3b341"
+    },
+    {
+     "exercise_name": "Cable Fly",
+     "equipment": "cable",
+     "best_1rm": 24.5,
+     "best_set": "17.5 kg \u00d7 12",
+     "relative": 0.32,
+     "score": 0.76,
+     "tier": "Bronze",
+     "tier_index": 1,
+     "division": "I",
+     "lp": 69,
+     "color": "#b06b2c"
+    }
+   ],
+   "score": 1.04,
+   "tier": "Gold",
+   "tier_index": 3,
+   "division": "I",
+   "lp": 82,
+   "relative_strength": 1.04
+  },
+  {
+   "muscle": "Back",
+   "ranked": true,
+   "color": "#b06b2c",
+   "tracked": true,
+   "n_exercises": 4,
+   "exercises": [
+    {
+     "exercise_name": "Barbell Row",
+     "equipment": "barbell",
+     "best_1rm": 90.0,
+     "best_set": "75 kg \u00d7 6",
+     "relative": 1.17,
+     "score": 0.97,
+     "tier": "Gold",
+     "tier_index": 3,
+     "division": "II",
+     "lp": 28,
+     "color": "#e3b341"
+    },
+    {
+     "exercise_name": "Lat Pulldown",
+     "equipment": "cable",
+     "best_1rm": 85.4,
+     "best_set": "62.5 kg \u00d7 11",
+     "relative": 1.11,
+     "score": 0.92,
+     "tier": "Gold",
+     "tier_index": 3,
+     "division": "III",
+     "lp": 18,
+     "color": "#e3b341"
+    },
+    {
+     "exercise_name": "Seated Cable Row",
+     "equipment": "cable",
+     "best_1rm": 80.5,
+     "best_set": "57.5 kg \u00d7 14",
+     "relative": 1.04,
+     "score": 0.87,
+     "tier": "Silver",
+     "tier_index": 2,
+     "division": "I",
+     "lp": 0,
+     "color": "#b8c0c8"
+    },
+    {
+     "exercise_name": "Deadlift",
+     "equipment": "barbell",
+     "best_1rm": 40.8,
+     "best_set": "35 kg \u00d7 5",
+     "relative": 0.53,
+     "score": 0.26,
+     "tier": "Wood",
+     "tier_index": 0,
+     "division": "II",
+     "lp": 44,
+     "color": "#7c6a52"
+    }
+   ],
+   "score": 0.76,
+   "tier": "Bronze",
+   "tier_index": 1,
+   "division": "I",
+   "lp": 67,
+   "relative_strength": 0.76
+  },
+  {
+   "muscle": "Shoulders",
+   "ranked": true,
+   "color": "#45c2b1",
+   "tracked": true,
+   "n_exercises": 3,
+   "exercises": [
+    {
+     "exercise_name": "Overhead Press (Barbell)",
+     "equipment": "barbell",
+     "best_1rm": 66.5,
+     "best_set": "47.5 kg \u00d7 12",
+     "relative": 0.86,
+     "score": 1.08,
+     "tier": "Platinum",
+     "tier_index": 4,
+     "division": "III",
+     "lp": 42,
+     "color": "#45c2b1"
+    },
+    {
+     "exercise_name": "Dumbbell Shoulder Press",
+     "equipment": "dumbbell",
+     "best_1rm": 31.5,
+     "best_set": "22.5 kg \u00d7 13",
+     "relative": 0.41,
+     "score": 1.2,
+     "tier": "Platinum",
+     "tier_index": 4,
+     "division": "I",
+     "lp": 27,
+     "color": "#45c2b1"
+    },
+    {
+     "exercise_name": "Rear Delt Fly",
+     "equipment": "dumbbell",
+     "best_1rm": 17.5,
+     "best_set": "12.5 kg \u00d7 20",
+     "relative": 0.23,
+     "score": 1.13,
+     "tier": "Platinum",
+     "tier_index": 4,
+     "division": "II",
+     "lp": 27,
+     "color": "#45c2b1"
+    }
+   ],
+   "score": 1.14,
+   "tier": "Platinum",
+   "tier_index": 4,
+   "division": "II",
+   "lp": 30,
+   "relative_strength": 1.14
+  },
+  {
+   "muscle": "Biceps",
+   "ranked": false,
+   "color": "#3a423c",
+   "tracked": true,
+   "n_exercises": 0,
+   "exercises": []
+  },
+  {
+   "muscle": "Triceps",
+   "ranked": false,
+   "color": "#3a423c",
+   "tracked": true,
+   "n_exercises": 0,
+   "exercises": []
+  },
+  {
+   "muscle": "Quads",
+   "ranked": true,
+   "color": "#b06b2c",
+   "tracked": true,
+   "n_exercises": 4,
+   "exercises": [
+    {
+     "exercise_name": "Bulgarian Split Squat",
+     "equipment": "dumbbell",
+     "best_1rm": 49.0,
+     "best_set": "35 kg \u00d7 12",
+     "relative": 0.64,
+     "score": 1.16,
+     "tier": "Platinum",
+     "tier_index": 4,
+     "division": "II",
+     "lp": 58,
+     "color": "#45c2b1"
+    },
+    {
+     "exercise_name": "Barbell Squat",
+     "equipment": "barbell",
+     "best_1rm": 123.0,
+     "best_set": "102.5 kg \u00d7 6",
+     "relative": 1.6,
+     "score": 0.91,
+     "tier": "Silver",
+     "tier_index": 2,
+     "division": "I",
+     "lp": 92,
+     "color": "#b8c0c8"
+    },
+    {
+     "exercise_name": "Leg Press",
+     "equipment": "machine",
+     "best_1rm": 49.0,
+     "best_set": "35 kg \u00d7 15",
+     "relative": 0.64,
+     "score": 0.16,
+     "tier": "Wood",
+     "tier_index": 0,
+     "division": "III",
+     "lp": 87,
+     "color": "#7c6a52"
+    },
+    {
+     "exercise_name": "Hack Squat",
+     "equipment": "machine",
+     "best_1rm": 49.0,
+     "best_set": "35 kg \u00d7 12",
+     "relative": 0.64,
+     "score": 0.23,
+     "tier": "Wood",
+     "tier_index": 0,
+     "division": "II",
+     "lp": 24,
+     "color": "#7c6a52"
+    }
+   ],
+   "score": 0.61,
+   "tier": "Bronze",
+   "tier_index": 1,
+   "division": "III",
+   "lp": 85,
+   "relative_strength": 0.61
+  },
+  {
+   "muscle": "Hamstrings",
+   "ranked": true,
+   "color": "#b8c0c8",
+   "tracked": true,
+   "n_exercises": 2,
+   "exercises": [
+    {
+     "exercise_name": "Romanian Deadlift",
+     "equipment": "barbell",
+     "best_1rm": 130.0,
+     "best_set": "97.5 kg \u00d7 10",
+     "relative": 1.69,
+     "score": 1.05,
+     "tier": "Platinum",
+     "tier_index": 4,
+     "division": "III",
+     "lp": 6,
+     "color": "#45c2b1"
+    },
+    {
+     "exercise_name": "Leg Curl (Lying)",
+     "equipment": "machine",
+     "best_1rm": 49.0,
+     "best_set": "35 kg \u00d7 14",
+     "relative": 0.64,
+     "score": 0.64,
+     "tier": "Bronze",
+     "tier_index": 1,
+     "division": "II",
+     "lp": 12,
+     "color": "#b06b2c"
+    }
+   ],
+   "score": 0.84,
+   "tier": "Silver",
+   "tier_index": 2,
+   "division": "II",
+   "lp": 44,
+   "relative_strength": 0.84
+  },
+  {
+   "muscle": "Glutes",
+   "ranked": true,
+   "color": "#7c6a52",
+   "tracked": true,
+   "n_exercises": 1,
+   "exercises": [
+    {
+     "exercise_name": "Hip Thrust",
+     "equipment": "barbell",
+     "best_1rm": 49.0,
+     "best_set": "35 kg \u00d7 14",
+     "relative": 0.64,
+     "score": 0.25,
+     "tier": "Wood",
+     "tier_index": 0,
+     "division": "II",
+     "lp": 39,
+     "color": "#7c6a52"
+    }
+   ],
+   "score": 0.25,
+   "tier": "Wood",
+   "tier_index": 0,
+   "division": "II",
+   "lp": 36,
+   "relative_strength": 0.25
+  },
+  {
+   "muscle": "Calves",
+   "ranked": true,
+   "color": "#7c6a52",
+   "tracked": true,
+   "n_exercises": 2,
+   "exercises": [
+    {
+     "exercise_name": "Standing Calf Raise",
+     "equipment": "machine",
+     "best_1rm": 49.0,
+     "best_set": "35 kg \u00d7 14",
+     "relative": 0.64,
+     "score": 0.18,
+     "tier": "Wood",
+     "tier_index": 0,
+     "division": "III",
+     "lp": 99,
+     "color": "#7c6a52"
+    },
+    {
+     "exercise_name": "Seated Calf Raise",
+     "equipment": "machine",
+     "best_1rm": 49.0,
+     "best_set": "35 kg \u00d7 17",
+     "relative": 0.64,
+     "score": 0.21,
+     "tier": "Wood",
+     "tier_index": 0,
+     "division": "II",
+     "lp": 16,
+     "color": "#7c6a52"
+    }
+   ],
+   "score": 0.2,
+   "tier": "Wood",
+   "tier_index": 0,
+   "division": "II",
+   "lp": 6,
+   "relative_strength": 0.2
+  },
+  {
+   "muscle": "Abs",
+   "ranked": false,
+   "color": "#3a423c",
+   "tracked": true,
+   "n_exercises": 0,
+   "exercises": []
+  },
+  {
+   "muscle": "Adductors",
+   "ranked": false,
+   "color": "#3a423c",
+   "tracked": true,
+   "n_exercises": 0,
+   "exercises": []
+  },
+  {
+   "muscle": "Forearms",
+   "ranked": false,
+   "color": "#3a423c",
+   "tracked": false,
+   "n_exercises": 0,
+   "exercises": []
+  }
+ ],
+ "note": null
+}
