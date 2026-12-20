@@ -28,6 +28,9 @@ import Onboarding from './components/Onboarding'
 import Tour, { TourContext } from './components/onboarding/Tour'
 import { TOUR_DONE_PAYLOAD, TOUR_TARGET_BY_ROUTE, shouldShowTour } from './components/onboarding/tourLogic'
 import StagingBadge from './components/StagingBadge'
+import { Loading } from './components/ui/States'
+import { isLocalFirst } from './local/mode'
+import { ensureFirstSync } from './local/sync'
 import { I18nProvider, useT } from './i18n/I18nProvider'
 import { hasDeviceLanguage, readDeviceLanguage } from './i18n'
 import HealthSyncBanner from './components/health/HealthSyncBanner'
@@ -318,12 +321,33 @@ function Gate({ children }) {
   )
 }
 
+/**
+ * Local-first only: on a device that has never synced for this account, wait
+ * for the first sync before showing the app. Otherwise every screen opens on
+ * an empty local copy (no exercises, no history) and doesn't refresh when the
+ * data lands — and empty local settings would show an existing account the
+ * new-account intro. Already-synced devices pass straight through, and the
+ * wait is capped (see ensureFirstSync), so an offline open still gets in.
+ */
+export function FirstSyncGate({ user, children }) {
+  const { t } = useT()
+  const [ready, setReady] = useState(() => !isLocalFirst())
+  useEffect(() => {
+    if (ready) return undefined
+    let alive = true
+    ensureFirstSync(user?.id).then(() => { if (alive) setReady(true) })
+    return () => { alive = false }
+  }, [])   // once per sign-in (the gate is keyed by user id)
+  if (!ready) return <Gate><Loading label={t('states.firstSync')} /></Gate>
+  return children
+}
+
 /** Picks the screen from src/auth/auth.jsx's status — see the list there. */
 function AppShell() {
   const { status, user } = useAuth()
   switch (status) {
     case 'loading':      return null
-    case 'ready':        return <AuthedApp user={user} />
+    case 'ready':        return <FirstSyncGate key={user?.id} user={user}><AuthedApp user={user} /></FirstSyncGate>
     case 'needs_invite': return <Gate><FinishJoin /></Gate>
     case 'recovery':     return <Gate><SetNewPassword /></Gate>
     case 'pending':

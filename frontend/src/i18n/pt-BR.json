@@ -539,7 +539,8 @@
     "noSteps": "Ainda sem dados de passos.",
     "noSleep": "Ainda sem dados de sono.",
     "noWeightPeriod": "Ainda sem pesagens neste período.",
-    "noSleepPeriod": "Ainda sem dados de sono neste período."
+    "noSleepPeriod": "Ainda sem dados de sono neste período.",
+    "firstSync": "Buscando seus dados…"
   },
   "confirm": {
     "title": "Tem certeza?",
