@@ -11,7 +11,8 @@ import { db, newUuid, nowIso } from '../db'
 import { isoWeekStart, weeklyAverages } from './weight_trend'
 import { LocalApiError, addDays, notFound, round, todayIso } from './util'
 import { DERIVED_SOURCES } from '../weights'
-import { effectiveTargets, trendWeight } from '../goalTargets'
+import { effectiveTargets, trendExcludedSources, trendWeight } from '../goalTargets'
+import { isStagingBuild } from '../../lib/env'
 import { fatMinimumG, foodIndex, generate, totals } from '../mealPlan'
 import { upsertByDate } from './health'
 
@@ -350,10 +351,12 @@ async function latestRealWeight() {
   return rows.length ? rows[0].weight_kg : null
 }
 
-/** The trend weight: average of the most recent ISO week with real weigh-ins,
- *  or null (twin of user_settings.trend_weight_for). */
+/** The trend weight: average of the most recent ISO week with counted weigh-ins
+ *  (real only; staging builds also count fictional 'sample' ones), or null
+ *  (twin of user_settings.trend_weight_for). */
 export async function trendWeightFor() {
-  const rows = (await db.weight_log.toArray()).filter(r => !DERIVED_SOURCES.includes(r.source))
+  const excluded = trendExcludedSources(isStagingBuild())
+  const rows = (await db.weight_log.toArray()).filter(r => !excluded.includes(r.source))
   if (!rows.length) return null
   const latest = rows.reduce((m, r) => (r.date > m ? r.date : m), rows[0].date)
   const monday = isoWeekStart(latest)

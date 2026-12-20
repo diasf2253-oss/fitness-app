@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
   GOAL_STOPS, effectiveTargets, goalKgPerWeek, goalLevelKey, pctFromKg, proteinGrams,
-  ratioFromGrams, ratiosOf, snapPct, snapProtein, trendWeight,
+  ratioFromGrams, ratiosOf, snapPct, snapProtein, trendExcludedSources, trendWeight,
 } from './goalTargets'
+import { DERIVED_SOURCES } from './weights'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const cases = JSON.parse(readFileSync(`${here}../../../backend/tests/fixtures/goal_targets_cases.json`, 'utf8'))
@@ -45,4 +46,9 @@ describe('rows from before the ratios existed', () => {
     expect(effectiveTargets(row, 80)).toMatchObject({ goal_kg_per_week: -0.4, protein_target_g: 160 })
     expect(effectiveTargets(row, null)).toMatchObject({ goal_kg_per_week: 0, protein_target_g: 180 })
   })
+})
+
+describe('which weigh-ins count (twin of trend_excluded_sources)', () => {
+  it('production: real only', () => expect(trendExcludedSources(false)).toEqual(DERIVED_SOURCES))
+  it('staging: fictional sample weigh-ins count, estimated never', () => expect(trendExcludedSources(true)).toEqual(['estimated']))
 })

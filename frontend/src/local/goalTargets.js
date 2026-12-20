@@ -47,6 +47,12 @@ export const snapProtein = x => round1(clamp(Math.floor(x / PROTEIN_STEP + 0.5 +
 export const isPctStep = x => Math.abs(x / PCT_STEP - Math.round(x / PCT_STEP)) < 1e-6
 export const isProteinStep = x => Math.abs(x / PROTEIN_STEP - Math.round(x / PROTEIN_STEP)) < 1e-6
 
+/** Weigh-in sources the trend weight ignores (twin of user_settings.trend_excluded_sources):
+ *  every derived source in production; on staging, fictional 'sample' weigh-ins count. */
+export function trendExcludedSources(staging) {
+  return staging ? ['estimated'] : ['estimated', 'sample']
+}
+
 /** Latest ISO-week average of the given weigh-ins ({iso: kg}, real readings only), or null. */
 export function trendWeight(weightByDate, todayIso) {
   const weeks = weeklyAverages(weightByDate, todayIso)

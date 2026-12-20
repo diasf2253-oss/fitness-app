@@ -121,6 +121,28 @@ class TestDerivedTargets:
         assert e["goal_kg_per_week"] == 0.0          # nothing real ⇒ no adjustment
         assert e["protein_target_g"] == 180          # the stored grams, as before
 
+    def test_staging_counts_fictional_weigh_ins(self, auth_client, monkeypatch):
+        """Staging only: labelled 'sample' weigh-ins drive the targets, so the
+        feature can be seen on fictional data. 'estimated' never counts."""
+        from app.core.config import settings as app_config
+        monkeypatch.setattr(app_config, "app_env", "staging")
+        weigh(auth_client.test_user_id, (date.today(), 80.0), source="sample")
+        put(auth_client, goal_pct_per_week=-0.5, protein_g_per_kg=2.0)
+        e = auth_client.get("/api/diet").json()["energy"]
+        assert (e["weight_trend_kg"], e["goal_kg_per_week"], e["protein_target_g"]) == (80.0, -0.4, 160)
+
+    def test_staging_never_counts_estimated_weigh_ins(self, auth_client, monkeypatch):
+        from app.core.config import settings as app_config
+        monkeypatch.setattr(app_config, "app_env", "staging")
+        weigh(auth_client.test_user_id, (date.today(), 80.0), source="estimated")
+        assert auth_client.get("/api/diet").json()["energy"]["weight_trend_kg"] is None
+
+    def test_excluded_sources_per_environment(self):
+        from app.services.health.store import DERIVED_SOURCES
+        from app.services.user_settings import trend_excluded_sources
+        assert trend_excluded_sources("production") == DERIVED_SOURCES
+        assert trend_excluded_sources("staging") == ("estimated",)
+
     def test_protein_range(self, auth_client):
         assert put(auth_client, protein_g_per_kg=1.7).status_code == 422
         assert put(auth_client, protein_g_per_kg=2.3).status_code == 422

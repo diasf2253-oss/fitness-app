@@ -90,12 +90,26 @@ def latest_real_weight(db: DBSession, user_id: int) -> float | None:
     return row.weight_kg if row else None
 
 
-def trend_weight_for(db: DBSession, user_id: int) -> float | None:
-    """The trend weight: the average of the most recent ISO week that has real
-    weigh-ins (sample/estimated rows never count), or None with none.
-    Twin: local/api/diet.js trendWeightFor."""
+def trend_excluded_sources(app_env: str) -> tuple[str, ...]:
+    """Weigh-in sources the trend weight ignores. Production: every derived
+    source (sample, estimated) — invented data never sets a real target.
+    Staging only: labelled fictional 'sample' weigh-ins count too, so the
+    owner can see the % goal and g/kg protein working on fictional data
+    (app.cli.seed_sample). Twin: goalTargets.trendExcludedSources."""
     from app.services.health.store import DERIVED_SOURCES
-    real = (WeightLog.user_id == user_id, WeightLog.source.notin_(DERIVED_SOURCES))
+    if app_env == "staging":
+        return tuple(s for s in DERIVED_SOURCES if s != "sample")
+    return DERIVED_SOURCES
+
+
+def trend_weight_for(db: DBSession, user_id: int) -> float | None:
+    """The trend weight: the average of the most recent ISO week that has
+    weigh-ins from a counted source (real only, except 'sample' on staging —
+    see trend_excluded_sources), or None with none.
+    Twin: local/api/diet.js trendWeightFor."""
+    from app.core.config import settings as app_config
+    excluded = trend_excluded_sources(app_config.app_env)
+    real = (WeightLog.user_id == user_id, WeightLog.source.notin_(excluded))
     latest = db.query(WeightLog.date).filter(*real).order_by(WeightLog.date.desc()).first()
     if latest is None:
         return None
