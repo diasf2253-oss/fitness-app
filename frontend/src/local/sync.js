@@ -184,3 +184,55 @@ export async function syncNow() {
   }))
   return { reachable: true, pushed, pulled: applied }
 }
+
+// ---------------------------------------------------------------------------
+// One sync at a time + "wait for the first sync" on a fresh device
+// ---------------------------------------------------------------------------
+
+let running = null
+
+/**
+ * syncNow(), but never two at once: a caller that arrives while a pass is
+ * running gets that same pass. main.jsx (open/resume) and the first-sync
+ * wait below both go through here.
+ */
+export function syncShared() {
+  if (!running) running = syncNow().finally(() => { running = null })
+  return running
+}
+
+/** Has this device finished at least one sync for this account? */
+export async function hasSyncedFor(userId) {
+  return (await getMeta('auth_user_id')) === userId && !!(await getMeta('last_sync_at'))
+}
+
+/** How long a fresh device waits for its first sync before opening anyway. */
+export const FIRST_SYNC_TIMEOUT_MS = 20000
+
+/**
+ * On a device that has never synced for this account (a new phone, a new
+ * browser, a fresh sign-in, a staging preview), the local copy is empty — so
+ * every screen would open empty, and settings would even look like a brand-new
+ * account (onboarded=false ⇒ the intro would show and overwrite real settings).
+ * Call this before showing the app: it returns at once if this device already
+ * synced for this account; otherwise it runs the first sync and waits for it,
+ * capped at `timeoutMs` so an offline or slow first open still gets in.
+ *
+ * Resolves to 'already' | 'synced' | 'unreachable' | 'failed' | 'timeout'
+ * (never rejects).
+ */
+export async function ensureFirstSync(userId, timeoutMs = FIRST_SYNC_TIMEOUT_MS) {
+  try {
+    if (await hasSyncedFor(userId)) return 'already'
+  } catch {
+    return 'failed'   // IndexedDB unavailable — nothing to wait for
+  }
+  let timer
+  const timeout = new Promise(resolve => { timer = setTimeout(() => resolve('timeout'), timeoutMs) })
+  const first = syncShared().then(r => (r.reachable ? 'synced' : 'unreachable'), () => 'failed')
+  try {
+    return await Promise.race([first, timeout])
+  } finally {
+    clearTimeout(timer)
+  }
+}

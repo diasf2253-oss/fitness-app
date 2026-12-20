@@ -539,7 +539,8 @@
     "noSteps": "No step data yet.",
     "noSleep": "No sleep data yet.",
     "noWeightPeriod": "No weight readings for this period yet.",
-    "noSleepPeriod": "No sleep data for this period yet."
+    "noSleepPeriod": "No sleep data for this period yet.",
+    "firstSync": "Getting your data…"
   },
   "confirm": {
     "title": "Are you sure?",
