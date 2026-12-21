@@ -189,7 +189,7 @@
       "title": "Preferences",
       "footer": "Routines with their own rest time use that instead of the default. The streak survives this many rest days between workouts.",
       "sound": "Sound effects",
-      "soundHint": "Taps, finishing a workout, ranking up",
+      "soundHint": "Taps, rest over, finishing a workout, ranking up",
       "haptics": "Haptics",
       "hapticsHint": "A light tap you feel when you complete a set or start, pause or finish a workout",
       "restTimer": "Rest timer",

@@ -189,7 +189,7 @@
       "title": "Preferências",
       "footer": "Rotinas com tempo de descanso próprio usam esse tempo em vez do padrão. A sequência aguenta essa quantidade de dias de descanso entre treinos.",
       "sound": "Efeitos sonoros",
-      "soundHint": "Toques, fim de treino, subida de rank",
+      "soundHint": "Toques, fim do descanso, treino concluído, subir de rank",
       "haptics": "Vibração",
       "hapticsHint": "Um toque leve ao concluir uma série ou ao iniciar, pausar ou terminar um treino",
       "restTimer": "Timer de descanso",

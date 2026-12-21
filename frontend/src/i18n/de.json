@@ -189,7 +189,7 @@
       "title": "Präferenzen",
       "footer": "Pläne mit eigener Pausenzeit nutzen diese statt der Standardzeit. Die Serie übersteht so viele Ruhetage zwischen zwei Trainings.",
       "sound": "Soundeffekte",
-      "soundHint": "Tippen, Training beenden, Rang-Aufstieg",
+      "soundHint": "Tippen, Pausenende, Training beendet, Rangaufstieg",
       "haptics": "Haptisches Feedback",
       "hapticsHint": "Ein leichtes Tippen beim Abschließen eines Satzes oder beim Starten, Pausieren oder Beenden eines Trainings",
       "restTimer": "Pausentimer",

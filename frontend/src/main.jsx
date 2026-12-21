@@ -5,7 +5,7 @@ import App from './App'
 import './index.css'
 import { isLocalFirst } from './local/mode'
 import { syncShared } from './local/sync'
-import { installUnlockListeners, playAppOpen, playTap, preload } from './lib/audio'
+import { installUnlockListeners, playTap, preload } from './lib/audio'
 
 // Link-based onboarding via URL params, then strip them so they aren't left
 // in the address bar or history:
@@ -57,15 +57,12 @@ if ('serviceWorker' in navigator) {
   }
 }
 
-// Audio cue layer. Fetch the clips now (best-effort, no AudioContext yet), arm
-// the iOS unlock (first gesture resumes audio), and request the app-open cue —
-// it no-ops until unlock, then plays on that first tap. The subtle tap cue is a
-// single delegated listener on `document`: it sits earlier in the bubble path
-// than the window unlock listener, so the very first tap unlocks + plays
-// app-open WITHOUT also firing a tap.
+// Audio cue layer. Fetch the clips now (best-effort, no AudioContext yet) and
+// arm the iOS unlock (first gesture resumes audio). The subtle tap cue is a
+// single delegated listener on `document`; it sits earlier in the bubble path
+// than the window unlock listener, so the very first tap only unlocks.
 preload()
 installUnlockListeners()
-playAppOpen()
 document.addEventListener('pointerdown', (e) => {
   const el = e.target.closest?.('button, [role="button"], a[href]')
   if (el && !el.disabled && el.getAttribute('aria-disabled') !== 'true') playTap()

@@ -20,7 +20,7 @@ import { scheduleRest, cancelRest } from '../lib/push'
 import RestAlertsPrompt from '../components/training/RestAlertsPrompt'
 import { RankBadge, rankAccent, useExerciseRanks } from '../components/training/RankBadge'
 import { Loading, ErrorBox } from '../components/ui/States'
-import { playWorkoutComplete } from '../lib/audio'
+import { playWorkoutComplete, playRestOver } from '../lib/audio'
 import { parseDecimal } from '../lib/num'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import RankEmblem, { overallRank } from '../components/training/RankEmblem'
@@ -314,6 +314,12 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
     else scheduleRest(restTimer.remainingFrom(next), restAlertText())
   }
 
+  // Rest ran out while the app was on screen: play the cue. Coming back to
+  // the app long after it ended stays quiet — the push already told you.
+  function restDone() {
+    if (rest?.endsAt && Date.now() - rest.endsAt < 3000) playRestOver()
+  }
+
   function closeRest() {
     // An already-finished rest has fired its alert; nothing to cancel.
     if (rest && restTimer.remainingFrom(rest) > 0) cancelRest()
@@ -466,6 +472,7 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
           key={restKey}             // stable across re-renders; only changes when a set completes
           timer={rest}
           onChange={changeRest}
+          onDone={restDone}
           onClose={closeRest}
         />
       )}
