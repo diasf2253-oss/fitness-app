@@ -248,6 +248,10 @@
       "addDislike": "Add a food you don't eat…",
       "tracking": "Count ticked meals",
       "trackingHint": "Ticked meals become the day's nutrition and beat Apple Health."
+    },
+    "protein": {
+      "title": "Protein",
+      "hint": "Grams of protein per kg of your trend weight (the weekly average of your weigh-ins). 1.8–2.2 g/kg covers what muscle growth and retention need."
     }
   },
   "units": {
@@ -348,13 +352,6 @@
       "1to3": "1–3 years",
       "3plus": "3+ years"
     },
-    "speeds": {
-      "steady": "Steady",
-      "moderate": "Moderate",
-      "aggressive": "Aggressive",
-      "leanBulk": "Lean bulk",
-      "fasterBulk": "Faster bulk"
-    },
     "days": {
       "label": {
         "one": "{count} day",
@@ -380,7 +377,6 @@
     "plan": {
       "calories": "Calories",
       "protein": "Protein",
-      "proteinBad": "Enter a whole number of grams.",
       "goal": "Goal",
       "upperLower": "Suggested: 4-day Upper/Lower",
       "upperLowerCreated": "Already created — you can change it on the Routines page.",
@@ -401,10 +397,10 @@
         "one": "Based on your size, {count} training day and {goal}",
         "other": "Based on your size, {count} training days and {goal}"
       },
-      "protein": "2 g per kg of your {weight} kg bodyweight"
+      "protein": "Per kg of your {weight} kg bodyweight — it follows your weight as it changes"
     },
     "warnings": {
-      "cut": "Losing 1 kg a week is aggressive, even for experienced lifters. You may lose muscle, sleep worse, recover slower, feel low on energy and very hungry, and see hormonal changes (e.g. lower testosterone or irregular periods). Use it for short phases only, and slow down if strength or sleep drops.",
+      "cut": "Losing 1% of your bodyweight a week is aggressive, even for experienced lifters. You may lose muscle, sleep worse, recover slower, feel low on energy and very hungry, and see hormonal changes (e.g. lower testosterone or irregular periods). Use it for short phases only, and slow down if strength or sleep drops.",
       "days": "Training every day leaves no full recovery day. That raises the risk of overuse injuries, stalled progress and poor sleep. Keep some sessions light and listen to joint pain or fatigue."
     },
     "dietPrefs": {
@@ -736,9 +732,7 @@
     "ceiling": " · ceiling {n}",
     "dailyTarget": "kcal · daily target",
     "goal": {
-      "lose": "Aiming to lose {n} kg / week",
-      "gain": "Aiming to gain {n} kg / week",
-      "maintain": "Maintaining weight"
+      "line": "{level} · {both}"
     },
     "weeklyChange": "weekly change",
     "trendWeight": "trend weight",
@@ -758,19 +752,14 @@
       }
     },
     "weeklyGoal": "weekly goal",
-    "sliderAria": "Weekly bodyweight goal (kg per week)",
+    "sliderAria": "Weekly bodyweight goal (% of bodyweight per week)",
     "presets": {
       "cut": "Cut {n}",
       "maintain": "Maintain 0",
-      "bulk": "Bulk +0.5"
+      "bulk": "Bulk {n}"
     },
-    "goalReadout": "{value} kg / week · {mode}",
-    "modes": {
-      "cut": "cut",
-      "bulk": "bulk",
-      "maintain": "maintain"
-    },
-    "proteinG": "Protein (g)",
+    "goalReadout": "{level} · {both}",
+    "proteinG": "Protein (g per kg bodyweight)",
     "fatG": "Fat (g)",
     "moves": "The target moves ±100 kcal per week toward this goal — it never drops below the {floor} kcal floor.",
     "saveGoal": "Save goal",
@@ -780,7 +769,7 @@
       "protein": "protein",
       "fat": "fat",
       "carbs": "carbs",
-      "note": "Protein and fat stay fixed; carbs flex to fill the remaining calories as the target adapts. Edit them under “Change goal”."
+      "note": "Protein follows your trend weight (g per kg) and fat stays fixed; carbs flex to fill the remaining calories as the target adapts. Edit them under “Change goal” or in Settings."
     },
     "activity": {
       "title": "Activity",
@@ -954,7 +943,8 @@
       "addOffPlan": "+ Off-plan food",
       "eaten": "{kcal} / {target} kcal · {p} g protein",
       "offPlanShort": "today"
-    }
+    },
+    "proteinAria": "Protein, grams per kg of bodyweight"
   },
   "activities": {
     "football": "Football",
@@ -1300,7 +1290,7 @@
     "plan": {
       "title": "Plan for next week",
       "calorie": "Calorie target {value}",
-      "goal": " · goal {goal} kg/wk · next adapt {date}",
+      "goal": " · goal {goal} · next adapt {date}",
       "onTrack": "Volume on track across all muscle groups this week.",
       "flag": "{count} sets · {status} ({low}–{high})",
       "status": {
@@ -1364,7 +1354,7 @@
     "unknown_template": "That ready-made split isn't available.",
     "name_required": "Give it a name first.",
     "note_required": "Write the note first.",
-    "goal_needs_veteran": "A goal faster than −0.5 kg/week needs 3+ years of training.",
+    "goal_needs_veteran": "A goal faster than −0.75% of bodyweight a week needs 3+ years of training.",
     "days_needs_veteran": "Training 7 days a week needs 3+ years of training.",
     "calorie_min": "Calorie targets can't go below {min} kcal.",
     "invalid": "That value isn't allowed: {fields}.",
@@ -1450,6 +1440,23 @@
     "status": {
       "under": "under",
       "over": "over"
+    }
+  },
+  "goalFmt": {
+    "pct": "{pct}% a week",
+    "both": "{pct}% ≈ {kg} kg/week",
+    "pctOnly": "{pct}% a week · add a weigh-in to see kg",
+    "protein": "{ratio} g/kg = {grams} g today",
+    "proteinNoWeight": "{ratio} g/kg · add a weigh-in to see grams",
+    "levels": {
+      "aggressiveCut": "Aggressive cut",
+      "moderateCut": "Moderate cut",
+      "easyCut": "Easy cut",
+      "gentleCut": "Gentle cut",
+      "maintain": "Maintain",
+      "leanBulk": "Lean bulk",
+      "bulk": "Bulk",
+      "fastBulk": "Fast bulk"
     }
   }
 }

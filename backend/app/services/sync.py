@@ -255,7 +255,9 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
     skipped_blocked, skipped_missing_parent}}, plus capped warnings.
     """
     from app.services.health.store import write_blocked
-    from app.services.user_settings import clamp_settings
+    from app.services.user_settings import (
+        LEGACY_DERIVED_FIELDS, clamp_settings, mirror_legacy, trend_weight_for,
+    )
 
     counts: dict[str, dict[str, int]] = {}
     warnings: list[str] = []
@@ -328,6 +330,12 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
             # user_id never comes from the client — excluded on read, and
             # ignored here too even if a payload somehow carried one.
             skip = set(spec.exclude) | {"id", "user_id"} | set(spec.fks)
+            if spec.model is AppSettings:
+                # kg/week and protein grams are derived now (from the % goal,
+                # the g/kg ratio and the trend weight). An older app version
+                # still pushes them with every settings save, usually stale:
+                # ignore them, so they can never overwrite the ratios.
+                skip |= set(LEGACY_DERIVED_FIELDS)
             field_values = {
                 col_name: _coerce(col, data[col_name])
                 for col_name, col in columns.items()
@@ -362,6 +370,8 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
                     if pushed.tzinfo is not None:  # compare as naive UTC, like the column
                         pushed = pushed.astimezone(timezone.utc).replace(tzinfo=None)
                     row.updated_at = max(datetime.utcnow(), pushed + timedelta(seconds=1))
+                # Old app versions read these columns: keep them at today's values.
+                mirror_legacy(row, trend_weight_for(db, user_id))
 
             if spec.key == "uuid" and data.get("uuid"):
                 remap[data["uuid"]] = row

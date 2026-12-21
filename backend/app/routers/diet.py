@@ -12,7 +12,9 @@ POST /api/diet/plan/generate — a preset day for the meal planner, sized to thi
 The calorie target is an anchored, weekly-trend step model (see
 ``app.services.diet.calorie_adapt``): it starts at a user-set anchor (2,300 kcal) and moves
 ±one step once per completed ISO week toward the signed weekly goal. It is
-never recomputed from scratch. Protein and fat targets are manual; carbs flex.
+never recomputed from scratch. The goal is stored as % of bodyweight a week
+and protein as g/kg; both become kg and grams through the trend weight
+(services/diet/goal_targets.py). Fat is manual; carbs flex.
 """
 from datetime import date, timedelta
 
@@ -33,7 +35,9 @@ from app.services.diet.activity_burn import activity_kcal
 from app.services.diet.calorie_adapt import carbs_from_target
 from app.services.diet.nutrition_rda import build_breakdown
 from app.services.diet.weight_trend import iso_week_start, weekly_averages
-from app.services.user_settings import fat_minimum_for, get_or_create_settings
+from app.services.user_settings import (
+    effective_targets, fat_minimum_for, get_or_create_settings, trend_weight_for,
+)
 
 router = APIRouter(prefix="/api/diet", tags=["diet"])
 
@@ -49,13 +53,14 @@ def _resolved_ceiling(settings, weight_by_date, intake_by_date, today):
     return int(round(est / 10.0) * 10) if est is not None else None
 
 
-def _adapt_if_due(db, settings, weight_by_date, ceiling, today, *, force=False):
+def _adapt_if_due(db, settings, weight_by_date, ceiling, today, goal_kg, *, force=False):
     """Run the once-per-week adaptation, persisting the moved target. With
-    ``force`` we re-evaluate even if this week was already processed."""
+    ``force`` we re-evaluate even if this week was already processed.
+    ``goal_kg`` is the kg/week derived from the % goal and the trend weight."""
     last_week = None if force else settings.last_adapted_week
     result = calorie_adapt.adapt_target(
         current_target=settings.calorie_target,
-        goal_kg_per_week=settings.goal_kg_per_week,
+        goal_kg_per_week=goal_kg,
         step_kcal=settings.adapt_step_kcal,
         tolerance_kg=settings.adapt_tolerance_kg,
         floor=settings.calorie_floor,
@@ -90,8 +95,10 @@ def build_diet(db: DBSession, user_id: int, *, force_recalc: bool = False) -> Di
     weight_by_date = {w.date: w.weight_kg for w in weights}
     intake_by_date = {n.date: n.calories for n in nutrition}
 
+    trend = trend_weight_for(db, user_id)
+    derived = effective_targets(settings, trend)
     ceiling = _resolved_ceiling(settings, weight_by_date, intake_by_date, today)
-    _adapt_if_due(db, settings, weight_by_date, ceiling, today, force=force_recalc)
+    _adapt_if_due(db, settings, weight_by_date, ceiling, today, derived["goal_kg_per_week"], force=force_recalc)
 
     # ---- average intake ----
     def avg_intake(days: int):
@@ -126,10 +133,12 @@ def build_diet(db: DBSession, user_id: int, *, force_recalc: bool = False) -> Di
     )
     if have_compare:
         weekly_change = round(completed[-1].avg_kg - completed[-2].avg_kg, 2)
-    weight_trend = weeks[-1].avg_kg if weeks else None
+    # The trend weight (real weigh-ins only) — the same number the goal and
+    # protein are derived from, so the screen can show the working.
+    weight_trend = trend
 
-    # ---- macros (protein/fat manual; carbs fill the remainder) ----
-    protein = settings.protein_target_g
+    # ---- macros (protein from g/kg, fat manual; carbs fill the remainder) ----
+    protein = derived["protein_target_g"]
     fat = settings.fat_max_g
     carb = carbs_from_target(settings.calorie_target, protein, fat) if settings.calorie_target else None
 
@@ -152,7 +161,9 @@ def build_diet(db: DBSession, user_id: int, *, force_recalc: bool = False) -> Di
 
     energy = EnergySummary(
         calorie_target=settings.calorie_target,
-        goal_kg_per_week=settings.goal_kg_per_week,
+        goal_pct_per_week=settings.goal_pct_per_week,
+        goal_kg_per_week=derived["goal_kg_per_week"],
+        protein_g_per_kg=settings.protein_g_per_kg,
         protein_target_g=protein,
         fat_target_g=fat,
         carb_target_g=carb,
@@ -210,7 +221,7 @@ def generate_plan(
     settings = get_or_create_settings(db, current_user.id)
     return meal_plan.generate(
         calorie_target=settings.calorie_target,
-        protein_g=settings.protein_target_g,
+        protein_g=effective_targets(settings, trend_weight_for(db, current_user.id))["protein_target_g"],
         fat_g=settings.fat_max_g,
         meals=body.meals_per_day,
         style=body.style,

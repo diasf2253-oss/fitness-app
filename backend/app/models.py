@@ -532,7 +532,11 @@ class AppSettings(UpdatedAtMixin, Base):
     # The adaptive calorie anchor — nudged ±a step each completed week by the
     # weight trend (see app.services.diet.calorie_adapt). Never recomputed from scratch.
     calorie_target: Mapped[int] = mapped_column(Integer, default=2300)
+    # Legacy: protein is now protein_g_per_kg × trend weight. This column is a
+    # mirror for older app versions and the fallback while there's no weigh-in.
     protein_target_g: Mapped[int] = mapped_column(Integer, default=180)
+    # Protein ratio, 1.8…2.2 g per kg of trend weight, steps of 0.1.
+    protein_g_per_kg: Mapped[float] = mapped_column(Float, default=2.0, nullable=False)
     fat_max_g: Mapped[int] = mapped_column(Integer, default=100)
     # 'metric' | 'imperial'
     unit_system: Mapped[str] = mapped_column(String(20), default="metric")
@@ -580,9 +584,13 @@ class AppSettings(UpdatedAtMixin, Base):
     meal_log: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
 
     # ---- Adaptive calorie engine (anchored weekly-trend step model) ----
-    # Signed weekly bodyweight goal (kg/week): negative = cut, 0 = maintain,
-    # positive = bulk. Matches the Diet goal slider (workbook H1a). Range
-    # −1.0…+0.5; below −0.5 only with training_experience == "3plus".
+    # Signed weekly bodyweight goal in % of bodyweight: negative = cut, 0 =
+    # maintain, positive = bulk (the Diet goal slider). Range −1.0…+1.0 in
+    # 0.25 steps; −1.0 only with training_experience == "3plus". The engine's
+    # kg/week = goal_pct_per_week / 100 × trend weight (services/diet/goal_targets.py).
+    goal_pct_per_week: Mapped[float] = mapped_column(Float, default=-0.5, nullable=False)
+    # Legacy kg/week goal: a mirror of the derived value for older app
+    # versions, no longer read as a choice. Drop in a later cleanup migration.
     goal_kg_per_week: Mapped[float] = mapped_column(Float, default=-0.5, nullable=False)
     # How far the target moves in one adaptation, and the dead-band around the
     # target rate inside which the target holds.

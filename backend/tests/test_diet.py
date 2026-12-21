@@ -39,7 +39,8 @@ class TestAdaptiveEnergy:
         e = auth_client.get("/api/diet").json()["energy"]
         assert e["adaptive_ready"] is False
         assert e["calorie_target"] == 2300     # the seeded anchor
-        assert e["goal_kg_per_week"] == -0.5
+        assert e["goal_pct_per_week"] == -0.5
+        assert e["goal_kg_per_week"] == 0.0    # no weigh-in yet ⇒ no adjustment
         assert e["note"]                       # explains it's gathering data
         assert e["carb_target_g"] == 170       # 2300 − 180·4 − 100·9 = 680 → 170 g
 

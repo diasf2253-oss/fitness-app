@@ -36,7 +36,7 @@ function answerToPlan(weight = '80') {
   click('Lose fat'); cont()
   click('Lose fat'); cont()
   click('1–3 years'); cont()
-  click('−0.5 kg/week'); cont()
+  click('−0.5% a week'); cont()
   click('I’m not sure'); cont()
   click('Male'); cont()
   type('25'); cont()
@@ -60,7 +60,7 @@ describe('Onboarding save flow', () => {
     expect(calls.map(c => `${c.method} ${c.url}`)).toEqual([
       'POST /api/health/weight', 'POST /api/generator/apply', 'PUT /api/settings',
     ])
-    expect(calls[2].body).toMatchObject({ calorie_target: 2250, onboarded: true, dietary_prefs: ['vegetarian'] })
+    expect(calls[2].body).toMatchObject({ calorie_target: 2360, goal_pct_per_week: -0.5, protein_g_per_kg: 2, onboarded: true, dietary_prefs: ['vegetarian'] })
     expect(screen.getByText('Connect Apple Health')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
     expect(onDone).not.toHaveBeenCalled()

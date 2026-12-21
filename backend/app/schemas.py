@@ -470,7 +470,10 @@ class DietGenerateOut(BaseModel):
 class AppSettingsUpdate(BaseModel):
     # Never below 1,600 kcal, on any save (MIN_CALORIES in starting_target.py)
     calorie_target: Optional[int] = Field(None, ge=1600)
-    protein_target_g: Optional[int] = None
+    # Protein ratio, g per kg of trend weight (0.1 steps)
+    protein_g_per_kg: Optional[float] = Field(None, ge=1.8, le=2.2)
+    # Legacy (older app versions): grams, converted to protein_g_per_kg on save
+    protein_target_g: Optional[int] = Field(None, ge=0, le=600)
     fat_max_g: Optional[int] = None
     unit_system: Optional[str] = None
     sex: Optional[str] = None
@@ -487,7 +490,10 @@ class AppSettingsUpdate(BaseModel):
     tour_seen: Optional[bool] = None
     # Interface language (NULL/unset = English)
     language: Optional[Literal["en", "pt-BR", "de"]] = None
-    # Adaptive calorie engine — goal is the signed slider: − cut · 0 maintain · + bulk
+    # Adaptive calorie engine — goal is the signed slider in % of bodyweight
+    # per week (0.25 steps): − cut · 0 maintain · + bulk
+    goal_pct_per_week: Optional[float] = Field(None, ge=-1.0, le=1.0)
+    # Legacy (older app versions): kg/week, converted to goal_pct_per_week on save
     goal_kg_per_week: Optional[float] = Field(None, ge=-1.0, le=0.5)
     adapt_step_kcal: Optional[int] = None
     adapt_tolerance_kg: Optional[float] = None
@@ -509,11 +515,27 @@ class AppSettingsUpdate(BaseModel):
     disliked_foods: Optional[list[str]] = Field(None, max_length=100)
     plan_tracking: Optional[bool] = None
 
+    @field_validator("goal_pct_per_week")
+    @classmethod
+    def _pct_step(cls, v):
+        if v is not None and abs(v / 0.25 - round(v / 0.25)) > 1e-6:
+            raise ValueError("goal_pct_per_week moves in steps of 0.25")
+        return v
+
+    @field_validator("protein_g_per_kg")
+    @classmethod
+    def _protein_step(cls, v):
+        if v is not None and abs(v / 0.1 - round(v / 0.1)) > 1e-6:
+            raise ValueError("protein_g_per_kg moves in steps of 0.1")
+        return v
+
 
 class AppSettingsOut(OrmBase):
     id: int
     calorie_target: int
+    # Derived: round(protein_g_per_kg × trend weight) — see effective_targets
     protein_target_g: int
+    protein_g_per_kg: float = 2.0
     fat_max_g: int
     unit_system: str
     sex: str = "male"
@@ -537,7 +559,10 @@ class AppSettingsOut(OrmBase):
     disliked_foods: Optional[list] = None
     plan_tracking: Optional[bool] = None
     # Adaptive calorie engine (goal is signed: − cut · 0 maintain · + bulk)
+    goal_pct_per_week: float = -0.5
+    # Derived: goal_pct_per_week / 100 × trend weight (0 with no weigh-in)
     goal_kg_per_week: float = -0.5
+    weight_trend_kg: Optional[float] = None
     adapt_step_kcal: int = 100
     adapt_tolerance_kg: float = 0.15
     calorie_floor: int = 1800
@@ -611,8 +636,10 @@ class NutrientStatus(BaseModel):
 class EnergySummary(BaseModel):
     # ---- the adaptive target + macros ----
     calorie_target: int
-    goal_kg_per_week: float
-    protein_target_g: int
+    goal_pct_per_week: float
+    goal_kg_per_week: float                       # derived from the % and the trend weight
+    protein_g_per_kg: float
+    protein_target_g: int                         # derived from the g/kg and the trend weight
     fat_target_g: int
     carb_target_g: Optional[int] = None
     # ---- adaptive context (all from the weekly trend) ----

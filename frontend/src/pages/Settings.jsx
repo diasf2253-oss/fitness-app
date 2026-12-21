@@ -6,6 +6,7 @@
  *   Account      name, email, password, log out
  *   Language     English · Português (Brasil) · Deutsch (saved on the account)
  *   Profile      sex, age, height (scale the Ranks references + RDA targets)
+ *   Protein      g per kg of trend weight (1.8–2.2), shown with today's grams
  *   Preferences  sound, default rest timer, streak rest days
  *   Training     weekly volume targets
  *   Trackers     the generic daily trackers
@@ -30,6 +31,8 @@ import { LANGUAGES } from '../i18n'
 import { useT } from '../i18n/I18nProvider'
 import { CURRENCIES, currencyFor, foodIndex, foodName } from '../local/mealPlan'
 import { DIETARY_PREFS } from '../components/onboarding/introLogic'
+import { MAX_PROTEIN, MIN_PROTEIN, PROTEIN_STEP, proteinGrams } from '../local/goalTargets'
+import { proteinReadout } from '../lib/goalFormat'
 
 /* ------------------------------------------------------------------ */
 /* Building blocks                                                     */
@@ -310,6 +313,33 @@ function ProfileSection({ s, save, savedAt }) {
           onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
         <span className="set-unit">cm</span>
       </Row>
+    </Section>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Protein                                                             */
+/* ------------------------------------------------------------------ */
+
+/** g per kg of trend weight; the grams follow the weigh-ins. Saves when the
+ *  slider is let go (not on every step of a drag). */
+function ProteinSection({ s, save, savedAt }) {
+  const { t } = useT()
+  const [ratio, setRatio] = useState(s.protein_g_per_kg ?? 2.0)
+  const flash = useFlash(savedAt)
+  useEffect(() => { setRatio(s.protein_g_per_kg ?? 2.0) }, [s.protein_g_per_kg])
+  const commit = () => { if (ratio !== s.protein_g_per_kg) save({ protein_g_per_kg: ratio }) }
+  const grams = s.weight_trend_kg ? proteinGrams(ratio, s.weight_trend_kg, null) : null
+
+  return (
+    <Section title={t('settings.protein.title')} aside={<SavedTick show={flash} />} footer={t('settings.protein.hint')}>
+      <div className="set-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '0.4rem' }}>
+        <input id="set-protein" type="range" min={MIN_PROTEIN} max={MAX_PROTEIN} step={PROTEIN_STEP}
+          value={ratio} aria-label={t('diet.proteinAria')} style={{ width: '100%', margin: 0 }}
+          onChange={e => setRatio(Number(e.target.value))}
+          onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+        <span className="tnum" style={{ textAlign: 'center' }}>{proteinReadout(ratio, grams)}</span>
+      </div>
     </Section>
   )
 }
@@ -650,6 +680,7 @@ export default function Settings() {
 
       {error && <p className="set-error" role="alert">{error}</p>}
       {s && <ProfileSection s={s} save={save} savedAt={savedAt} />}
+      {s && <ProteinSection s={s} save={save} savedAt={savedAt} />}
       {s && <PreferencesSection s={s} save={save} savedAt={savedAt} />}
       {s && <DietSection s={s} save={save} savedAt={savedAt} />}
 

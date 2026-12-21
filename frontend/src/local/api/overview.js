@@ -8,8 +8,9 @@ import { streakSnapshot } from './streak'
 import { weeklyAverages } from './weight_trend'
 import { dailyVolume, sessionSummary } from './workout'
 import { LocalApiError, addDays, pearson, round, todayIso } from './util'
-import { fatMinimumError, settingsSaveError } from '../settingsRules'
-import { fatMinimumFor } from './diet'
+import { convertLegacyChanges, fatMinimumError, settingsSaveError } from '../settingsRules'
+import { fatMinimumFor, trendWeightFor } from './diet'
+import { effectiveTargets } from '../goalTargets'
 
 const WINDOW_DAYS = 90
 const MIN_PAIR_N = 10
@@ -26,6 +27,7 @@ const DEFAULT_SETTINGS = {
   intro_reason: null, training_experience: null, training_days_per_week: null,
   tour_seen: null,   // null = predates the tour, counts as seen
   language: null,    // null = never chosen ⇒ English (src/i18n)
+  goal_pct_per_week: -0.5, protein_g_per_kg: 2.0,
   goal_kg_per_week: -0.5, adapt_step_kcal: 100, adapt_tolerance_kg: 0.15,
   calorie_floor: 1800, calorie_ceiling: null, last_adapted_week: null,
   volume_targets: null, streak_rest_gap: 1, default_rest_seconds: 120,
@@ -38,7 +40,18 @@ async function getSettings() {
   // Existing installs predate `onboarded` — treat a returning user (row already
   // present) as onboarded so the first-run wizard never ambushes them; only a
   // brand-new install (no settings row at all) starts with onboarded=false.
-  return { ...DEFAULT_SETTINGS, ...row, onboarded: row.onboarded ?? true }
+  // A row pulled before the goal/protein ratios existed has none: they're
+  // derived from its kg/grams in settingsOut (goalTargets.ratiosOf), so the
+  // defaults must not paper over the gap here.
+  const { goal_pct_per_week: _p, protein_g_per_kg: _r, ...defaults } = DEFAULT_SETTINGS
+  return { ...defaults, ...row, onboarded: row.onboarded ?? true }
+}
+
+/** The settings answer: the row plus today's derived kg/week and protein grams
+ *  (twin of routers/settings.settings_out). */
+async function settingsOut(row) {
+  const trend = await trendWeightFor()
+  return { ...strip(row), ...effectiveTargets(row, trend), weight_trend_kg: trend }
 }
 
 const dateInRange = (rows, start, end) =>
@@ -82,7 +95,7 @@ async function dashboard() {
 
   const s = await getSettings()
   const targets = {
-    calorie_target: s.calorie_target, protein_target_g: s.protein_target_g,
+    calorie_target: s.calorie_target, protein_target_g: effectiveTargets(s, await trendWeightFor()).protein_target_g,
     fat_max_g: s.fat_max_g, unit_system: s.unit_system,
   }
 
@@ -373,24 +386,35 @@ export const overviewRoutes = [
   { method: 'GET', pattern: /^\/api\/insights\/correlations$/, handler: () => correlations() },
   {
     method: 'GET', pattern: /^\/api\/settings$/,
-    handler: async () => strip(await getSettings()),
+    handler: async () => settingsOut(await getSettings()),
   },
   {
     method: 'PUT', pattern: /^\/api\/settings$/,
     handler: async (_m, _q, body) => {
       const s = await getSettings()
+      const trend = await trendWeightFor()
+      // kg/week and protein grams from older screens become the ratios.
+      const changes = convertLegacyChanges(body, trend)
       // Same rules the server enforces (422) — the phone saves here and syncs
       // later, so without this the server's check would never run for it.
-      const error = settingsSaveError(s, body)
+      const error = settingsSaveError(s, body, changes)
         || (body.fat_max_g != null && fatMinimumError(body, await fatMinimumFor(s)))
       if (error) throw new LocalApiError(422, error.detail, error.code, error.params)
-      const row = {
+      const merged = {
         ...s,
-        ...Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined)),
+        ...Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined)),
+      }
+      // Store the ratios for good, and mirror today's kg/grams into the legacy
+      // fields like the server does (the server ignores those when pushed).
+      const derived = effectiveTargets(merged, trend)
+      const row = {
+        ...merged,
+        goal_pct_per_week: derived.goal_pct_per_week, protein_g_per_kg: derived.protein_g_per_kg,
+        ...(trend ? { goal_kg_per_week: derived.goal_kg_per_week, protein_target_g: derived.protein_target_g } : {}),
         updated_at: nowIso(), _dirty: 1,
       }
       await db.settings.put(row)
-      return strip(row)
+      return settingsOut(row)
     },
   },
 ]

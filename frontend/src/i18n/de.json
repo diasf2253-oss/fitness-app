@@ -248,6 +248,10 @@
       "addDislike": "Lebensmittel hinzufügen, das du nicht isst…",
       "tracking": "Abgehakte Mahlzeiten zählen",
       "trackingHint": "Abgehakte Mahlzeiten werden zur Tagesernährung und haben Vorrang vor Apple Health."
+    },
+    "protein": {
+      "title": "Protein",
+      "hint": "Gramm Protein pro kg deines Trendgewichts (der Wochendurchschnitt deiner Wiegungen). 1,8–2,2 g/kg deckt, was Muskelaufbau und -erhalt brauchen."
     }
   },
   "units": {
@@ -348,13 +352,6 @@
       "1to3": "1–3 Jahre",
       "3plus": "3+ Jahre"
     },
-    "speeds": {
-      "steady": "Gleichmäßig",
-      "moderate": "Moderat",
-      "aggressive": "Aggressiv",
-      "leanBulk": "Sauberer Aufbau",
-      "fasterBulk": "Schnellerer Aufbau"
-    },
     "days": {
       "label": {
         "one": "{count} Tag",
@@ -380,7 +377,6 @@
     "plan": {
       "calories": "Kalorien",
       "protein": "Protein",
-      "proteinBad": "Gib eine ganze Zahl in Gramm ein.",
       "goal": "Ziel",
       "upperLower": "Vorschlag: 4-Tage-Upper/Lower",
       "upperLowerCreated": "Schon erstellt — du kannst es auf der Seite Pläne ändern.",
@@ -401,10 +397,10 @@
         "one": "Basierend auf deiner Statur, {count} Trainingstag und {goal}",
         "other": "Basierend auf deiner Statur, {count} Trainingstagen und {goal}"
       },
-      "protein": "2 g pro kg deiner {weight} kg Körpergewicht"
+      "protein": "Pro kg deiner {weight} kg Körpergewicht — passt sich an, wenn sich dein Gewicht ändert"
     },
     "warnings": {
-      "cut": "1 kg pro Woche abzunehmen ist aggressiv, selbst für erfahrene Trainierende. Du kannst Muskeln verlieren, schlechter schlafen, langsamer regenerieren, dich energielos und sehr hungrig fühlen und hormonelle Veränderungen bemerken (z. B. weniger Testosteron oder unregelmäßige Periode). Nutze es nur für kurze Phasen und mach langsamer, wenn Kraft oder Schlaf nachlassen.",
+      "cut": "1 % deines Körpergewichts pro Woche abzunehmen ist aggressiv, selbst für erfahrene Trainierende. Du kannst Muskeln verlieren, schlechter schlafen, langsamer regenerieren, dich energielos und sehr hungrig fühlen und hormonelle Veränderungen bemerken (z. B. weniger Testosteron oder unregelmäßige Periode). Nutze es nur für kurze Phasen und mach langsamer, wenn Kraft oder Schlaf nachlassen.",
       "days": "Jeden Tag zu trainieren lässt keinen vollen Erholungstag. Das erhöht das Risiko für Überlastungsverletzungen, Stagnation und schlechten Schlaf. Halte einige Einheiten leicht und achte auf Gelenkschmerzen oder Erschöpfung."
     },
     "dietPrefs": {
@@ -736,9 +732,7 @@
     "ceiling": " · Obergrenze {n}",
     "dailyTarget": "kcal · Tagesziel",
     "goal": {
-      "lose": "Ziel: {n} kg / Woche abnehmen",
-      "gain": "Ziel: {n} kg / Woche zunehmen",
-      "maintain": "Gewicht halten"
+      "line": "{level} · {both}"
     },
     "weeklyChange": "Wochenänderung",
     "trendWeight": "Trendgewicht",
@@ -758,19 +752,14 @@
       }
     },
     "weeklyGoal": "Wochenziel",
-    "sliderAria": "Wöchentliches Gewichtsziel (kg pro Woche)",
+    "sliderAria": "Wöchentliches Gewichtsziel (% des Körpergewichts pro Woche)",
     "presets": {
       "cut": "Diät {n}",
       "maintain": "Halten 0",
-      "bulk": "Aufbau +0,5"
+      "bulk": "Aufbau {n}"
     },
-    "goalReadout": "{value} kg / Woche · {mode}",
-    "modes": {
-      "cut": "Diät",
-      "bulk": "Aufbau",
-      "maintain": "halten"
-    },
-    "proteinG": "Protein (g)",
+    "goalReadout": "{level} · {both}",
+    "proteinG": "Protein (g pro kg Körpergewicht)",
     "fatG": "Fett (g)",
     "moves": "Das Ziel bewegt sich um ±100 kcal pro Woche in Richtung dieses Ziels — nie unter die Untergrenze von {floor} kcal.",
     "saveGoal": "Ziel speichern",
@@ -780,7 +769,7 @@
       "protein": "Protein",
       "fat": "Fett",
       "carbs": "Kohlenhydrate",
-      "note": "Protein und Fett bleiben fest; Kohlenhydrate füllen die restlichen Kalorien, während sich das Ziel anpasst. Bearbeiten unter „Ziel ändern“."
+      "note": "Protein folgt deinem Trendgewicht (g pro kg), Fett bleibt fest; Kohlenhydrate füllen die restlichen Kalorien, während sich das Ziel anpasst. Bearbeiten unter „Ziel ändern“ oder in den Einstellungen."
     },
     "activity": {
       "title": "Aktivität",
@@ -954,7 +943,8 @@
       "addOffPlan": "+ Lebensmittel außerhalb des Plans",
       "eaten": "{kcal} / {target} kcal · {p} g Eiweiß",
       "offPlanShort": "heute"
-    }
+    },
+    "proteinAria": "Protein, Gramm pro kg Körpergewicht"
   },
   "activities": {
     "football": "Fußball",
@@ -1300,7 +1290,7 @@
     "plan": {
       "title": "Plan für nächste Woche",
       "calorie": "Kalorienziel {value}",
-      "goal": " · Ziel {goal} kg/Woche · nächste Anpassung {date}",
+      "goal": " · Ziel {goal} · nächste Anpassung {date}",
       "onTrack": "Volumen diese Woche in allen Muskelgruppen im Plan.",
       "flag": "{count} Sätze · {status} ({low}–{high})",
       "status": {
@@ -1364,7 +1354,7 @@
     "unknown_template": "Diese Split-Vorlage ist nicht verfügbar.",
     "name_required": "Gib zuerst einen Namen ein.",
     "note_required": "Schreib zuerst die Notiz.",
-    "goal_needs_veteran": "Ein Ziel schneller als −0,5 kg/Woche setzt 3+ Jahre Training voraus.",
+    "goal_needs_veteran": "Ein Ziel schneller als −0,75 % des Körpergewichts pro Woche setzt 3+ Jahre Training voraus.",
     "days_needs_veteran": "7 Trainingstage pro Woche setzen 3+ Jahre Training voraus.",
     "calorie_min": "Kalorienziele dürfen nicht unter {min} kcal liegen.",
     "invalid": "Dieser Wert ist nicht erlaubt: {fields}.",
@@ -1450,6 +1440,23 @@
     "status": {
       "under": "unter",
       "over": "über"
+    }
+  },
+  "goalFmt": {
+    "pct": "{pct} % pro Woche",
+    "both": "{pct} % ≈ {kg} kg/Woche",
+    "pctOnly": "{pct} % pro Woche · trag ein Gewicht ein, um kg zu sehen",
+    "protein": "{ratio} g/kg = {grams} g heute",
+    "proteinNoWeight": "{ratio} g/kg · trag ein Gewicht ein, um Gramm zu sehen",
+    "levels": {
+      "aggressiveCut": "Aggressive Diät",
+      "moderateCut": "Moderate Diät",
+      "easyCut": "Leichte Diät",
+      "gentleCut": "Sanfte Diät",
+      "maintain": "Halten",
+      "leanBulk": "Sauberer Aufbau",
+      "bulk": "Aufbau",
+      "fastBulk": "Schneller Aufbau"
     }
   }
 }

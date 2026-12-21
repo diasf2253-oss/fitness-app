@@ -3,7 +3,13 @@ routers and services. HTTP endpoints live in routers/settings.py.
 
 Also the cross-field rules a settings row must satisfy. They are checked on
 the *merged* state (what's stored + what's being changed), because a save is
-partial: sending goal −1.0 alone is fine for someone already marked 3+ years.
+partial: sending goal −1.0 % alone is fine for someone already marked 3+ years.
+
+The weekly goal (``goal_pct_per_week``, % of bodyweight) and protein
+(``protein_g_per_kg``) are stored as ratios; the kg/week and grams the app
+shows and the engines use are derived from the trend weight on every read
+(``effective_targets``). The old ``goal_kg_per_week`` / ``protein_target_g``
+columns are kept only as a mirror for app versions that predate the change.
 Mirrored in frontend/src/local/settingsRules.js for the local-first phone.
 """
 from sqlalchemy.orm import Session as DBSession
@@ -11,12 +17,18 @@ from sqlalchemy.orm import Session as DBSession
 from pydantic import ValidationError
 
 from app.models import AppSettings, WeightLog
+from app.services.diet import goal_targets
 from app.services.diet.meal_plan import fat_minimum_g
+from app.services.diet.weight_trend import iso_week_start
 
-# Experience level that unlocks the aggressive options (−1.0 kg/week, 7 days).
+# Experience level that unlocks the aggressive options (−1.0 %/week, 7 days).
 VETERAN = "3plus"
-# Below this weekly goal (a faster cut) needs VETERAN.
-SAFE_MIN_GOAL = -0.5
+# Below this weekly goal (% of bodyweight; a faster cut) needs VETERAN.
+SAFE_MIN_GOAL = goal_targets.SAFE_MIN_PCT
+# Columns now derived from the ratios. Kept in API answers and the database
+# (mirrored on save) for older app versions, never read as a user's choice,
+# and ignored when a device pushes them through sync.
+LEGACY_DERIVED_FIELDS = ("goal_kg_per_week", "protein_target_g")
 TRAINING_EXPERIENCE = ("new", "lt1", "1to3", VETERAN)
 INTRO_REASONS = ("lose_fat", "build_muscle", "get_stronger", "get_healthier", "exploring")
 # Interface languages (NULL = never chosen ⇒ English). Twin: frontend/src/i18n/index.js.
@@ -37,7 +49,7 @@ def get_or_create_settings(db: DBSession, user_id: int) -> AppSettings:
 # English text for each cross-field rule code; the app translates the code
 # (frontend errors.<code>). Twin: frontend/src/local/settingsRules.js.
 SETTINGS_RULE_MESSAGES = {
-    "goal_needs_veteran": "A goal faster than −0.5 kg/week needs 3+ years of training.",
+    "goal_needs_veteran": "A goal faster than −0.75% of bodyweight a week needs 3+ years of training.",
     "days_needs_veteran": "Training 7 days a week needs 3+ years of training.",
     "fat_below_minimum": "Fat can't go below {min} g a day.",
     "unknown_food": "This plan uses a food that doesn't exist ({food}).",
@@ -78,6 +90,70 @@ def latest_real_weight(db: DBSession, user_id: int) -> float | None:
     return row.weight_kg if row else None
 
 
+def trend_excluded_sources(app_env: str) -> tuple[str, ...]:
+    """Weigh-in sources the trend weight ignores. Production: every derived
+    source (sample, estimated) — invented data never sets a real target.
+    Staging only: labelled fictional 'sample' weigh-ins count too, so the
+    owner can see the % goal and g/kg protein working on fictional data
+    (app.cli.seed_sample). Twin: goalTargets.trendExcludedSources."""
+    from app.services.health.store import DERIVED_SOURCES
+    if app_env == "staging":
+        return tuple(s for s in DERIVED_SOURCES if s != "sample")
+    return DERIVED_SOURCES
+
+
+def trend_weight_for(db: DBSession, user_id: int) -> float | None:
+    """The trend weight: the average of the most recent ISO week that has
+    weigh-ins from a counted source (real only, except 'sample' on staging —
+    see trend_excluded_sources), or None with none.
+    Twin: local/api/diet.js trendWeightFor."""
+    from app.core.config import settings as app_config
+    excluded = trend_excluded_sources(app_config.app_env)
+    real = (WeightLog.user_id == user_id, WeightLog.source.notin_(excluded))
+    latest = db.query(WeightLog.date).filter(*real).order_by(WeightLog.date.desc()).first()
+    if latest is None:
+        return None
+    rows = db.query(WeightLog).filter(*real, WeightLog.date >= iso_week_start(latest[0])).all()
+    return goal_targets.trend_weight({r.date: r.weight_kg for r in rows}, latest[0])
+
+
+def effective_targets(row: AppSettings, trend_kg: float | None) -> dict:
+    """{'goal_kg_per_week', 'protein_target_g'} for this row at this trend weight."""
+    return {
+        "goal_kg_per_week": goal_targets.goal_kg_per_week(row.goal_pct_per_week, trend_kg),
+        "protein_target_g": goal_targets.protein_grams(row.protein_g_per_kg, trend_kg, row.protein_target_g),
+    }
+
+
+def mirror_legacy(row: AppSettings, trend_kg: float | None) -> None:
+    """Write the derived kg/week and grams into the old columns, so an app
+    version that still reads them sees today's numbers. Only with a weight:
+    with none, the old values are the best guess there is."""
+    if trend_kg:
+        for field, value in effective_targets(row, trend_kg).items():
+            if getattr(row, field) != value:
+                setattr(row, field, value)
+
+
+def convert_legacy_changes(changes: dict, row: AppSettings, trend_kg: float | None) -> dict:
+    """An older client's PUT /api/settings still sends kg/week and grams:
+    turn them into the ratios instead of refusing them (clamped into range).
+    A ratio sent in the same body wins."""
+    changes = dict(changes)
+    kg = changes.pop("goal_kg_per_week", None)
+    if kg is not None and "goal_pct_per_week" not in changes:
+        # Range-clamp only: the veteran rule below still answers 422, as before.
+        changes["goal_pct_per_week"], _ = goal_targets.pct_from_kg(kg, trend_kg, veteran=True)
+    grams = changes.pop("protein_target_g", None)
+    if grams is not None and "protein_g_per_kg" not in changes:
+        if trend_kg:
+            changes["protein_g_per_kg"], _ = goal_targets.ratio_from_grams(grams, trend_kg)
+        # no weight: nothing to convert against — keep the grams as the fallback
+        else:
+            changes["protein_target_g"] = grams
+    return changes
+
+
 def fat_minimum_for(db: DBSession, row: AppSettings) -> int:
     """The lowest fat target a save accepts (owner's Q2): 0.6 g per kg of real
     bodyweight, or 20 % of calories with no weigh-in. Twin: mealPlan.fatMinimumG."""
@@ -88,11 +164,12 @@ def settings_rule_error(merged: dict) -> str | None:
     """The code of the first broken cross-field rule in a merged settings dict,
     or None. Its English text is SETTINGS_RULE_MESSAGES[code].
 
-    Single-field ranges (goal −1.0…+0.5, days 0…7, calories ≥ 1,600) live in
-    the Pydantic schema; these are the rules that depend on another field.
+    Single-field ranges (goal −1.0…+1.0 %, protein 1.8…2.2 g/kg, days 0…7,
+    calories ≥ 1,600) live in the Pydantic schema; these are the rules that
+    depend on another field.
     """
     veteran = merged.get("training_experience") == VETERAN
-    goal = merged.get("goal_kg_per_week")
+    goal = merged.get("goal_pct_per_week")
     if goal is not None and goal < SAFE_MIN_GOAL and not veteran:
         return "goal_needs_veteran"
     if merged.get("training_days_per_week") == 7 and not veteran:
@@ -131,10 +208,20 @@ def clamp_settings(row: AppSettings) -> bool:
         except ValidationError:
             setattr(row, field, None)
             changed = True
+    # The ratios: onto their steps and into range (a missing value ⇒ default).
+    pct = goal_targets.DEFAULT_PCT if row.goal_pct_per_week is None else goal_targets.snap_pct(row.goal_pct_per_week)
+    if pct != row.goal_pct_per_week:
+        row.goal_pct_per_week = pct
+        changed = True
+    ratio = (goal_targets.DEFAULT_PROTEIN if row.protein_g_per_kg is None
+             else goal_targets.snap_protein(row.protein_g_per_kg))
+    if ratio != row.protein_g_per_kg:
+        row.protein_g_per_kg = ratio
+        changed = True
     if row.training_experience == VETERAN:
         return changed
-    if row.goal_kg_per_week is not None and row.goal_kg_per_week < SAFE_MIN_GOAL:
-        row.goal_kg_per_week = SAFE_MIN_GOAL
+    if row.goal_pct_per_week < SAFE_MIN_GOAL:
+        row.goal_pct_per_week = SAFE_MIN_GOAL
         changed = True
     if row.training_days_per_week == 7:
         row.training_days_per_week = 6

@@ -11,6 +11,8 @@ import { db, newUuid, nowIso } from '../db'
 import { isoWeekStart, weeklyAverages } from './weight_trend'
 import { LocalApiError, addDays, notFound, round, todayIso } from './util'
 import { DERIVED_SOURCES } from '../weights'
+import { effectiveTargets, trendExcludedSources, trendWeight } from '../goalTargets'
+import { isStagingBuild } from '../../lib/env'
 import { fatMinimumG, foodIndex, generate, totals } from '../mealPlan'
 import { upsertByDate } from './health'
 
@@ -208,12 +210,16 @@ export function buildBreakdown(avgMicros, sex) {
 const DEFAULTS = {
   calorie_target: 2300, protein_target_g: 180, fat_max_g: 100, sex: 'male',
   goal_kg_per_week: -0.5, adapt_step_kcal: 100, adapt_tolerance_kg: 0.15,
+  // goal_pct_per_week / protein_g_per_kg have no default here on purpose: a row
+  // pulled before they existed derives them from its kg/grams (goalTargets.ratiosOf).
   calorie_floor: 1800, calorie_ceiling: null, last_adapted_week: null,
 }
 
 async function getSettings() {
   const s = await db.settings.get(1)
-  return { ...DEFAULTS, ...(s || {}), id: 1 }
+  // A brand-new install (no row at all) starts on the defaults, ratios included.
+  if (!s) return { ...DEFAULTS, goal_pct_per_week: -0.5, protein_g_per_kg: 2.0, id: 1 }
+  return { ...DEFAULTS, ...s, id: 1 }
 }
 
 function resolvedCeiling(settings, weightByDate, intakeByDate, today) {
@@ -222,10 +228,10 @@ function resolvedCeiling(settings, weightByDate, intakeByDate, today) {
   return est != null ? Math.round(est / 10.0) * 10 : null
 }
 
-async function adaptIfDue(settings, weightByDate, ceiling, today, force) {
+async function adaptIfDue(settings, weightByDate, ceiling, today, goalKg, force) {
   const result = adaptTarget({
     currentTarget: settings.calorie_target,
-    goalKgPerWeek: settings.goal_kg_per_week,
+    goalKgPerWeek: goalKg,
     stepKcal: settings.adapt_step_kcal,
     toleranceKg: settings.adapt_tolerance_kg,
     floor: settings.calorie_floor,
@@ -254,8 +260,10 @@ async function buildDiet(forceRecalc = false) {
   const weightByDate = Object.fromEntries(weights.map(w => [w.date, w.weight_kg]))
   const intakeByDate = Object.fromEntries(nutrition.map(n => [n.date, n.calories]))
 
+  const trend = await trendWeightFor()
+  const derived = effectiveTargets(settings, trend)
   const ceiling = resolvedCeiling(settings, weightByDate, intakeByDate, today)
-  await adaptIfDue(settings, weightByDate, ceiling, today, forceRecalc)
+  await adaptIfDue(settings, weightByDate, ceiling, today, derived.goal_kg_per_week, forceRecalc)
 
   const avgIntake = (days) => {
     const start = addDays(today, -days)
@@ -284,9 +292,10 @@ async function buildDiet(forceRecalc = false) {
     dayDiff(completed[completed.length - 2].week_start, completed[completed.length - 1].week_start) === 7
   const weeklyChange = haveCompare
     ? round(completed[completed.length - 1].avg_kg - completed[completed.length - 2].avg_kg, 2) : null
-  const weightTrend = weeks.length ? weeks[weeks.length - 1].avg_kg : null
+  // The trend weight (real weigh-ins only) — what the goal and protein come from.
+  const weightTrend = trend
 
-  const protein = settings.protein_target_g
+  const protein = derived.protein_target_g
   const fat = settings.fat_max_g
   const carb = settings.calorie_target ? carbsFromTarget(settings.calorie_target, protein, fat) : null
 
@@ -305,7 +314,8 @@ async function buildDiet(forceRecalc = false) {
 
   const energy = {
     calorie_target: settings.calorie_target,
-    goal_kg_per_week: settings.goal_kg_per_week,
+    goal_pct_per_week: derived.goal_pct_per_week, goal_kg_per_week: derived.goal_kg_per_week,
+    protein_g_per_kg: derived.protein_g_per_kg,
     protein_target_g: protein, fat_target_g: fat, carb_target_g: carb,
     adaptive_ready: adaptiveReady, weekly_change_kg: weeklyChange,
     last_adapted: settings.last_adapted_week, next_adapt: nextAdapt,
@@ -341,6 +351,18 @@ async function latestRealWeight() {
   return rows.length ? rows[0].weight_kg : null
 }
 
+/** The trend weight: average of the most recent ISO week with counted weigh-ins
+ *  (real only; staging builds also count fictional 'sample' ones), or null
+ *  (twin of user_settings.trend_weight_for). */
+export async function trendWeightFor() {
+  const excluded = trendExcludedSources(isStagingBuild())
+  const rows = (await db.weight_log.toArray()).filter(r => !excluded.includes(r.source))
+  if (!rows.length) return null
+  const latest = rows.reduce((m, r) => (r.date > m ? r.date : m), rows[0].date)
+  const monday = isoWeekStart(latest)
+  return trendWeight(Object.fromEntries(rows.filter(r => r.date >= monday).map(r => [r.date, r.weight_kg])), latest)
+}
+
 /** Lowest fat target a save accepts: 0.6 g/kg of real bodyweight, else 20 % of calories. */
 export async function fatMinimumFor(settings) {
   return fatMinimumG(await latestRealWeight(), settings.calorie_target ?? DEFAULTS.calorie_target)
@@ -351,7 +373,7 @@ async function generatePlan(body = {}) {
   const meals = body.meals_per_day ?? 3
   if (!Number.isInteger(meals) || meals < 2 || meals > 6) throw new LocalApiError(422, 'meals_per_day must be 2–6', 'invalid', { fields: ['meals_per_day'] })
   return generate({
-    calorie_target: s.calorie_target, protein_g: s.protein_target_g, fat_g: s.fat_max_g,
+    calorie_target: s.calorie_target, protein_g: effectiveTargets(s, await trendWeightFor()).protein_target_g, fat_g: s.fat_max_g,
     meals, style: body.style || 'normal', protein_pref: body.protein_pref || 'any',
     fat_min_g: await fatMinimumFor(s), sex: s.sex,
     prefs: s.dietary_prefs || [], dislikes: s.disliked_foods || [],

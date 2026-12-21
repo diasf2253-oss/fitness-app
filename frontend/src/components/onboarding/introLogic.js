@@ -6,7 +6,9 @@
 import { parseDecimal } from '../../lib/num'
 import { MIN_CALORIES, NOT_SURE_DAYS, startingTarget } from '../../local/startingTarget'
 import { isVeteran } from '../../local/settingsRules'
+import { DEFAULT_PROTEIN, goalKgPerWeek, proteinGrams } from '../../local/goalTargets'
 import { formatNumber, getCurrentLanguage, t } from '../../i18n'
+import { fmtPct, goalBoth } from '../../lib/goalFormat'
 
 /** Stage names are message keys (translated where they're drawn). */
 export const STAGES = ['intro.stages.goal', 'intro.stages.about', 'intro.stages.plan']
@@ -25,13 +27,14 @@ export const DIETARY_PREFS = ['vegetarian', 'vegan', 'pescatarian', 'lactose_fre
 /** Toggle one dietary preference on or off. */
 export const togglePref = (list, key) => (list.includes(key) ? list.filter(k => k !== key) : [...list, key])
 
+/** Weekly speeds in % of bodyweight; −1.0 % needs 3+ years of training. */
 export const AGGRESSIVE_CUT = -1.0
 export const SPEEDS = {
-  cut: [-0.25, -0.5, AGGRESSIVE_CUT],
-  bulk: [0.25, 0.5],
+  cut: [-0.25, -0.5, -0.75, AGGRESSIVE_CUT],
+  bulk: [0.25, 0.5, 0.75, 1.0],
 }
 
-/** Message key shown (with an "I understand" tick) for −1.0 kg/week — here and on the Diet page. */
+/** Message key shown (with an "I understand" tick) for −1.0 %/week — here and on the Diet page. */
 export const CUT_WARNING = 'intro.warnings.cut'
 /** Message key shown (with an "I understand" tick) for 7 training days. */
 export const DAYS_WARNING = 'intro.warnings.days'
@@ -40,7 +43,7 @@ export const initialAnswers = {
   reason: null,
   goal: null,          // 'cut' | 'maintain' | 'bulk' | 'unsure'
   experience: null,    // 'new' | 'lt1' | '1to3' | '3plus'
-  speed: null,         // kg/week, signed
+  speed: null,         // % of bodyweight a week, signed
   speedAck: false,     // "I understand" for −1.0
   days: null,          // 0-7 | 'unsure'
   daysAck: false,      // "I understand" for 7
@@ -62,7 +65,7 @@ export function visibleSteps(answers, { showHealth = false } = {}) {
   })
 }
 
-/** Locked choices (−1.0 kg/week, 7 days) need 3+ years of training. */
+/** Locked choices (−1.0 %/week, 7 days) need 3+ years of training. */
 export const isLocked = (experience, { speed, days }) =>
   !isVeteran(experience) && (speed === AGGRESSIVE_CUT || days === 7)
 
@@ -82,9 +85,13 @@ export function withGoal(answers, goal) {
   return { ...answers, goal, speed: null, speedAck: false }
 }
 
-export function goalKgPerWeek(answers) {
+/** The weekly goal in % of bodyweight (what gets saved). */
+export function goalPct(answers) {
   return answers.goal === 'cut' || answers.goal === 'bulk' ? answers.speed : 0
 }
+
+/** That goal in kg/week at the weight typed in (0 before the weight screen). */
+export const goalKg = answers => goalKgPerWeek(goalPct(answers), weightValue(answers))
 
 export const trainingDays = answers => (answers.days === 'unsure' ? NOT_SURE_DAYS : answers.days)
 
@@ -100,7 +107,6 @@ export const heightValue = a => { const n = parseDecimal(a.height); return n !==
 export const weightValue = a => { const n = parseDecimal(a.weight); return n !== null && n >= 30 && n <= 300 ? n : null }
 /** A typed calorie target, or null when it's missing or under 1,600. */
 export const caloriesValue = s => { const n = int(s); return n !== null && n >= MIN_CALORIES && n <= 10000 ? n : null }
-export const proteinValue = s => { const n = int(s); return n !== null && n >= 0 && n <= 600 ? n : null }
 
 /** May the person press Continue on this screen? */
 export function canContinue(step, a) {
@@ -128,7 +134,7 @@ export function canContinue(step, a) {
 export function suggestion(a) {
   return startingTarget({
     sex: a.sex, age: ageValue(a), heightCm: heightValue(a), weightKg: weightValue(a),
-    daysPerWeek: trainingDays(a), goalKgPerWeek: goalKgPerWeek(a),
+    daysPerWeek: trainingDays(a), goalKgPerWeek: goalKg(a),
   })
 }
 
@@ -136,26 +142,31 @@ export function suggestion(a) {
 export function planDefaults(a) {
   const s = suggestion(a)
   const typed = a.knowCalories === 'yes' ? caloriesValue(a.typedCalories) : null
-  return { calories: String(typed ?? s.calories), protein: String(s.protein_g), upperLower: true }
+  // Protein is a ratio (g per kg, 1.8–2.2); 2.0 is the starting target's maths.
+  return { calories: String(typed ?? s.calories), protein: DEFAULT_PROTEIN, upperLower: true }
 }
 
-/** A signed weekly rate in the current language: −0.5 → "−0.5 kg/week" / "−0,5 kg/Woche". */
-export const fmtRate = g => t('units.kgPerWeek', {
-  value: `${g > 0 ? '+' : '−'}${formatNumber(getCurrentLanguage(), Math.abs(g), { minimumFractionDigits: 1, maximumFractionDigits: 2 })}`,
-})
+/** The protein grams a ratio means at the weight typed in. */
+export const planProteinGrams = (a, ratio) => proteinGrams(ratio, weightValue(a), null)
+
+/** A weekly % goal in the current language — with its kg/week once the weight
+ *  is known: −0.5 → "−0.5% a week", or "−0.5% ≈ −0.4 kg/week" at 80 kg. */
+export function fmtRate(pct, weightKg = null) {
+  return weightKg ? goalBoth(pct, goalKgPerWeek(pct, weightKg)) : t('goalFmt.pct', { pct: fmtPct(pct) })
+}
 
 export function goalLabel(a) {
-  const g = goalKgPerWeek(a)
+  const g = goalPct(a)
   if (g === 0) return t('intro.goalLabel.maintain')
-  return t(g < 0 ? 'intro.goalLabel.cut' : 'intro.goalLabel.bulk', { rate: fmtRate(g) })
+  return t(g < 0 ? 'intro.goalLabel.cut' : 'intro.goalLabel.bulk', { rate: fmtRate(g, weightValue(a)) })
 }
 
 /** One-line reasons shown under the calorie and protein numbers. */
 export function planReasons(a) {
-  const g = goalKgPerWeek(a)
+  const g = goalPct(a)
   const days = trainingDays(a)
   const goalPart = g === 0 ? t('intro.reasonsText.maintenance')
-    : t(g < 0 ? 'intro.reasonsText.cut' : 'intro.reasonsText.bulk', { rate: fmtRate(g) })
+    : t(g < 0 ? 'intro.reasonsText.cut' : 'intro.reasonsText.bulk', { rate: fmtRate(g, weightValue(a)) })
   const calories = a.knowCalories === 'yes'
     ? t('intro.reasonsText.entered')
     : t('intro.reasonsText.based', { count: days, goal: goalPart })
@@ -169,12 +180,12 @@ export function settingsPayload(a, plan) {
     intro_reason: a.reason,
     training_experience: a.experience,
     training_days_per_week: days,
-    goal_kg_per_week: goalKgPerWeek(a),
+    goal_pct_per_week: goalPct(a),
     sex: a.sex,
     age: ageValue(a),
     height_cm: heightValue(a),
     calorie_target: caloriesValue(plan.calories),
-    protein_target_g: proteinValue(plan.protein),
+    protein_g_per_kg: plan.protein,
     // The adaptive engine's default floor is 1,800 — it would push a
     // 1,600–1,790 start back up on the first Monday.
     calorie_floor: MIN_CALORIES,

@@ -27,7 +27,7 @@ from app.services.diet.weight_trend import iso_week_start, weekly_averages
 from app.services.training.muscles import MUSCLE_GROUPS, resolved_volume_targets
 from app.services.training.stats import epley_1rm
 from app.services.training.streak import streak_snapshot
-from app.services.user_settings import get_or_create_settings
+from app.services.user_settings import effective_targets, get_or_create_settings, trend_weight_for
 
 PERIOD_DAYS = {"weekly": 7, "biweekly": 14}
 
@@ -96,6 +96,14 @@ def _bodyweight(db: DBSession, end: date, weeks_back: int, user_id: int) -> dict
     }
 
 
+def goal_text(pct: float, kg: float) -> str:
+    """'−0.75 %/wk ≈ −0.6 kg/wk' (signed; 'maintain' at 0). Twin: local/api/report.js."""
+    if not pct:
+        return "maintain"
+    sign = lambda x: "+" if x > 0 else "−" if x < 0 else ""
+    return f"{sign(pct)}{abs(pct):g} %/wk ≈ {sign(kg)}{abs(kg):g} kg/wk"
+
+
 def _diet(db: DBSession, start: date, end: date, settings, user_id: int) -> dict | None:
     """Days within ±10% of the calorie target and ≥90% of the protein target,
     over the days that actually have logged nutrition."""
@@ -104,7 +112,8 @@ def _diet(db: DBSession, start: date, end: date, settings, user_id: int) -> dict
     ).all()
     if not rows:
         return None
-    cal_t, prot_t = settings.calorie_target, settings.protein_target_g
+    cal_t = settings.calorie_target
+    prot_t = effective_targets(settings, trend_weight_for(db, user_id))["protein_target_g"]
     cal_ok = sum(1 for n in rows if n.calories and abs(n.calories - cal_t) <= 0.10 * cal_t)
     prot_ok = sum(1 for n in rows if n.protein_g and n.protein_g >= 0.90 * prot_t)
     n = len(rows)
@@ -195,7 +204,8 @@ def build_report(db: DBSession, user_id: int, period: str = "weekly") -> dict:
         "sleep": _sleep(db, start, today, days, user_id),
         "plan": {
             "calorie_target": settings.calorie_target,
-            "goal_kg_per_week": settings.goal_kg_per_week,
+            "goal_pct_per_week": settings.goal_pct_per_week,
+            "goal_kg_per_week": effective_targets(settings, trend_weight_for(db, user_id))["goal_kg_per_week"],
             "next_adapt": (iso_week_start(today) + timedelta(days=7)).isoformat(),
             "volume_flags": _current_week_volume_flags(db, settings, today, user_id),
         },
@@ -258,7 +268,7 @@ def report_markdown(r: dict) -> str:
 
     p = r["plan"]
     lines += ["## Plan for next week", "",
-              f"- Calorie target: **{p['calorie_target']} kcal** (aiming to lose {p['goal_kg_per_week']} kg/wk; next adapt {p['next_adapt']})"]
+              f"- Calorie target: **{p['calorie_target']} kcal** (goal {goal_text(p['goal_pct_per_week'], p['goal_kg_per_week'])}; next adapt {p['next_adapt']})"]
     if p["volume_flags"]:
         for f in p["volume_flags"]:
             lines.append(f"- {f['muscle']}: {f['count']} sets — **{f['status']}** target ({f['low']}–{f['high']})")
