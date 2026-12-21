@@ -115,6 +115,62 @@ class Settings(BaseSettings):
     def coach_enabled(self) -> bool:
         return bool(self.anthropic_api_key)
 
+    # Rest-over push notifications (services/push.py). A locked iPhone runs
+    # no web-page code, so the server sends a Web Push when a rest ends.
+    # VAPID keys sign those pushes (generate once: see notes/runbooks/PUSH.md);
+    # Upstash QStash does the waiting — it calls /api/push/rest-done at the
+    # right second, signed with its signing keys. QStash calls back to this
+    # deployment's own https address — `push_base_url` below: PUBLIC_BASE_URL
+    # if set, otherwise worked out from the VERCEL_* values Vercel provides on
+    # every deployment. Anything missing → push endpoints return 503 and the
+    # rest of the app is unaffected.
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = ""            # "mailto:you@example.com" or an https URL
+    qstash_url: str = "https://qstash.upstash.io"
+    qstash_token: str = ""
+    qstash_current_signing_key: str = ""
+    qstash_next_signing_key: str = ""
+    public_base_url: str = ""
+    # Vercel previews behind Deployment Protection reject QStash's callback;
+    # set this to the project's "Protection Bypass for Automation" secret and
+    # QStash forwards it as the x-vercel-protection-bypass header.
+    vercel_protection_bypass: str = ""
+    # Filled in by Vercel itself on each deployment (bare hostnames, no
+    # https://). Production: the project's production domain. Preview: the
+    # branch's stable alias (same address across pushes to that branch), else
+    # this one deployment's address.
+    vercel_env: str = ""
+    vercel_project_production_url: str = ""
+    vercel_branch_url: str = ""
+    vercel_url: str = ""
+
+    @field_validator("public_base_url", "qstash_url")
+    @classmethod
+    def _strip_slash(cls, v: str) -> str:
+        return v.rstrip("/")
+
+    @property
+    def push_base_url(self) -> str:
+        """This deployment's own https origin, where QStash calls back."""
+        if self.public_base_url:
+            return self.public_base_url
+        if self.vercel_env == "production":
+            host = self.vercel_project_production_url or self.vercel_url
+        else:
+            host = self.vercel_branch_url or self.vercel_url
+        host = host.strip().rstrip("/")
+        if not host:
+            return ""
+        return host if host.startswith("https://") else f"https://{host}"
+
+    @property
+    def push_enabled(self) -> bool:
+        return all((
+            self.vapid_public_key, self.vapid_private_key, self.vapid_subject,
+            self.qstash_token, self.qstash_current_signing_key, self.push_base_url,
+        ))
+
     model_config = SettingsConfigDict(
         env_file=".env",        # looks for .env relative to the working directory
         env_file_encoding="utf-8",

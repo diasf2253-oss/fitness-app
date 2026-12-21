@@ -25,6 +25,8 @@ import { apiFetch } from '../lib/api'
 import { friendlyAuthError, useAuth } from '../auth/auth'
 import { supabase } from '../lib/supabase'
 import { isMuted, setMuted, subscribeMuted, playTap } from '../lib/audio'
+import { isHapticsOn, setHapticsOn, subscribeHaptics, tick } from '../lib/haptics'
+import { restAlertStatus, subscribeRestAlerts, enableRestAlerts, disableRestAlerts } from '../lib/push'
 import { confirmAction } from '../components/ui/ConfirmSheet'
 import { useTour } from '../components/onboarding/Tour'
 import { LANGUAGES } from '../i18n'
@@ -369,6 +371,65 @@ function SoundRow() {
   )
 }
 
+/** Haptics on/off (the light tick on key gym actions). localStorage-backed. */
+function HapticsRow() {
+  const { t } = useT()
+  const [on, setOn] = useState(isHapticsOn())
+  useEffect(() => subscribeHaptics(setOn), [])
+
+  function toggle() {
+    const next = !on
+    setOn(next)
+    setHapticsOn(next)
+    if (next) tick() // feel it straight away
+  }
+
+  return (
+    <Row label={t('settings.preferences.haptics')} hint={t('settings.preferences.hapticsHint')} htmlFor="pref-haptics">
+      <button id="pref-haptics" type="button" role="switch" aria-checked={on}
+        className="switch" onClick={toggle} />
+    </Row>
+  )
+}
+
+/** Rest-over notifications (push). Explains why when this device can't. */
+function RestAlertsRow() {
+  const { t } = useT()
+  const [status, setStatus] = useState(restAlertStatus)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  useEffect(() => subscribeRestAlerts(() => setStatus(restAlertStatus())), [])
+
+  async function toggle() {
+    setBusy(true)
+    setError(null)
+    try {
+      if (status === 'on') { await disableRestAlerts(); setStatus(restAlertStatus()) }
+      else setStatus(await enableRestAlerts())   // straight from the tap (iOS)
+    } catch (err) {
+      setError(t(err.message === 'push.notConfigured' ? 'push.notConfigured' : 'push.failed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const canToggle = status === 'on' || status === 'off'
+  const hint = error
+    || (status === 'needs-install' && t('push.needsInstall'))
+    || (status === 'denied' && t('push.denied'))
+    || (status === 'unsupported' && t('push.unsupported'))
+    || t('push.hint')
+
+  return (
+    <Row label={t('push.title')} hint={hint} htmlFor="pref-rest-alerts">
+      {canToggle && (
+        <button id="pref-rest-alerts" type="button" role="switch" aria-checked={status === 'on'}
+          className="switch" onClick={toggle} disabled={busy} />
+      )}
+    </Row>
+  )
+}
+
 function PreferencesSection({ s, save, savedAt }) {
   const { t } = useT()
   const rest = s.default_rest_seconds ?? 120
@@ -392,6 +453,8 @@ function PreferencesSection({ s, save, savedAt }) {
     <Section title={t('settings.preferences.title')} aside={<SavedTick show={flash} />}
       footer={t('settings.preferences.footer')}>
       <SoundRow />
+      <HapticsRow />
+      <RestAlertsRow />
       <Row label={t('settings.preferences.restTimer')}>
         <input className="set-input set-narrow" type="number" inputMode="numeric" min="0" max="20"
           aria-label={t('settings.preferences.minutes')} value={mins} onChange={e => setMins(e.target.value)} onBlur={commitRest} />

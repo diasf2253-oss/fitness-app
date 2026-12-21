@@ -10,5 +10,6 @@ python-dotenv==1.0.1
 python-multipart==0.0.17
 anthropic==0.74.1
 httpx==0.28.1
+pywebpush==2.5.0     # Web Push (rest-over notifications); signs with VAPID keys
 pytest==8.3.4
 pytest-asyncio==0.24.0

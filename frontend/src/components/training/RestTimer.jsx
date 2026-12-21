@@ -7,41 +7,26 @@
  * rest_seconds when set, otherwise the Settings default (see restForExercise
  * in pages/Workout.jsx); it is not adjusted from here.
  *
+ * The countdown is worked out from the clock (`timer.endsAt`), not by counting
+ * ticks — iOS freezes timers while the app is in the background, so a tick
+ * counter "stops" whenever you leave. See restTimerLogic.js.
+ *
+ * Controlled component: Workout owns the timer state (and saves it, so it
+ * survives a reload).
+ *
  * Props:
- *   seconds  — starting duration in seconds
- *   onDone   — called once when the timer hits zero
+ *   timer    — state from restTimerLogic.start()
+ *   onChange — called with the new state on Pause/Resume
+ *   onDone   — called once when the timer hits zero while on screen
  *   onClose  — called when the user dismisses/skips the timer
  */
 import React, { useEffect, useRef, useState } from 'react'
 import { t } from '../../i18n'
+import { tick } from '../../lib/haptics'
+import { remainingFrom, isPaused, pause, resume } from './restTimerLogic'
 
-// Play a short beep using the Web Audio API (no audio file needed)
-function beep() {
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.frequency.value = 880
-    osc.type = 'sine'
-    gain.gain.setValueAtTime(0.3, ctx.currentTime)
-    osc.start()
-    // Fade out and stop after 0.4s
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4)
-    osc.stop(ctx.currentTime + 0.4)
-  } catch (_) {
-    // Audio may be blocked until first user interaction — ignore silently
-  }
-}
-
-function notify(text) {
-  if ('Notification' in window && Notification.permission === 'granted') {
-    new Notification(t('restTimer.complete'), { body: text })
-  }
-}
-
-// Two short pulses; no-ops where the Vibration API is unsupported (iOS Safari)
+// Android only (iOS Safari has no Vibration API; there the rest-over push
+// notification buzzes instead). Not a user tap, so the iOS haptic trick can't run.
 function vibrate() {
   try { navigator.vibrate?.([200, 100, 200]) } catch (_) { /* ignore */ }
 }
@@ -64,29 +49,48 @@ const ctrlBtn = {
   padding: '0.4rem 0.6rem',
 }
 
-export default function RestTimer({ seconds, onDone, onClose }) {
-  const [remaining, setRemaining] = useState(seconds)
-  const [paused, setPaused] = useState(false)
-  const firedRef = useRef(false)
+export default function RestTimer({ timer, onChange, onDone, onClose }) {
+  const [now, setNow] = useState(() => Date.now())
+  const remaining = remainingFrom(timer, now)
+  const paused = isPaused(timer)
+  // A timer restored already-finished shouldn't buzz again.
+  const firedRef = useRef(remaining <= 0)
 
   useEffect(() => {
-    // Tick every second; a paused timer keeps its remaining time.
-    if (paused) return undefined
-    const id = setInterval(() => {
-      setRemaining(r => r - 1)
-    }, 1000)
-    return () => clearInterval(id)
+    // Re-read the clock every 250 ms (smooth second changes) and the moment
+    // the app comes back to the foreground.
+    const refresh = () => setNow(Date.now())
+    const id = paused ? null : setInterval(refresh, 250)
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('pageshow', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      if (id) clearInterval(id)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('pageshow', refresh)
+      window.removeEventListener('focus', refresh)
+    }
   }, [paused])
 
   useEffect(() => {
     if (remaining <= 0 && !firedRef.current) {
       firedRef.current = true
-      beep()
-      vibrate()
-      notify(t('restTimer.nextSet'))
+      if (document.visibilityState === 'visible') vibrate()
       onDone?.()
     }
   }, [remaining, onDone])
+
+  function togglePause() {
+    tick()
+    const at = Date.now()
+    onChange?.(paused ? resume(timer, at) : pause(timer, at))
+    setNow(at)
+  }
+
+  function close() {
+    tick()
+    onClose?.()
+  }
 
   const isDone = remaining <= 0
 
@@ -123,14 +127,14 @@ export default function RestTimer({ seconds, onDone, onClose }) {
         <button
           aria-label={paused ? t('restTimer.resume') : t('restTimer.pause')}
           style={ctrlBtn}
-          onClick={() => setPaused(p => !p)}
+          onClick={togglePause}
         >
           {paused ? '▶ Resume' : '⏸ Pause'}
         </button>
       )}
       <button
         style={{ ...ctrlBtn, minWidth: 76, background: 'rgba(17, 26, 25,0.22)' }}
-        onClick={onClose}
+        onClick={close}
       >
         {isDone ? 'Dismiss' : 'Skip'}
       </button>
