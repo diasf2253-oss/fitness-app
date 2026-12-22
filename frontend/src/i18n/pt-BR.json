@@ -189,7 +189,7 @@
       "title": "Preferências",
       "footer": "Rotinas com tempo de descanso próprio usam esse tempo em vez do padrão. A sequência aguenta essa quantidade de dias de descanso entre treinos.",
       "sound": "Efeitos sonoros",
-      "soundHint": "Toques, fim do descanso, treino concluído, subir de rank",
+      "soundHint": "Fim do descanso, treino concluído, subir de rank",
       "haptics": "Vibração",
       "hapticsHint": "Um toque leve ao concluir uma série ou ao iniciar, pausar ou terminar um treino",
       "restTimer": "Timer de descanso",
@@ -622,6 +622,7 @@
     }
   },
   "push": {
+    "scheduleFailed": "Não foi possível programar o alerta deste descanso. O timer continua funcionando no app.",
     "title": "Alertas de descanso",
     "hint": "Uma notificação quando o descanso acabar, mesmo com o celular bloqueado",
     "needsInstall": "Adicione o app à Tela de Início (Compartilhar → Adicionar à Tela de Início) e abra por lá para receber alertas de descanso",

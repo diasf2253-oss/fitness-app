@@ -189,7 +189,7 @@
       "title": "Preferences",
       "footer": "Routines with their own rest time use that instead of the default. The streak survives this many rest days between workouts.",
       "sound": "Sound effects",
-      "soundHint": "Taps, rest over, finishing a workout, ranking up",
+      "soundHint": "Rest over, finishing a workout, ranking up",
       "haptics": "Haptics",
       "hapticsHint": "A light tap you feel when you complete a set or start, pause or finish a workout",
       "restTimer": "Rest timer",
@@ -622,6 +622,7 @@
     }
   },
   "push": {
+    "scheduleFailed": "Couldn't set the lock-screen alert for this rest. The timer still works in the app.",
     "title": "Rest alerts",
     "hint": "A notification when your rest is over, even with the phone locked",
     "needsInstall": "Add the app to your Home Screen (Share → Add to Home Screen) and open it from there to get rest alerts",

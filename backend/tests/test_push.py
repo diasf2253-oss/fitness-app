@@ -268,3 +268,25 @@ def test_push_turns_on_from_vercel_values_alone(push_on, monkeypatch):
     assert push_service.callback_url() == "https://fitness-git-feat-x.vercel.app/api/push/rest-done"
     monkeypatch.setattr(settings, "vercel_branch_url", "")
     assert not settings.push_enabled
+
+
+# --- misconfiguration should be forgiven or explained -----------------------
+
+@pytest.mark.parametrize("pasted", [
+    "abc123==", "  abc123==\n", '"abc123=="', "'abc123=='",
+    "QSTASH_TOKEN=abc123==", 'QSTASH_TOKEN="abc123=="',
+])
+def test_pasted_env_values_are_cleaned(pasted):
+    from app.core.config import Settings
+    assert Settings(qstash_token=pasted).qstash_token == "abc123=="
+
+
+def test_rejected_qstash_token_explains_itself(monkeypatch):
+    import httpx
+    monkeypatch.setattr(settings, "qstash_url", "https://qstash.upstash.io")
+    monkeypatch.setattr(settings, "qstash_token", "secret-token")
+    monkeypatch.setattr(push_service.httpx, "post", lambda *a, **k: httpx.Response(401))
+    with pytest.raises(push_service.PushError) as err:
+        push_service._qstash_publish(BASE + "/api/push/rest-done", {}, 0)
+    assert "same region" in str(err.value) and "https://qstash.upstash.io" in str(err.value)
+    assert "secret-token" not in str(err.value)

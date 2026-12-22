@@ -145,6 +145,24 @@ class Settings(BaseSettings):
     vercel_branch_url: str = ""
     vercel_url: str = ""
 
+    @field_validator(
+        "vapid_public_key", "vapid_private_key", "vapid_subject", "qstash_url",
+        "qstash_token", "qstash_current_signing_key", "qstash_next_signing_key",
+        "public_base_url", "vercel_protection_bypass",
+    )
+    @classmethod
+    def _clean_pasted(cls, v: str, info) -> str:
+        """Forgive copy-paste slips from a dashboard's `.env` snippet: stray
+        spaces/newlines, wrapping quotes, or the `NAME=` part itself. Any of
+        them would otherwise fail much later, as a bare 401."""
+        v = v.strip()
+        prefix = f"{info.field_name.upper()}="
+        if v.upper().startswith(prefix):
+            v = v[len(prefix):].strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+            v = v[1:-1].strip()
+        return v
+
     @field_validator("public_base_url", "qstash_url")
     @classmethod
     def _strip_slash(cls, v: str) -> str:

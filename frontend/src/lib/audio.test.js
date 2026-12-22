@@ -68,7 +68,7 @@ describe('mute', () => {
 describe('gesture gating', () => {
   it('does not play before unlock', async () => {
     await preload()
-    play('tap')
+    play('rank-up')
     await tick()
     expect(sourceStarts).toBe(0)
   })
@@ -77,7 +77,7 @@ describe('gesture gating', () => {
     await preload()
     unlock()
     await tick()
-    play('tap')
+    play('rank-up')
     await tick()
     expect(sourceStarts).toBe(1)
   })
@@ -93,12 +93,12 @@ describe('gesture gating', () => {
     expect(sourceStarts).toBe(1)
   })
 
-  it('loads every cue, including rest-over (and no app-open any more)', async () => {
+  it('loads every cue, including rest-over (and no app-open or tap)', async () => {
     await preload()
     const urls = global.fetch.mock.calls.map(([u]) => String(u))
-    expect(urls).toHaveLength(4)
+    expect(urls).toHaveLength(3)
     expect(urls.some(u => u.includes('rest-over'))).toBe(true)
-    expect(urls.some(u => u.includes('app-open'))).toBe(false)
+    expect(urls.some(u => /app-open|tap/.test(u))).toBe(false)
   })
 })
 
@@ -108,7 +108,7 @@ describe('mute silences playback', () => {
     unlock()
     await tick()
     setMuted(true)
-    play('tap')
+    play('rank-up')
     play('workout-complete')
     await tick()
     expect(sourceStarts).toBe(0)
@@ -121,7 +121,7 @@ describe('unlock listeners', () => {
     const teardown = installUnlockListeners(window)
     window.dispatchEvent(new Event('pointerdown'))
     await tick()
-    play('tap')
+    play('rank-up')
     await tick()
     expect(sourceStarts).toBe(1)
     teardown()

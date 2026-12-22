@@ -24,7 +24,7 @@ import { Link } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import { friendlyAuthError, useAuth } from '../auth/auth'
 import { supabase } from '../lib/supabase'
-import { isMuted, setMuted, subscribeMuted, playTap } from '../lib/audio'
+import { isMuted, setMuted, subscribeMuted } from '../lib/audio'
 import { isHapticsOn, setHapticsOn, subscribeHaptics, tick } from '../lib/haptics'
 import { restAlertStatus, subscribeRestAlerts, enableRestAlerts, disableRestAlerts } from '../lib/push'
 import { confirmAction } from '../components/ui/ConfirmSheet'
@@ -360,7 +360,6 @@ function SoundRow() {
     const next = !soundOn
     setSoundOn(next)
     setMuted(!next)
-    if (next) playTap() // brief confirmation that sound is back on
   }
 
   return (

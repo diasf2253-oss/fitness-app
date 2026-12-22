@@ -1,12 +1,13 @@
 /**
  * Audio cue service.
  *
- * A tiny sound layer for the moments that deserve one: tapping a button, a
- * rest timer running out, finishing a workout, and ranking up. (There used
- * to be an app-open chime; the owner dropped it in Dec 2026.) The clips are
+ * A tiny sound layer for completions only: a rest timer running out,
+ * finishing a workout, and ranking up. (The app-open chime and the button
+ * tap sound were dropped by the owner in Dec 2026 — don't bring them back.)
+ * The clips are
  * from Kenney's CC0 "Interface Sounds" pack, picked by the owner, trimmed and
  * peak-normalised to short mono WAVs — WAV rather than MP3/AAC because those
- * pad the start with encoder silence, which makes a tap cue lag. Design goals:
+ * pad the start with encoder silence, which makes a cue lag. Design goals:
  *
  *  - iOS PWA safe. Mobile Safari blocks all audio until the first user
  *    gesture, and creating/resuming an AudioContext before that gesture logs
@@ -14,7 +15,7 @@
  *    inside the first interaction (pointerdown/keydown). Before that, every
  *    play() is a graceful no-op.
  *
- *  - No audible tap lag. `preload()` fetches the clip bytes up front (no
+ *  - No audible lag. `preload()` fetches the clip bytes up front (no
  *    context needed — avoids the pre-gesture warning); `unlock()` decodes
  *    them into AudioBuffers once. Each play then spins up a fresh
  *    BufferSource — the lowest-latency path the browser offers, and it lets
@@ -27,26 +28,22 @@
  *  - Never noisy. Missing files, decode failures, or a blocked context all
  *    fail silently (best-effort catch) — no console errors.
  *
- * Volumes are modest by default; `tap` is deliberately the quietest.
+ * Volumes are modest by default.
  */
-import tapUrl from '../assets/audio/tap.wav'                       // drop_003
 import restOverUrl from '../assets/audio/rest-over.wav'            // question_002
 import workoutCompleteUrl from '../assets/audio/workout-complete.wav'  // confirmation_003
 import rankUpUrl from '../assets/audio/rank-up.wav'                // confirmation_004
 
 // name -> asset URL (Vite rewrites these to hashed, cacheable paths)
 const SOURCES = {
-  tap: tapUrl,
   'rest-over': restOverUrl,
   'workout-complete': workoutCompleteUrl,
   'rank-up': rankUpUrl,
 }
 
 // Per-cue gain relative to the master. The files are all peak-normalised, so
-// these set how loud each one *feels*: tap is subtle, rest-over has to cut
-// through gym music, the celebrations sit in between.
+// these set how loud each one *feels*: rest-over has to cut through gym music.
 const CUE_GAIN = {
-  tap: 0.47,
   'rest-over': 0.8,
   'workout-complete': 1.0,
   'rank-up': 0.7,
@@ -222,7 +219,6 @@ export function play(name) {
 }
 
 // Convenience wrappers — the app calls these, not play() with magic strings.
-export const playTap = () => play('tap')
 export const playRestOver = () => play('rest-over')
 export const playWorkoutComplete = () => play('workout-complete')
 export const playRankUp = () => play('rank-up')

@@ -189,7 +189,7 @@
       "title": "Präferenzen",
       "footer": "Pläne mit eigener Pausenzeit nutzen diese statt der Standardzeit. Die Serie übersteht so viele Ruhetage zwischen zwei Trainings.",
       "sound": "Soundeffekte",
-      "soundHint": "Tippen, Pausenende, Training beendet, Rangaufstieg",
+      "soundHint": "Pausenende, Training beendet, Rangaufstieg",
       "haptics": "Haptisches Feedback",
       "hapticsHint": "Ein leichtes Tippen beim Abschließen eines Satzes oder beim Starten, Pausieren oder Beenden eines Trainings",
       "restTimer": "Pausentimer",
@@ -622,6 +622,7 @@
     }
   },
   "push": {
+    "scheduleFailed": "Die Benachrichtigung für diese Pause konnte nicht geplant werden. Der Timer läuft in der App weiter.",
     "title": "Pausen-Benachrichtigung",
     "hint": "Eine Benachrichtigung, wenn deine Pause vorbei ist – auch bei gesperrtem Handy",
     "needsInstall": "Füge die App zum Home-Bildschirm hinzu (Teilen → Zum Home-Bildschirm) und öffne sie von dort, um Pausen-Benachrichtigungen zu erhalten",

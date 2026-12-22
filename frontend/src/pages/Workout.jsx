@@ -219,6 +219,7 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
   // Active rest timer (restTimerLogic state) or null. Restored from
   // localStorage so a reload / iOS killing the page doesn't lose it.
   const [rest, setRestState] = useState(() => restTimer.restore(restTimer.load(), session.id))
+  const [alertFailed, setAlertFailed] = useState(false)  // rest alerts are on, but this one wasn't booked
   const [restKey, setRestKey] = useState(0)              // bumped only when a set completes, to (re)start the timer
   const [restByExercise, setRestByExercise] = useState({})  // exercise_id -> rest seconds (from routine)
   const [targetsByExercise, setTargetsByExercise] = useState({})  // exercise_id -> {sets, rep_low, rep_high, rir}
@@ -298,7 +299,12 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
     const seconds = restForExercise(exerciseId)
     setRest(restTimer.start(session.id, seconds))
     setRestKey(k => k + 1)
-    scheduleRest(seconds, restAlertText())   // the lock-screen alert (if turned on)
+    bookAlert(seconds)   // the lock-screen alert (if turned on)
+  }
+
+  async function bookAlert(seconds) {
+    setAlertFailed(false)
+    setAlertFailed(!(await scheduleRest(seconds, restAlertText())))
   }
 
   // Words for the push notification, in the user's language (the server
@@ -311,7 +317,7 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
   function changeRest(next) {
     setRest(next)
     if (restTimer.isPaused(next)) cancelRest()
-    else scheduleRest(restTimer.remainingFrom(next), restAlertText())
+    else bookAlert(restTimer.remainingFrom(next))
   }
 
   // Rest ran out while the app was on screen: play the cue. Coming back to
@@ -431,6 +437,11 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
       <ErrorBox error={error} />
 
       <RestAlertsPrompt />
+      {rest && alertFailed && (
+        <p role="status" className="muted" style={{ fontSize: '0.85rem', margin: '0.6rem 0 0' }}>
+          {t('push.scheduleFailed')}
+        </p>
+      )}
 
       <SessionNotes session={session} />
 

@@ -110,7 +110,12 @@ def _qstash_publish(destination: str, payload: dict, not_before: int) -> str:
     resp = httpx.post(f"{settings.qstash_url}/v2/publish/{destination}",
                       content=json.dumps(payload), headers=headers, timeout=10)
     if resp.status_code >= 300:
-        raise PushError(f"QStash publish failed: {resp.status_code}")
+        hint = ""
+        if resp.status_code == 401:
+            # QStash's EU and US regions are separate: a token only works at
+            # its own region's URL. (The read-only token can't publish either.)
+            hint = " — QSTASH_TOKEN rejected; it must be the full token of the same region as QSTASH_URL"
+        raise PushError(f"QStash publish failed: {resp.status_code} from {settings.qstash_url}{hint}")
     return resp.json().get("messageId", "")
 
 

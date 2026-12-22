@@ -63,16 +63,25 @@ describe('push helper', () => {
     localStorage.setItem('rest_alerts_on', '1')
     await scheduleRest(89.6, { title: 'Rest over', body: 'Next set' })
     expect(apiFetch).toHaveBeenCalledWith('/api/push/rest', {
-      method: 'POST', body: JSON.stringify({ seconds: 90, title: 'Rest over', body: 'Next set' }),
+      method: 'POST', keepalive: true, body: JSON.stringify({ seconds: 90, title: 'Rest over', body: 'Next set' }),
     })
     await cancelRest()
-    expect(apiFetch).toHaveBeenLastCalledWith('/api/push/rest', { method: 'DELETE' })
+    expect(apiFetch).toHaveBeenLastCalledWith('/api/push/rest', { method: 'DELETE', keepalive: true })
+  })
+
+  it('says so when the server has no device or refuses', async () => {
+    setPlatform({ permission: 'granted' })
+    localStorage.setItem('rest_alerts_on', '1')
+    apiFetch.mockResolvedValueOnce({ scheduled: true })
+    await expect(scheduleRest(60)).resolves.toBe(true)
+    apiFetch.mockResolvedValueOnce({ scheduled: false })
+    await expect(scheduleRest(60)).resolves.toBe(false)
   })
 
   it('never throws when the network is down', async () => {
     setPlatform({ permission: 'granted' })
     localStorage.setItem('rest_alerts_on', '1')
     apiFetch.mockRejectedValueOnce(new Error('offline'))
-    await expect(scheduleRest(60)).resolves.toBeUndefined()
+    await expect(scheduleRest(60)).resolves.toBe(false)
   })
 })

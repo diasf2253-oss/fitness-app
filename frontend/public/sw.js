@@ -17,7 +17,7 @@
  * backend/app/services/push.py) — it arrives here even with the phone locked
  * and the app closed. iOS requires every push to show a notification.
  */
-const VERSION = 'tracker-1.0.20'
+const VERSION = 'tracker-1.0.21'
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

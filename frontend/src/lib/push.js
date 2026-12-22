@@ -120,17 +120,24 @@ export async function disableRestAlerts() {
   } catch { /* already gone / offline — the server drops dead subscriptions itself */ }
 }
 
-/** A rest started (or resumed): ask the server to notify in `seconds`. */
+/**
+ * A rest started (or resumed): ask the server to notify in `seconds`.
+ * Resolves to false when alerts are on but this one couldn't be booked, so
+ * the screen can say so (hiding it once left Settings saying "on" while no
+ * alert ever arrived). `keepalive` lets the request finish even if the app
+ * is closed right after ticking the set.
+ */
 export function scheduleRest(seconds, { title, body } = {}) {
-  if (restAlertStatus() !== 'on' || !(seconds > 0)) return Promise.resolve()
+  if (restAlertStatus() !== 'on' || !(seconds > 0)) return Promise.resolve(true)
   return apiFetch('/api/push/rest', {
     method: 'POST',
+    keepalive: true,
     body: JSON.stringify({ seconds: Math.min(3600, Math.round(seconds)), title, body }),
-  }).catch(() => {})
+  }).then(res => res?.scheduled !== false, () => false)
 }
 
 /** The rest was skipped, paused or dismissed: don't notify. */
 export function cancelRest() {
   if (restAlertStatus() !== 'on') return Promise.resolve()
-  return apiFetch('/api/push/rest', { method: 'DELETE' }).catch(() => {})
+  return apiFetch('/api/push/rest', { method: 'DELETE', keepalive: true }).catch(() => {})
 }
