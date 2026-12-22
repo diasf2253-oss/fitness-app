@@ -189,7 +189,9 @@
       "title": "Präferenzen",
       "footer": "Pläne mit eigener Pausenzeit nutzen diese statt der Standardzeit. Die Serie übersteht so viele Ruhetage zwischen zwei Trainings.",
       "sound": "Soundeffekte",
-      "soundHint": "Tippen, Training beenden, Rang-Aufstieg",
+      "soundHint": "Pausenende, Training beendet, Rangaufstieg",
+      "haptics": "Haptisches Feedback",
+      "hapticsHint": "Ein leichtes Tippen beim Abschließen eines Satzes oder beim Starten, Pausieren oder Beenden eines Trainings",
       "restTimer": "Pausentimer",
       "minutes": "Minuten",
       "seconds": "Sekunden",
@@ -618,6 +620,20 @@
       "steps": "Gib zuerst eine Schrittzahl ein",
       "sleep": "Gib ein, wie lange du geschlafen hast"
     }
+  },
+  "push": {
+    "scheduleFailed": "Die Benachrichtigung für diese Pause konnte nicht geplant werden. Der Timer läuft in der App weiter.",
+    "title": "Pausen-Benachrichtigung",
+    "hint": "Eine Benachrichtigung, wenn deine Pause vorbei ist – auch bei gesperrtem Handy",
+    "needsInstall": "Füge die App zum Home-Bildschirm hinzu (Teilen → Zum Home-Bildschirm) und öffne sie von dort, um Pausen-Benachrichtigungen zu erhalten",
+    "denied": "Benachrichtigungen sind blockiert. Aktiviere sie in den Einstellungen deines Handys → Mitteilungen",
+    "unsupported": "Dieser Browser kann keine Pausen-Benachrichtigungen anzeigen",
+    "notConfigured": "Pausen-Benachrichtigungen sind auf dem Server noch nicht eingerichtet",
+    "failed": "Pausen-Benachrichtigungen konnten nicht aktiviert werden. Prüfe deine Verbindung und versuche es erneut.",
+    "promptTitle": "Benachrichtigung, wenn die Pause vorbei ist?",
+    "promptBody": "Pausen-Benachrichtigungen erreichen dich auch bei gesperrtem Handy oder geschlossener App.",
+    "promptCta": "Aktivieren",
+    "promptDismiss": "Nicht jetzt"
   },
   "restTimer": {
     "complete": "Pause vorbei",

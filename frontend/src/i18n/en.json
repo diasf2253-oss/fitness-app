@@ -189,7 +189,9 @@
       "title": "Preferences",
       "footer": "Routines with their own rest time use that instead of the default. The streak survives this many rest days between workouts.",
       "sound": "Sound effects",
-      "soundHint": "Taps, finishing a workout, ranking up",
+      "soundHint": "Rest over, finishing a workout, ranking up",
+      "haptics": "Haptics",
+      "hapticsHint": "A light tap you feel when you complete a set or start, pause or finish a workout",
       "restTimer": "Rest timer",
       "minutes": "Minutes",
       "seconds": "Seconds",
@@ -618,6 +620,20 @@
       "steps": "Enter a step count first",
       "sleep": "Enter how long you slept"
     }
+  },
+  "push": {
+    "scheduleFailed": "Couldn't set the lock-screen alert for this rest. The timer still works in the app.",
+    "title": "Rest alerts",
+    "hint": "A notification when your rest is over, even with the phone locked",
+    "needsInstall": "Add the app to your Home Screen (Share → Add to Home Screen) and open it from there to get rest alerts",
+    "denied": "Notifications are blocked. Turn them on in your phone's Settings → Notifications",
+    "unsupported": "This browser can't show rest alerts",
+    "notConfigured": "Rest alerts aren't set up on the server yet",
+    "failed": "Couldn't turn on rest alerts. Check your connection and try again.",
+    "promptTitle": "Get notified when rest is over?",
+    "promptBody": "Rest alerts reach you even with the phone locked or the app closed.",
+    "promptCta": "Turn on",
+    "promptDismiss": "Not now"
   },
   "restTimer": {
     "complete": "Rest complete",

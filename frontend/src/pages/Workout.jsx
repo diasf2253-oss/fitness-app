@@ -14,9 +14,13 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import ExercisePicker from '../components/training/ExercisePicker'
 import RestTimer from '../components/training/RestTimer'
+import * as restTimer from '../components/training/restTimerLogic'
+import { tick } from '../lib/haptics'
+import { scheduleRest, cancelRest } from '../lib/push'
+import RestAlertsPrompt from '../components/training/RestAlertsPrompt'
 import { RankBadge, rankAccent, useExerciseRanks } from '../components/training/RankBadge'
 import { Loading, ErrorBox } from '../components/ui/States'
-import { playWorkoutComplete } from '../lib/audio'
+import { playWorkoutComplete, playRestOver } from '../lib/audio'
 import { parseDecimal } from '../lib/num'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import RankEmblem, { overallRank } from '../components/training/RankEmblem'
@@ -163,6 +167,7 @@ function StartScreen({ onStarted, setError, error }) {
   }, [setError])
 
   async function start(routine) {
+    tick()
     try {
       const body = routine
         ? { name: routine.name, routine_id: routine.id }
@@ -211,7 +216,10 @@ function StartScreen({ onStarted, setError, error }) {
 function ActiveSession({ session, setSession, refresh, onFinish, error, setError }) {
   const { t } = useT()
   const [showPicker, setShowPicker] = useState(false)
-  const [restSeconds, setRestSeconds] = useState(null)   // active rest timer duration, or null
+  // Active rest timer (restTimerLogic state) or null. Restored from
+  // localStorage so a reload / iOS killing the page doesn't lose it.
+  const [rest, setRestState] = useState(() => restTimer.restore(restTimer.load(), session.id))
+  const [alertFailed, setAlertFailed] = useState(false)  // rest alerts are on, but this one wasn't booked
   const [restKey, setRestKey] = useState(0)              // bumped only when a set completes, to (re)start the timer
   const [restByExercise, setRestByExercise] = useState({})  // exercise_id -> rest seconds (from routine)
   const [targetsByExercise, setTargetsByExercise] = useState({})  // exercise_id -> {sets, rep_low, rep_high, rir}
@@ -243,13 +251,6 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
       setError(err.message)
     }
   }
-
-  // Ask for notification permission once (for rest-timer alerts)
-  useEffect(() => {
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission()
-    }
-  }, [])
 
   // If the session came from a routine, fetch per-exercise rest seconds
   useEffect(() => {
@@ -295,8 +296,46 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
   // Start (or restart) the rest timer for a given exercise. Bumping restKey
   // remounts the timer so it counts down from the full duration again.
   function startRest(exerciseId) {
-    setRestSeconds(restForExercise(exerciseId))
+    const seconds = restForExercise(exerciseId)
+    setRest(restTimer.start(session.id, seconds))
     setRestKey(k => k + 1)
+    bookAlert(seconds)   // the lock-screen alert (if turned on)
+  }
+
+  async function bookAlert(seconds) {
+    setAlertFailed(false)
+    setAlertFailed(!(await scheduleRest(seconds, restAlertText())))
+  }
+
+  // Words for the push notification, in the user's language (the server
+  // doesn't know it).
+  function restAlertText() {
+    return { title: t('restTimer.complete'), body: t('restTimer.nextSet') }
+  }
+
+  // Pause cancels the pending alert; resume books a new one for what's left.
+  function changeRest(next) {
+    setRest(next)
+    if (restTimer.isPaused(next)) cancelRest()
+    else bookAlert(restTimer.remainingFrom(next))
+  }
+
+  // Rest ran out while the app was on screen: play the cue. Coming back to
+  // the app long after it ended stays quiet — the push already told you.
+  function restDone() {
+    if (rest?.endsAt && Date.now() - rest.endsAt < 3000) playRestOver()
+  }
+
+  function closeRest() {
+    // An already-finished rest has fired its alert; nothing to cancel.
+    if (rest && restTimer.remainingFrom(rest) > 0) cancelRest()
+    setRest(null)
+  }
+
+  // Every change to the rest timer is saved, so it survives a reload.
+  function setRest(next) {
+    restTimer.save(next)
+    setRestState(next)
   }
 
   // Add an exercise mid-workout
@@ -331,6 +370,7 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
   }
 
   async function finishWorkout() {
+    tick()
     if (!(await confirmAction({
       title: t('workout.finish.title'), message: t('workout.finish.message'),
       confirmLabel: t('workout.finish.confirm'),
@@ -341,6 +381,7 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
         method: 'PATCH',
         body: JSON.stringify({ ended_at: nowUtc }),
       })
+      closeRest()
       const stats = await apiFetch(`/api/stats/session/${session.id}/summary`)
       onFinish(stats)
     } catch (err) {
@@ -355,6 +396,7 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
     }))) return
     try {
       await apiFetch(`/api/sessions/${session.id}`, { method: 'DELETE' })
+      closeRest()
       setSession(null)
     } catch (err) {
       setError(err.message)
@@ -394,6 +436,13 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
 
       <ErrorBox error={error} />
 
+      <RestAlertsPrompt />
+      {rest && alertFailed && (
+        <p role="status" className="muted" style={{ fontSize: '0.85rem', margin: '0.6rem 0 0' }}>
+          {t('push.scheduleFailed')}
+        </p>
+      )}
+
       <SessionNotes session={session} />
 
       <div className="col" style={{ gap: '1rem', marginTop: '1rem' }}>
@@ -429,11 +478,13 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
 
       {showPicker && <ExercisePicker onSelect={addExercise} onClose={() => setShowPicker(false)} />}
 
-      {restSeconds !== null && (
+      {rest && (
         <RestTimer
           key={restKey}             // stable across re-renders; only changes when a set completes
-          seconds={restSeconds}
-          onClose={() => setRestSeconds(null)}
+          timer={rest}
+          onChange={changeRest}
+          onDone={restDone}
+          onClose={closeRest}
         />
       )}
     </div>
@@ -583,6 +634,7 @@ export function SetRow({ sessionId, seId, set, prev, planned, onChanged, onCompl
 
   async function toggleComplete() {
     const next = !completed
+    if (next) tick()   // must run inside the tap, before any await (iOS)
     setCompleted(next)
     // A blank field commits whatever the placeholder showed: the routine's
     // plan if there is one, else last session's value. Nothing is logged until

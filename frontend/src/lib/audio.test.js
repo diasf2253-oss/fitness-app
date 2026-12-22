@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 /**
  * Audio service: the guarantees that matter — mute persists and silences,
- * nothing plays before the iOS unlock gesture, and the app-open cue is
- * deferred to that first unlock ("play on first tap").
+ * nothing plays before the iOS unlock gesture, and every cue's file loads.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  __resetForTests, installUnlockListeners, isMuted, play, playAppOpen,
+  __resetForTests, installUnlockListeners, isMuted, play, playRestOver,
   preload, setMuted, subscribeMuted, unlock,
 } from './audio'
 
@@ -69,7 +68,7 @@ describe('mute', () => {
 describe('gesture gating', () => {
   it('does not play before unlock', async () => {
     await preload()
-    play('tap')
+    play('rank-up')
     await tick()
     expect(sourceStarts).toBe(0)
   })
@@ -78,19 +77,28 @@ describe('gesture gating', () => {
     await preload()
     unlock()
     await tick()
-    play('tap')
+    play('rank-up')
     await tick()
     expect(sourceStarts).toBe(1)
   })
 
-  it('defers app-open to the first unlock ("play on first tap")', async () => {
+  it('a cue asked for before the first gesture is dropped, not queued', async () => {
     await preload()
-    playAppOpen()          // requested before any gesture
-    await tick()
-    expect(sourceStarts).toBe(0)
+    playRestOver()         // requested before any gesture
     unlock()               // first gesture
     await tick()
-    expect(sourceStarts).toBe(1)  // the queued app-open fired
+    expect(sourceStarts).toBe(0)
+    playRestOver()
+    await tick()
+    expect(sourceStarts).toBe(1)
+  })
+
+  it('loads every cue, including rest-over (and no app-open or tap)', async () => {
+    await preload()
+    const urls = global.fetch.mock.calls.map(([u]) => String(u))
+    expect(urls).toHaveLength(3)
+    expect(urls.some(u => u.includes('rest-over'))).toBe(true)
+    expect(urls.some(u => /app-open|tap/.test(u))).toBe(false)
   })
 })
 
@@ -100,7 +108,7 @@ describe('mute silences playback', () => {
     unlock()
     await tick()
     setMuted(true)
-    play('tap')
+    play('rank-up')
     play('workout-complete')
     await tick()
     expect(sourceStarts).toBe(0)
@@ -113,7 +121,7 @@ describe('unlock listeners', () => {
     const teardown = installUnlockListeners(window)
     window.dispatchEvent(new Event('pointerdown'))
     await tick()
-    play('tap')
+    play('rank-up')
     await tick()
     expect(sourceStarts).toBe(1)
     teardown()

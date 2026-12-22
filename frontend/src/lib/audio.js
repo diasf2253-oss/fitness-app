@@ -1,19 +1,21 @@
 /**
  * Audio cue service.
  *
- * A tiny sound layer for the four moments that deserve one: opening the app,
- * tapping a button, finishing a workout, and ranking up. Design goals map to
- * the acceptance criteria:
+ * A tiny sound layer for completions only: a rest timer running out,
+ * finishing a workout, and ranking up. (The app-open chime and the button
+ * tap sound were dropped by the owner in Dec 2026 — don't bring them back.)
+ * The clips are
+ * from Kenney's CC0 "Interface Sounds" pack, picked by the owner, trimmed and
+ * peak-normalised to short mono WAVs — WAV rather than MP3/AAC because those
+ * pad the start with encoder silence, which makes a cue lag. Design goals:
  *
  *  - iOS PWA safe. Mobile Safari blocks all audio until the first user
  *    gesture, and creating/resuming an AudioContext before that gesture logs
  *    a console warning. So we do NOT touch Web Audio until `unlock()` runs
  *    inside the first interaction (pointerdown/keydown). Before that, every
- *    play() is a graceful no-op — the app-open cue simply doesn't sound on a
- *    cold PWA launch; instead it's remembered and fired on that first tap
- *    (see `pendingAppOpen`), which is the allowed "play on first tap".
+ *    play() is a graceful no-op.
  *
- *  - No audible tap lag. `preload()` fetches the clip bytes up front (no
+ *  - No audible lag. `preload()` fetches the clip bytes up front (no
  *    context needed — avoids the pre-gesture warning); `unlock()` decodes
  *    them into AudioBuffers once. Each play then spins up a fresh
  *    BufferSource — the lowest-latency path the browser offers, and it lets
@@ -26,27 +28,25 @@
  *  - Never noisy. Missing files, decode failures, or a blocked context all
  *    fail silently (best-effort catch) — no console errors.
  *
- * Volumes are modest by default; `tap` is deliberately the quietest.
+ * Volumes are modest by default.
  */
-import appOpenUrl from '../assets/audio/app-open.mp3'
-import tapUrl from '../assets/audio/tap.mp3'
-import workoutCompleteUrl from '../assets/audio/workout-complete.mp3'
-import rankUpUrl from '../assets/audio/rank-up.mp3'
+import restOverUrl from '../assets/audio/rest-over.wav'            // question_002
+import workoutCompleteUrl from '../assets/audio/workout-complete.wav'  // confirmation_003
+import rankUpUrl from '../assets/audio/rank-up.wav'                // confirmation_004
 
 // name -> asset URL (Vite rewrites these to hashed, cacheable paths)
 const SOURCES = {
-  'app-open': appOpenUrl,
-  tap: tapUrl,
+  'rest-over': restOverUrl,
   'workout-complete': workoutCompleteUrl,
   'rank-up': rankUpUrl,
 }
 
-// Per-cue gain relative to the master. Tap is subtle; the celebrations lean in.
+// Per-cue gain relative to the master. The files are all peak-normalised, so
+// these set how loud each one *feels*: rest-over has to cut through gym music.
 const CUE_GAIN = {
-  'app-open': 0.7,
-  tap: 0.45,
+  'rest-over': 0.8,
   'workout-complete': 1.0,
-  'rank-up': 1.0,
+  'rank-up': 0.7,
 }
 
 // Modest master volume — present, never startling.
@@ -59,7 +59,6 @@ let masterGain = null
 const rawBytes = new Map()     // name -> ArrayBuffer (fetched, pre-decode)
 const buffers = new Map()      // name -> decoded AudioBuffer (post-unlock)
 let unlocked = false
-let pendingAppOpen = false     // app-open requested before unlock → play on unlock
 const muteListeners = new Set()
 
 // ---------------------------------------------------------------------------
@@ -156,8 +155,8 @@ async function decodeAll() {
 
 /**
  * Turn audio on. MUST run inside a user-gesture handler on iOS. Creates the
- * AudioContext (if needed), resumes it, decodes the cues, and plays a queued
- * app-open cue. Idempotent and best-effort.
+ * AudioContext (if needed), resumes it and decodes the cues. Idempotent and
+ * best-effort.
  */
 export function unlock() {
   if (!supported()) return
@@ -173,10 +172,6 @@ export function unlock() {
       await preload()   // idempotent; covers a tap that beats the initial fetch
       await decodeAll()
       unlocked = true
-      if (pendingAppOpen) {
-        pendingAppOpen = false
-        play('app-open')
-      }
     }
     if (ctx.state === 'suspended') {
       ctx.resume().then(finish, finish)
@@ -189,9 +184,7 @@ export function unlock() {
 /**
  * Attach unlock listeners. We keep listening (not `once`) because the context
  * can be re-suspended (tab backgrounded on iOS); each gesture re-resumes it
- * cheaply. Listens on `window`; the tap handler lives on `document`, which
- * sits earlier in the bubble path — so a first tap unlocks (and fires
- * app-open) without also firing a tap cue. Returns a teardown for tests.
+ * cheaply. Listens on `window`. Returns a teardown for tests.
  */
 export function installUnlockListeners(target = typeof window !== 'undefined' ? window : null) {
   if (!target) return () => {}
@@ -207,16 +200,11 @@ export function installUnlockListeners(target = typeof window !== 'undefined' ? 
 
 /**
  * Play a cue by name. No-ops (silently) when muted, unsupported, not yet
- * unlocked, or the buffer isn't loaded. The app-open cue is special: if we're
- * asked to play it before the first interaction, we remember it and let the
- * first unlock fire it ("play on first tap").
+ * unlocked, or the buffer isn't loaded.
  */
 export function play(name) {
   if (muted || !supported()) return
-  if (!unlocked || !ctx) {
-    if (name === 'app-open') pendingAppOpen = true
-    return
-  }
+  if (!unlocked || !ctx) return
   const buffer = buffers.get(name)
   if (!buffer) return
   try {
@@ -231,8 +219,7 @@ export function play(name) {
 }
 
 // Convenience wrappers — the app calls these, not play() with magic strings.
-export const playAppOpen = () => play('app-open')
-export const playTap = () => play('tap')
+export const playRestOver = () => play('rest-over')
 export const playWorkoutComplete = () => play('workout-complete')
 export const playRankUp = () => play('rank-up')
 
@@ -243,7 +230,6 @@ export function __resetForTests() {
   rawBytes.clear()
   buffers.clear()
   unlocked = false
-  pendingAppOpen = false
   muteListeners.clear()
   muted = readMuted()
 }

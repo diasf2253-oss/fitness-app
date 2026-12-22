@@ -26,7 +26,7 @@ from app.routers import (
     activities, admin, auth, calendar, coach, dashboard, dev, diet, exercises,
     generator, health, insights, nutrition, plan, ranks, report, routine_notes,
     routines, sessions, settings as settings_router, splits, stats, streak,
-    sync, trackers,
+    sync, trackers, push,
 )
 
 logger = logging.getLogger(__name__)
@@ -85,7 +85,7 @@ ROUTERS = (
     exercises, routines, splits, sessions, stats, health, nutrition, dashboard,
     calendar, trackers, insights, plan, coach, dev, settings_router, sync,
     ranks, streak, routine_notes, generator, report, diet, activities, auth,
-    admin,
+    admin, push,
 )
 for module in ROUTERS:
     app.include_router(module.router)

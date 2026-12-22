@@ -6,7 +6,8 @@
  * so the whole app works with no server reachable. Unmatched routes fall
  * through to the network — deliberately, for the features that *need* the
  * laptop: the AI Coach (Anthropic key lives there), Apple Health ingest,
- * export backfill, /api/sync itself, and dev utilities.
+ * export backfill, /api/sync itself, push notifications (/api/push — the
+ * server has to schedule them), and dev utilities.
  *
  * Handlers receive (regexMatch, URLSearchParams, parsedBody) and return
  * the same JSON shapes the backend's Pydantic schemas produce — in local

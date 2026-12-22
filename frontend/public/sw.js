@@ -12,8 +12,12 @@
  * Releases: bump VERSION (the "tracker 1.0.x" scheme). A new worker installs
  * on the next online open, precaches, drops old caches on activate, and takes
  * over.
+ *
+ * Push: the server sends a "rest over" push when a rest timer ends (see
+ * backend/app/services/push.py) — it arrives here even with the phone locked
+ * and the app closed. iOS requires every push to show a notification.
  */
-const VERSION = 'tracker-1.0.18'
+const VERSION = 'tracker-1.0.21'
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -79,4 +83,39 @@ self.addEventListener('fetch', (event) => {
       )
     )
   }
+})
+
+// "Rest over" (and any future) push → show it. `tag` makes a newer rest
+// alert replace an older one instead of stacking up.
+self.addEventListener('push', (event) => {
+  let data = {}
+  try { data = event.data ? event.data.json() : {} } catch (e) { /* plain text push */ }
+  const title = data.title || 'Rest over'
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || '',
+    tag: data.type || 'rest-done',
+    renotify: true,
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    data: { url: '/workout' },
+  }))
+})
+
+// Tapping the notification brings the app forward on the workout.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = (event.notification.data && event.notification.data.url) || '/workout'
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    for (const client of windows) {
+      if ('focus' in client) {
+        await client.focus()
+        if ('navigate' in client && !new URL(client.url).pathname.startsWith(target)) {
+          try { await client.navigate(target) } catch (e) { /* not controlled yet */ }
+        }
+        return
+      }
+    }
+    await self.clients.openWindow(target)
+  })())
 })

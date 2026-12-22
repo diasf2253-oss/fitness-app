@@ -1078,3 +1078,48 @@ class InviteCodeOut(OrmBase):
     max_uses: Optional[int] = None
     uses: int
     created_at: datetime
+
+
+# ---------------------------------------------------------------------------
+# Push notifications (rest-over alerts) — see services/push.py
+# ---------------------------------------------------------------------------
+
+class PushConfigOut(BaseModel):
+    enabled: bool
+    vapid_public_key: str = ""      # the browser needs it to subscribe
+
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(min_length=1, max_length=255)
+    auth: str = Field(min_length=1, max_length=255)
+
+
+class PushSubscriptionIn(BaseModel):
+    """The browser's PushSubscription.toJSON(), as-is."""
+    endpoint: str = Field(min_length=1, max_length=2000)
+    keys: PushKeys
+
+    @field_validator("endpoint")
+    @classmethod
+    def _https_only(cls, v: str) -> str:
+        # Push services are always https; anything else would make the server
+        # POST to an arbitrary address on our behalf.
+        if not v.startswith("https://"):
+            raise ValueError("endpoint must be https")
+        return v
+
+
+class PushUnsubscribeIn(BaseModel):
+    endpoint: str = Field(min_length=1, max_length=2000)
+
+
+class RestAlertIn(BaseModel):
+    seconds: int = Field(ge=1, le=3600)
+    # Already in the user's language — the server doesn't know it.
+    title: str = Field(default="Rest over", max_length=120)
+    body: str = Field(default="", max_length=240)
+
+
+class RestAlertOut(BaseModel):
+    scheduled: bool
+    ends_at: Optional[datetime] = None

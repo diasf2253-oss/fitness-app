@@ -639,6 +639,41 @@ class StreakState(UpdatedAtMixin, Base):
     last_workout_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
 
 
+class PushSubscription(Base):
+    """One browser/phone that agreed to receive push notifications (rest
+    alerts). `endpoint` is the push service URL the browser hands us
+    (Apple's, Google's…); `p256dh`/`auth` are the keys that encrypt each
+    message so only that device can read it. Device-local by nature — not
+    synced. A user can have several (phone + laptop)."""
+    __tablename__ = "push_subscription"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    endpoint: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    p256dh: Mapped[str] = mapped_column(String(255), nullable=False)
+    auth: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class RestAlert(Base):
+    """The one pending "rest over" push for a user. Starting a new rest
+    replaces it and skipping deletes it; the QStash callback only sends when
+    its `ends_at` still matches, so a replaced or skipped rest never fires.
+    `title`/`body` are the (already translated) words the phone sent."""
+    __tablename__ = "rest_alert"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True, nullable=False
+    )
+    ends_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)   # naive UTC
+    qstash_message_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    title: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    body: Mapped[str] = mapped_column(String(240), nullable=False, default="")
+
+
 class Activity(SyncMixin, Base):
     """A logged sport/training session that isn't barbell work — football,
     judo, padel, etc. Tracked for context; in the adaptive engine the calories

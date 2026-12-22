@@ -189,7 +189,9 @@
       "title": "Preferências",
       "footer": "Rotinas com tempo de descanso próprio usam esse tempo em vez do padrão. A sequência aguenta essa quantidade de dias de descanso entre treinos.",
       "sound": "Efeitos sonoros",
-      "soundHint": "Toques, fim de treino, subida de rank",
+      "soundHint": "Fim do descanso, treino concluído, subir de rank",
+      "haptics": "Vibração",
+      "hapticsHint": "Um toque leve ao concluir uma série ou ao iniciar, pausar ou terminar um treino",
       "restTimer": "Timer de descanso",
       "minutes": "Minutos",
       "seconds": "Segundos",
@@ -618,6 +620,20 @@
       "steps": "Digite os passos primeiro",
       "sleep": "Digite quanto tempo você dormiu"
     }
+  },
+  "push": {
+    "scheduleFailed": "Não foi possível programar o alerta deste descanso. O timer continua funcionando no app.",
+    "title": "Alertas de descanso",
+    "hint": "Uma notificação quando o descanso acabar, mesmo com o celular bloqueado",
+    "needsInstall": "Adicione o app à Tela de Início (Compartilhar → Adicionar à Tela de Início) e abra por lá para receber alertas de descanso",
+    "denied": "As notificações estão bloqueadas. Ative em Ajustes do celular → Notificações",
+    "unsupported": "Este navegador não consegue mostrar alertas de descanso",
+    "notConfigured": "Os alertas de descanso ainda não foram configurados no servidor",
+    "failed": "Não foi possível ativar os alertas de descanso. Verifique sua conexão e tente de novo.",
+    "promptTitle": "Quer ser avisado quando o descanso acabar?",
+    "promptBody": "Os alertas de descanso chegam mesmo com o celular bloqueado ou o app fechado.",
+    "promptCta": "Ativar",
+    "promptDismiss": "Agora não"
   },
   "restTimer": {
     "complete": "Descanso concluído",
