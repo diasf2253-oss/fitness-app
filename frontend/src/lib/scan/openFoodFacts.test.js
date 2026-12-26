@@ -17,3 +17,8 @@ it('a product they do not have is null; being unreachable is an error', async ()
   answer(503, {})
   await expect(lookupBarcode('123')).rejects.toThrow('503')
 })
+
+it('rounds the long decimals they work out from a portion', () => {
+  const v = fromProduct({ nutriments: { 'energy-kcal_100g': 366.666666666667, proteins_100g: 4.66666666666667, carbohydrates_100g: 86.6666666666667, sugars_100g: 40, fat_100g: 0, sodium_100g: 0.283333333 } })
+  expect(v).toMatchObject({ kcal: 367, protein_g: 4.7, carbs_g: 86.7, sugar_g: 40, fat_g: 0, sodium_mg: 283 })
+})

@@ -10,6 +10,10 @@ const FIELDS = 'code,product_name,brands,serving_size,nutrition_data_per,nutrime
 
 const num = v => (v === undefined || v === null || v === '' ? null : parseDecimal(String(v)))
 
+// Many entries are worked out from a 30 g portion and arrive as 366.666666666667
+const whole = v => (v === null ? null : Math.round(v))
+const tenth = v => (v === null ? null : Math.round(v * 10) / 10)
+
 /** Their answer -> our per-100 g numbers. Missing stays null: unknown is not zero. */
 export function fromProduct(p) {
   const n = p.nutriments || {}
@@ -19,10 +23,10 @@ export function fromProduct(p) {
     name: (p.product_name || '').trim() || null,
     brand: (p.brands || '').split(',')[0].trim() || null,
     serving: p.serving_size || null,
-    kcal: num(n['energy-kcal_100g']) ?? (kj === null ? null : Math.round(kj / 4.184)),
-    protein_g: num(n.proteins_100g), carbs_g: num(n.carbohydrates_100g), sugar_g: num(n.sugars_100g),
-    fat_g: num(n.fat_100g), sat_fat_g: num(n['saturated-fat_100g']), fiber_g: num(n.fiber_100g),
-    sodium_mg: sodium === null ? null : Math.round(sodium * 1000),
+    kcal: whole(num(n['energy-kcal_100g']) ?? (kj === null ? null : kj / 4.184)),
+    protein_g: tenth(num(n.proteins_100g)), carbs_g: tenth(num(n.carbohydrates_100g)), sugar_g: tenth(num(n.sugars_100g)),
+    fat_g: tenth(num(n.fat_100g)), sat_fat_g: tenth(num(n['saturated-fat_100g'])), fiber_g: tenth(num(n.fiber_100g)),
+    sodium_mg: sodium === null ? null : whole(sodium * 1000),
   }
 }
 
