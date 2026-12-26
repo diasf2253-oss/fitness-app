@@ -944,12 +944,8 @@
     },
     "track": {
       "title": "Was hast du gegessen?",
-      "day": "Tag",
       "off": "Das Mahlzeiten-Tracking ist in den Einstellungen aus: Häkchen bleiben gespeichert, zählen aber nicht zur Tagesernährung.",
-      "offPlan": "Außerhalb des Plans",
-      "addOffPlan": "+ Lebensmittel außerhalb des Plans",
-      "eaten": "{kcal} / {target} kcal · {p} g Eiweiß",
-      "offPlanShort": "heute"
+      "offPlan": "Außerhalb des Plans"
     },
     "proteinAria": "Protein, Gramm pro kg Körpergewicht",
     "goalLede": "Dein Kalorienziel passt sich jede Woche daran an, wie sich dein Gewicht wirklich bewegt.",
@@ -957,7 +953,6 @@
       "kcalLeft": "kcal übrig",
       "kcalOver": "kcal drüber",
       "proteinLeft": "Protein übrig",
-      "empty": "Heute noch nichts eingetragen.",
       "makePlan": "Oder folge einem Ernährungsplan ›",
       "calories": "Kalorien",
       "protein": "Protein",
@@ -1391,7 +1386,8 @@
       "tracker": "Tracker",
       "split": "Split",
       "activity": "Aktivität",
-      "plan_item": "Planeintrag"
+      "plan_item": "Planeintrag",
+      "food_entry": "Eintrag"
     },
     "fields": {
       "goal_kg_per_week": "Wochenziel",
@@ -1409,7 +1405,10 @@
       "calories": "Kalorien",
       "duration_min": "Dauer",
       "language": "Sprache",
-      "rest_seconds": "Pausenzeit"
+      "rest_seconds": "Pausenzeit",
+      "grams": "Menge",
+      "nutrients": "Nährwerte",
+      "date": "Datum"
     },
     "fat_below_minimum": "Fett darf nicht unter {min} g pro Tag liegen.",
     "unknown_food": "Dieser Plan nutzt ein Lebensmittel, das es nicht gibt ({food})."
@@ -1496,8 +1495,81 @@
       "today": "Heute",
       "calendar": "Kalender",
       "plan": "Plan",
-      "nutrients": "Nährstoffe",
+      "overview": "Übersicht",
       "goal": "Ziel"
     }
+  },
+  "diary": {
+    "addFood": "Essen eintragen",
+    "addTo": "Zu {meal} hinzufügen",
+    "add": "Eintragen",
+    "change": "Ändern",
+    "howMuch": "Wie viel?",
+    "grams": "Menge (g)",
+    "mealLabel": "Mahlzeit",
+    "meal": {
+      "breakfast": "Frühstück",
+      "lunch": "Mittag",
+      "dinner": "Abend",
+      "snack": "Snack"
+    },
+    "search": "Lebensmittel suchen",
+    "recent": "Zuletzt",
+    "scanTitle": "Barcode scannen",
+    "quick": "Nur Zahlen",
+    "ownFood": "Eigenes Essen",
+    "quickName": "Schnelleintrag",
+    "whatOptional": "Was war es? (optional)",
+    "typedTotal": "Eingetippte Summe",
+    "serving": "1 Portion",
+    "loadingFoods": "Weitere Lebensmittel laden…",
+    "offlineFoods": "Die ganze Liste konnte nicht geladen werden. Einmal online öffnen, dann bleibt sie auf diesem Gerät.",
+    "noResults": "Nichts gefunden. Versuche weniger Wörter oder lege ein eigenes Lebensmittel an.",
+    "nothing": "An diesem Tag ist nichts eingetragen.",
+    "fromApple": "Diese Summe kommt aus Apple Health. Was du hier einträgst, ersetzt sie.",
+    "day": "Tag",
+    "dayBefore": "Tag davor",
+    "dayAfter": "Nächster Tag",
+    "inDiary": "Die Werte dieses Tages kommen aus deinem Ernährungstagebuch.",
+    "openDiary": "Ansehen, was du gegessen hast",
+    "credits": "Lebensmitteldaten:",
+    "abridged": "gekürzt",
+    "scan": {
+      "aim": "Halte den Barcode in den Rahmen",
+      "photo": "Stattdessen ein Foto machen",
+      "looking": "Wird gesucht…",
+      "unknown": "Barcode {code} ist nicht in der Datenbank.",
+      "noNumbers": "{food} ist gelistet, aber ohne Kalorien.",
+      "addYourself": "Du kannst es über „Eigenes Essen“ anlegen.",
+      "offline": "Open Food Facts ist nicht erreichbar. Prüfe die Verbindung und scanne noch einmal.",
+      "failed": "Der Barcode-Leser hat nicht funktioniert. Versuche es noch einmal.",
+      "notInPhoto": "Auf dem Foto ist kein Barcode zu finden.",
+      "notAllowed": "Die Kamera ist nicht erlaubt. Erlaube sie oder mach ein Foto.",
+      "noCamera": "Die Kamera ging nicht auf. Mach stattdessen ein Foto."
+    },
+    "overview": {
+      "view": "Zeitraum",
+      "day": "Ein Tag",
+      "week": "7-Tage-Schnitt",
+      "eaten": "Alles, was du gegessen hast",
+      "macros": "Kalorien und Makros",
+      "tap": "Tippe auf eine Zeile, um alle Lebensmittel zu sehen.",
+      "known": "Bekannt für {known} von {of} Lebensmitteln",
+      "unknown": "keine Angabe",
+      "empty": "An diesem Tag ist nichts eingetragen. Trage dein Essen unter Heute ein.",
+      "totalOnly": "{kcal} kcal · {p} g Eiweiß · {c} g Kohlenhydrate · {f} g Fett",
+      "noFoods": "Für diesen Tag gibt es nur eine Summe, also keine einzelnen Lebensmittel."
+    },
+    "nutrient": {
+      "kcal": "Kalorien",
+      "protein_g": "Eiweiß",
+      "carbs_g": "Kohlenhydrate",
+      "fat_g": "Fett",
+      "fiber_g": "Ballaststoffe",
+      "sugar_g": "Zucker",
+      "sat_fat_g": "Gesättigte Fettsäuren",
+      "sodium_mg": "Natrium"
+    },
+    "per100": "kcal pro 100 g"
   }
 }

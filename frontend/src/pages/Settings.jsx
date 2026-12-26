@@ -31,6 +31,7 @@ import { Link } from 'react-router-dom'
 import { useStaging } from '../components/StagingBadge'
 import { useTour } from '../components/onboarding/Tour'
 import { LANGUAGES } from '../i18n'
+import FoodCredits from '../components/diet/FoodCredits'
 import { ExerciseCredits } from '../components/training/ExerciseMedia'
 import { AREA_KEYS, enabledAreas, toggleArea } from '../areas/areas'
 import { useAreas } from '../areas/AreasContext'
@@ -797,6 +798,7 @@ export default function Settings() {
       {areas.includes('health') && <TrackersSection />}
 
       <ExerciseCredits />
+      {areas.includes('diet') && <FoodCredits />}
     </div>
   )
 }

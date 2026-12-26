@@ -90,6 +90,9 @@ db.version(4).stores({
   activity: 'uuid, date, _dirty',
 })
 
+// v5: the food diary (Dexie keeps every table not named here as it was)
+db.version(5).stores({ food_entry: 'uuid, date, _dirty' })
+
 export function newUuid() {
   return crypto.randomUUID()
 }

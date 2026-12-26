@@ -15,6 +15,7 @@
  */
 import { healthRoutes } from './health'
 import { overviewRoutes } from './overview'
+import { diaryRoutes } from './diary'
 import { dietRoutes } from './diet'
 import { generatorRoutes } from './generator'
 import { planRoutes } from './plan'
@@ -39,6 +40,7 @@ const ROUTES = [
   ...streakRoutes,
   ...generatorRoutes,
   ...reportRoutes,
+  ...diaryRoutes,
   ...dietRoutes,
   ...overviewRoutes,
 ]

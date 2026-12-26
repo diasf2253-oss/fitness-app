@@ -13,8 +13,8 @@ import { LocalApiError, addDays, notFound, round, todayIso } from './util'
 import { DERIVED_SOURCES } from '../weights'
 import { effectiveTargets, trendExcludedSources, trendWeight } from '../goalTargets'
 import { isStagingBuild } from '../../lib/env'
-import { fatMinimumG, foodIndex, generate, totals } from '../mealPlan'
-import { upsertByDate } from './health'
+import { fatMinimumG, foodIndex, generate } from '../mealPlan'
+import { refreshDay } from './diary'
 
 const LOOKBACK_DAYS = 35
 const MICRO_AVG_DAYS = 7
@@ -215,7 +215,7 @@ const DEFAULTS = {
   calorie_floor: 1800, calorie_ceiling: null, last_adapted_week: null,
 }
 
-async function getSettings() {
+export async function getSettings() {
   const s = await db.settings.get(1)
   // A brand-new install (no row at all) starts on the defaults, ratios included.
   if (!s) return { ...DEFAULTS, goal_pct_per_week: -0.5, protein_g_per_kg: 2.0, id: 1 }
@@ -385,7 +385,6 @@ async function generatePlan(body = {}) {
 // ---------------------------------------------------------------------------
 
 export const MEAL_LOG_DAYS = 62
-const roundHalfUp = x => Math.floor(x + 0.5)
 
 function inWindow(dayIso) {
   const today = todayIso()
@@ -415,22 +414,7 @@ async function saveMealLog(dayIso, body = {}) {
   const row = { ...(await db.settings.get(1)), id: 1, meal_log: kept, updated_at: nowIso(), _dirty: 1 }
   await db.settings.put(row)
 
-  if (trackingOn(s)) {
-    if (items.length) {
-      const t = totals(items, foods)
-      const micros = {}
-      for (const [k, v] of Object.entries(t.micros)) micros[k] = roundHalfUp(v * 1000) / 1000
-      micros.fiber_g = t.fiber_g
-      await upsertByDate('nutrition_day', dayIso, {
-        calories: t.kcal, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g, micros,
-      }, 'manual')
-    } else if (hadItems) {
-      const existing = await db.nutrition_day.get(dayIso)
-      // Everything unticked: drop the plan's own manual row. (Deletes don't sync yet — no
-      // tombstones — so another device keeps its copy until it is next ticked there.)
-      if (existing && existing.source === 'manual') await db.nutrition_day.delete(dayIso)
-    }
-  }
+  if (trackingOn(s) && (items.length || hadItems)) await refreshDay({ ...s, meal_log: kept }, dayIso)
   return presentLog({ ...s, meal_log: kept }, dayIso)
 }
 

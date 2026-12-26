@@ -1,19 +1,21 @@
 /**
  * Diet · Today — what's left to eat today, and what to tick off. With a meal
- * plan the day fills up by ticking its meals; without one, by typing the
- * day's totals (or from Apple Health).
+ * plan the day fills up by ticking its meals, and everything else goes in the
+ * food diary. What's logged replaces Apple Health's total for the day.
  */
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import DayNav from '../../components/diet/DayNav'
+import Diary from '../../components/diet/Diary'
 import MealTracker from '../../components/diet/MealTracker'
-import { NutritionLog } from '../../components/health/DayLog'
 import { ErrorBox, Loading } from '../../components/ui/States'
 import WidgetLabel from '../../components/ui/WidgetLabel'
-import { useAreas } from '../../areas/AreasContext'
 import { useT } from '../../i18n/I18nProvider'
-import { todayIso } from '../../local/api/util'
+import { apiFetch } from '../../lib/api'
+import { MEAL_LOG_DAYS } from '../../local/api/diet'
+import { addDays, todayIso } from '../../local/api/util'
 import { defaultMealNameKeys, foodIndex } from '../../local/mealPlan'
-import { useDashboard } from '../../lib/useDashboard'
+import { useDiary } from './useDiary'
 import { hasPlan, useDiet } from './useDiet'
 
 function MacroBar({ label, value, target, over }) {
@@ -34,39 +36,43 @@ function MacroBar({ label, value, target, over }) {
 }
 
 /** The plan's meals to tick, with the names shown on the Plan page. */
-function PlanMeals({ data, settings }) {
+function PlanMeals({ day, data, settings }) {
   const { t } = useT()
   const plan = settings.diet_plan
   const foods = useMemo(() => foodIndex(settings.custom_foods || []), [settings.custom_foods])
   const mealName = m => plan.meal_names?.[m] || t(`diet.plan.meal.${defaultMealNameKeys(plan.meals_per_day)[m]}`)
   return (
-    <MealTracker plan={plan} settings={settings} foods={foods} e={data.energy} mealName={mealName}
-      prefs={settings.dietary_prefs || []} dislikes={settings.disliked_foods || []} />
+    <MealTracker day={day} plan={plan} foods={foods} e={data.energy} mealName={mealName} />
   )
 }
 
 export default function DietToday() {
-  const { t, fmtNumber, fmtDate } = useT()
-  const { data, settings, loading, error } = useDiet()
-  const { data: dash, error: dashError } = useDashboard()
+  const { t, fmtNumber } = useT()
+  const [day, setDay] = useState(todayIso)
+  const { data, settings, setSettings, loading, error, setError } = useDiet()
+  const { diary, error: diaryError, send } = useDiary(day)
 
-  const { areas } = useAreas()
   const follows = hasPlan(settings)
-  // Ticked meals only count while meal tracking is on; otherwise the day is typed in
-  const typed = data && settings && (!follows || settings.plan_tracking === false)
-
   const e = data?.energy
-  const eaten = dash?.nutrition_today
-  const left = eaten && e ? Math.round(e.calorie_target - (eaten.calories || 0)) : null
-  const proteinLeft = eaten && e ? Math.max(0, Math.round(e.protein_target_g - (eaten.protein_g || 0))) : null
+  const eaten = diary && { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, ...diary.nutrition }
+  const left = eaten && e ? Math.round(e.calorie_target - eaten.calories) : null
+  const proteinLeft = eaten && e ? Math.max(0, Math.round(e.protein_target_g - eaten.protein_g)) : null
+
+  /** Save a food of the user's own; true when it worked. */
+  async function onNewFood(food) {
+    try {
+      setSettings(await apiFetch('/api/settings', {
+        method: 'PUT', body: JSON.stringify({ custom_foods: [...(settings.custom_foods || []), food] }),
+      }))
+      return true
+    } catch (err) { setError(err.message); return false }
+  }
 
   return (
     <div className="page">
       <h1>{t('areas.tabs.today')}</h1>
-      <p className="muted" style={{ marginBottom: '1.25rem' }}>
-        {fmtDate(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}
-      </p>
-      <ErrorBox error={error || dashError} />
+      <DayNav day={day} onChange={setDay} />
+      <ErrorBox error={error || diaryError} />
       {loading && <Loading />}
 
       {left !== null && (
@@ -81,18 +87,21 @@ export default function DietToday() {
               <WidgetLabel>{t('diet.today.proteinLeft')}</WidgetLabel>
             </div>
           </div>
-          <MacroBar label={t('diet.today.calories')} value={eaten.calories || 0} target={e.calorie_target} over={left < 0} />
-          <MacroBar label={t('diet.today.protein')} value={eaten.protein_g || 0} target={e.protein_target_g} />
-          <MacroBar label={t('diet.today.fatCap')} value={eaten.fat_g || 0} target={e.fat_target_g} over={eaten.fat_g > e.fat_target_g} />
+          <MacroBar label={t('diet.today.calories')} value={eaten.calories} target={e.calorie_target} over={left < 0} />
+          <MacroBar label={t('diet.today.protein')} value={eaten.protein_g} target={e.protein_target_g} />
+          <MacroBar label={t('diet.today.fatCap')} value={eaten.fat_g} target={e.fat_target_g} over={eaten.fat_g > e.fat_target_g} />
           <p className="muted" style={{ fontSize: '0.8rem', margin: 0 }}>
-            {eaten.logged ? t('diet.today.carbs', { n: Math.round(eaten.carbs_g) }) : t('diet.today.empty')}
+            {diary.nutrition ? t('diet.today.carbs', { n: Math.round(eaten.carbs_g) }) : t('diary.nothing')}
           </p>
+          {diary.nutrition?.source === 'apple_health' && (
+            <p className="muted" style={{ fontSize: '0.8rem', margin: '0.4rem 0 0' }}>{t('diary.fromApple')}</p>
+          )}
         </div>
       )}
 
-      {data && settings && follows && <PlanMeals data={data} settings={settings} />}
-      {typed && <NutritionLog date={todayIso()} pickDay={!areas.includes('health')} />}
-      {typed && !follows && (
+      {data && settings && follows && day >= addDays(todayIso(), -MEAL_LOG_DAYS) && <PlanMeals day={day} data={data} settings={settings} />}
+      {settings && diary && <Diary day={day} entries={diary.entries} customFoods={settings.custom_foods} send={send} onNewFood={onNewFood} />}
+      {settings && !follows && (
         <p style={{ textAlign: 'center' }}>
           <Link className="on-scene" to="/diet/plan">{t('diet.today.makePlan')}</Link>
         </p>

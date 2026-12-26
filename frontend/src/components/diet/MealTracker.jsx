@@ -1,6 +1,7 @@
 /**
- * Diet planner phase 3 — "What did you eat?": tick the plan's meals you ate
- * and add off-plan food, for today or any of the last two months.
+ * Diet planner phase 3 — tick the plan's meals you ate, for today or any of the
+ * last two months. Anything else goes in the food diary (Diary.jsx); off-plan
+ * lines added here before the diary existed still show and count.
  *
  * Each change is one PUT /api/diet/log/{date} (services/diet/meal_log.py and
  * its on-device twin). With plan tracking on (Settings), the server writes
@@ -13,20 +14,14 @@ import WidgetLabel from '../ui/WidgetLabel'
 import { useT } from '../../i18n/I18nProvider'
 import { foodName, itemNutrition, resizeCarbs, templateForDay, totals } from '../../local/mealPlan'
 import { HEALTH_DATA_CHANGED } from '../training/QuickLog'
-import { AddFoodSheet, Stat } from './MealPlanner'
+import { Stat } from './MealPlanner'
 
-function todayIso() {
-  const d = new Date()
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-}
 const weekdayOf = iso => (new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7
 
-export default function MealTracker({ plan, settings, foods, e, mealName, prefs, dislikes }) {
+export default function MealTracker({ day, plan, foods, e, mealName }) {
   const { t, lang, fmtNumber } = useT()
-  const [day, setDay] = useState(todayIso())
   const [log, setLog] = useState(null)
   const [error, setError] = useState(null)
-  const [adding, setAdding] = useState(false)
   // The latest log, for writes started from an older render (a sheet's
   // callback, two quick taps) — so one change never undoes another.
   const latest = useRef(null)
@@ -50,7 +45,6 @@ export default function MealTracker({ plan, settings, foods, e, mealName, prefs,
   if (!log || !tpl) return null
   const extras = log.items.filter(it => it.extra)
   const eaten = new Set(log.eaten)
-  const eatenTotals = totals(log.items.filter(it => foods[it.food]), foods)
 
   // Each change is a function of the latest log: (eaten, extras) -> [eaten, extras]
   async function change(fn) {
@@ -78,11 +72,7 @@ export default function MealTracker({ plan, settings, foods, e, mealName, prefs,
 
   return (
     <div className="card">
-      <div className="row" style={{ gap: '0.5rem', marginBottom: '0.6rem' }}>
-        <h3 style={{ margin: 0, flex: '1 1 auto', minWidth: 0 }}>{t('diet.track.title')}</h3>
-        <input type="date" value={day} max={todayIso()} onChange={ev => ev.target.value && setDay(ev.target.value)}
-          aria-label={t('diet.track.day')} style={{ width: 'auto', flex: '0 0 auto', minHeight: 38, padding: '0.3rem 0.6rem', fontSize: 'var(--text-md)' }} />
-      </div>
+      <h3 style={{ margin: '0 0 0.6rem' }}>{t('diet.track.title')}</h3>
       {error && <p className="error-text">{error}</p>}
       {!log.tracking && <p className="muted" style={{ fontSize: '0.8rem' }}>{t('diet.track.off')}</p>}
       <WidgetLabel>{tpl.name}</WidgetLabel>
@@ -139,18 +129,6 @@ export default function MealTracker({ plan, settings, foods, e, mealName, prefs,
           </button>
         </div>
       ))}
-      <div className="row" style={{ gap: '0.5rem', marginTop: '0.4rem', flexWrap: 'wrap' }}>
-        <button className="secondary" onClick={() => setAdding(true)} style={{ fontSize: '0.8rem' }}>{t('diet.track.addOffPlan')}</button>
-        <span style={{ flex: 1 }} />
-        <span className="tnum" style={{ fontSize: '0.85rem' }}>
-          {t('diet.track.eaten', { kcal: fmtNumber(Math.round(eatenTotals.kcal)), target: fmtNumber(e.calorie_target), p: fmtNumber(Math.round(eatenTotals.protein_g)) })}
-        </span>
-      </div>
-      {adding && (
-        <AddFoodSheet {...{ t, lang, foods, prefs, dislikes }} foodsOnly mealLabel={t('diet.track.offPlanShort')}
-          onPick={f => { setAdding(false); change((ea, ex) => [ea, [...ex, { meal: 0, food: f.key, amount: f.unit ? 1 : 100, role: f.group, extra: true }]]) }}
-          onClose={() => setAdding(false)} />
-      )}
     </div>
   )
 }

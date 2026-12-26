@@ -47,6 +47,7 @@ from app.models import (
     Activity,
     AppSettings,
     Exercise,
+    FoodEntry,
     NutritionDay,
     PlanItem,
     Routine,
@@ -127,6 +128,7 @@ SYNC_TABLES: dict[str, TableSpec] = {
     "steps_log": TableSpec(StepsLog, "date"),
     "sleep_log": TableSpec(SleepLog, "date"),
     "nutrition_day": TableSpec(NutritionDay, "date"),
+    "food_entry": TableSpec(FoodEntry, "uuid"),
     "settings": TableSpec(AppSettings, "singleton", exclude=("health_last_ingest",)),
 }
 
@@ -255,8 +257,9 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
     skipped_blocked, skipped_missing_parent}}, plus capped warnings.
     """
     from app.services.health.store import write_blocked
+    from app.services.diet.diary import after_sync
     from app.services.user_settings import (
-        LEGACY_DERIVED_FIELDS, clamp_settings, mirror_legacy, trend_weight_for,
+        LEGACY_DERIVED_FIELDS, clamp_settings, get_or_create_settings, mirror_legacy, trend_weight_for,
     )
 
     counts: dict[str, dict[str, int]] = {}
@@ -264,6 +267,7 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
     # incoming uuid -> local row, for parents merged by natural key in this
     # same payload (children must resolve to the local row, not the uuid)
     remap: dict[str, object] = {}
+    diary_rows: list[FoodEntry] = []
 
     def warn(msg: str) -> None:
         if len(warnings) < _MAX_WARNINGS:
@@ -369,6 +373,9 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
                     setattr(row, col_name, value)
                 c["updated"] += 1
 
+            if spec.model is FoodEntry:
+                diary_rows.append(row)
+
             if spec.model is AppSettings:
                 # A synced settings row can't be refused with a 422 like the
                 # settings endpoint does, so pull bad combinations into range —
@@ -384,6 +391,10 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
 
             if spec.key == "uuid" and data.get("uuid"):
                 remap[data["uuid"]] = row
+
+    if diary_rows:
+        db.flush()
+        after_sync(db, get_or_create_settings(db, user_id), diary_rows)
 
     return {"counts": counts, "warnings": warnings}
 

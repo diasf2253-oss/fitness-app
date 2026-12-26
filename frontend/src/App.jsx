@@ -18,7 +18,7 @@ import Generator from './pages/Generator'
 import Report from './pages/Report'
 import DietToday from './pages/diet/DietToday'
 import DietPlan from './pages/diet/DietPlan'
-import DietNutrients from './pages/diet/DietNutrients'
+import DietOverview from './pages/diet/DietOverview'
 import DietGoal from './pages/diet/DietGoal'
 // Coach page killed per workbook H9 (grade D) — code kept at pages/Coach.jsx
 import Login from './pages/Login'
@@ -183,7 +183,8 @@ function AuthedApp({ user }) {
 
             <Route path="/diet"           element={<DietToday />} />
             <Route path="/diet/plan"      element={<DietPlan />} />
-            <Route path="/diet/nutrients" element={<DietNutrients />} />
+            <Route path="/diet/overview"  element={<DietOverview />} />
+            <Route path="/diet/nutrients" element={<Navigate to="/diet/overview" replace />} />
             <Route path="/diet/goal"      element={<DietGoal />} />
 
             <Route path="/settings"       element={<Settings />} />

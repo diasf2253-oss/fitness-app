@@ -2,8 +2,9 @@
 Pydantic v2 schemas for request/response validation.
 We never return raw SQLAlchemy objects from API endpoints — always use these.
 """
+import math
 from datetime import date, datetime
-from typing import Literal, Optional
+from typing import ClassVar, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -409,6 +410,60 @@ class DietLogOut(BaseModel):
     eaten: list[int] = Field(default_factory=list)
     items: list[DietLogItem] = Field(default_factory=list)
     tracking: bool = True     # false ⇒ ticks are kept but not written to nutrition
+
+
+def _nutrient_values(v: dict[str, float]) -> dict[str, float]:
+    if set(v) - FoodEntryIn.KEYS:
+        raise ValueError("unknown nutrient")
+    if any(not math.isfinite(x) or x < 0 or x > 1_000_000 for x in v.values()):
+        raise ValueError("nutrients must be positive numbers")
+    if "kcal" not in v:
+        raise ValueError("calories are needed")
+    return v
+
+
+class FoodEntryIn(BaseModel):
+    KEYS: ClassVar[frozenset[str]] = frozenset((
+        "kcal protein_g carbs_g fat_g fiber_g sugar_g sat_fat_g sodium_mg potassium_mg calcium_mg iron_mg "
+        "magnesium_mg zinc_mg phosphorus_mg copper_mg manganese_mg vitamin_c_mg thiamin_mg riboflavin_mg niacin_mg "
+        "vitamin_b6_mg vitamin_a_mcg folate_mcg vitamin_b12_mcg vitamin_d_mcg vitamin_e_mg vitamin_k_mcg "
+        "pantothenic_mg choline_mg selenium_mcg iodine_mcg"
+    ).split())
+
+    date: date
+    meal: Literal["breakfast", "lunch", "dinner", "snack"]
+    name: str = Field(min_length=1, max_length=200)
+    grams: float = Field(gt=0, le=5000)
+    source: Literal["library", "custom", "usda", "bls", "taco", "off", "quick"]
+    source_id: Optional[str] = Field(None, max_length=64)
+    nutrients: dict[str, float]     # per 100 g; a missing key = unknown
+
+    _nutrients = field_validator("nutrients")(_nutrient_values)
+
+
+class FoodEntryPatch(BaseModel):
+    meal: Optional[Literal["breakfast", "lunch", "dinner", "snack"]] = None
+    grams: Optional[float] = Field(None, gt=0, le=5000)
+
+
+class FoodEntryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str = Field(validation_alias="uuid")
+    date: date
+    meal: str
+    name: str
+    grams: float
+    source: str
+    source_id: Optional[str] = None
+    nutrients: dict[str, float]
+
+
+class DiaryOut(BaseModel):
+    date: date
+    entries: list[FoodEntryOut]
+    # The day's totals wherever they came from: the diary, Apple Health or typed
+    nutrition: Optional[NutritionDayOut] = None
 
 
 class DietTemplate(BaseModel):

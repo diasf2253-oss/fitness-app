@@ -1,0 +1,12 @@
+{
+  "day": "2026-12-20",
+  "ticked": [
+    {"meal": 0, "food": "egg", "amount": 2, "role": "protein"},
+    {"meal": 0, "food": "gone_food", "amount": 50, "role": "carb"}
+  ],
+  "entries": [
+    {"name": "Cereal", "grams": 30, "nutrients": {"kcal": 367, "protein_g": 4.7, "carbs_g": 86.7, "fat_g": 0, "sugar_g": 40, "sodium_mg": 283}},
+    {"name": "Milk", "grams": 215.5, "nutrients": {"kcal": 61, "protein_g": 3.15, "carbs_g": 4.8, "fat_g": 3.27, "fiber_g": 0, "calcium_mg": 113}},
+    {"name": "Quick", "grams": 100, "nutrients": {"kcal": 250}}
+  ]
+}

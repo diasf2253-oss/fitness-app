@@ -498,8 +498,8 @@ function SwapSheet({ item, options, t, fmtNumber, amountLabel, fname, onPick, on
   )
 }
 
-/** Pick a food (or, unless `foodsOnly`, one of "my meals"); also used by the tracker for off-plan food. */
-export function AddFoodSheet({ t, lang, foods, prefs = [], dislikes = [], mealLabel, savedMeals = [], foodsOnly = false, onPick, onPickMeal, onNewFood, onClose }) {
+/** Pick a food for the plan, or one of "my meals". */
+function AddFoodSheet({ t, lang, foods, prefs = [], dislikes = [], mealLabel, savedMeals = [], onPick, onPickMeal, onNewFood, onClose }) {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState(null)
   const [tab, setTab] = useState('foods')
@@ -511,12 +511,10 @@ export function AddFoodSheet({ t, lang, foods, prefs = [], dislikes = [], mealLa
     .sort((a, b) => (b.custom ? 1 : 0) - (a.custom ? 1 : 0) || name(a.key).localeCompare(name(b.key), lang))
   return (
     <Modal title={t('diet.plan.addFoodTitle', { meal: mealLabel })} onClose={onClose}>
-      {!foodsOnly && (
-        <div className="row" style={{ gap: '0.35rem', marginBottom: '0.6rem' }}>
-          <Chip on={tab === 'foods'} onClick={() => setTab('foods')}>{t('diet.plan.tabFoods')}</Chip>
-          <Chip on={tab === 'meals'} onClick={() => setTab('meals')}>{t('diet.plan.tabMeals', { count: savedMeals.length })}</Chip>
-        </div>
-      )}
+      <div className="row" style={{ gap: '0.35rem', marginBottom: '0.6rem' }}>
+        <Chip on={tab === 'foods'} onClick={() => setTab('foods')}>{t('diet.plan.tabFoods')}</Chip>
+        <Chip on={tab === 'meals'} onClick={() => setTab('meals')}>{t('diet.plan.tabMeals', { count: savedMeals.length })}</Chip>
+      </div>
       {tab === 'meals' ? (
         savedMeals.length === 0 ? <p className="muted" style={{ fontSize: '0.85rem' }}>{t('diet.plan.noSavedMeals')}</p> : savedMeals.map(sm => {
           const kcal = totals(sm.items.filter(it => foods[it.food]), foods).kcal
