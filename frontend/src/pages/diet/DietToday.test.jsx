@@ -76,3 +76,26 @@ it('changing an entry saves its new weight', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/diet/diary/e1', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ grams: 80, meal: 'breakfast' }) })))
 })
+
+it('an amount over 1,000 g survives opening and saving', async () => {
+  settings = { diet_plan: null }
+  entries = [{ ...oats, grams: 1200 }]
+  show()
+  fireEvent.click(await screen.findByText('Oats'))
+  fireEvent.click(screen.getByRole('button', { name: 'Snack' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/diet/diary/e1', expect.objectContaining({ body: JSON.stringify({ grams: 1200, meal: 'snack' }) })))
+})
+
+it('moves on to the new day when the app was left open overnight', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime(new Date('2026-12-20T22:00:00'))
+    settings = { diet_plan: null }
+    show()
+    await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/diet/diary/2026-12-20'))
+    vi.setSystemTime(new Date('2026-12-21T07:00:00'))
+    fireEvent(document, new Event('visibilitychange'))
+    await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledWith('/api/diet/diary/2026-12-21'))
+  } finally { vi.useRealTimers() }
+})

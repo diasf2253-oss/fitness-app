@@ -268,6 +268,7 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
     # same payload (children must resolve to the local row, not the uuid)
     remap: dict[str, object] = {}
     diary_rows: list[FoodEntry] = []
+    total_days: set[date] = set()   # days whose nutrition total was pushed
 
     def warn(msg: str) -> None:
         if len(warnings) < _MAX_WARNINGS:
@@ -314,6 +315,11 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
                 continue
 
             existing = _find_existing(db, spec, data, resolved, user_id)
+
+            # Even when the total itself is skipped below, the ticked meals it
+            # came with (settings) may be news here
+            if spec.model is NutritionDay and data.get("source") == "manual":
+                total_days.add(_coerce(columns["date"], data["date"]))
             incoming_ts = _parse_updated_at(data)
 
             # ---- The shared exercise library is read-only to devices: link
@@ -392,9 +398,9 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
             if spec.key == "uuid" and data.get("uuid"):
                 remap[data["uuid"]] = row
 
-    if diary_rows:
+    if diary_rows or total_days:
         db.flush()
-        after_sync(db, get_or_create_settings(db, user_id), diary_rows)
+        after_sync(db, get_or_create_settings(db, user_id), diary_rows, total_days)
 
     return {"counts": counts, "warnings": warnings}
 

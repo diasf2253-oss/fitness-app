@@ -1520,7 +1520,7 @@
     "ownFood": "Eigenes Essen",
     "quickName": "Schnelleintrag",
     "whatOptional": "Was war es? (optional)",
-    "typedTotal": "Eingetippte Summe",
+    "typedTotal": "Frühere Summe",
     "serving": "1 Portion",
     "loadingFoods": "Weitere Lebensmittel laden…",
     "offlineFoods": "Die ganze Liste konnte nicht geladen werden. Einmal online öffnen, dann bleibt sie auf diesem Gerät.",
@@ -1542,10 +1542,11 @@
       "noNumbers": "{food} ist gelistet, aber ohne Kalorien.",
       "addYourself": "Du kannst es über „Eigenes Essen“ anlegen.",
       "offline": "Open Food Facts ist nicht erreichbar. Prüfe die Verbindung und scanne noch einmal.",
-      "failed": "Der Barcode-Leser hat nicht funktioniert. Versuche es noch einmal.",
+      "failed": "Der Barcode-Leser lädt nicht. Versuche es weiter…",
       "notInPhoto": "Auf dem Foto ist kein Barcode zu finden.",
       "notAllowed": "Die Kamera ist nicht erlaubt. Erlaube sie oder mach ein Foto.",
-      "noCamera": "Die Kamera ging nicht auf. Mach stattdessen ein Foto."
+      "noCamera": "Die Kamera ging nicht auf. Mach stattdessen ein Foto.",
+      "photoFailed": "Das Foto konnte nicht gelesen werden. Versuche es noch einmal."
     },
     "overview": {
       "view": "Zeitraum",

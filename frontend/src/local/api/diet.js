@@ -14,7 +14,7 @@ import { DERIVED_SOURCES } from '../weights'
 import { effectiveTargets, trendExcludedSources, trendWeight } from '../goalTargets'
 import { isStagingBuild } from '../../lib/env'
 import { fatMinimumG, foodIndex, generate } from '../mealPlan'
-import { refreshDay } from './diary'
+import { keepOldTicks, refreshDay } from './diary'
 
 const LOOKBACK_DAYS = 35
 const MICRO_AVG_DAYS = 7
@@ -175,6 +175,18 @@ function splitKey(key) {
   return [key, '']
 }
 
+/** Apple Health's keys end in _ug, the food files' in _mcg: one name per
+ *  nutrient, or one would overwrite the other. Unreadable values are left out. */
+export function canonicalMicros(micros) {
+  const out = {}
+  for (const [k, v] of Object.entries(micros || {})) {
+    if (v == null || !Number.isFinite(Number(v))) continue
+    const key = k.endsWith('_ug') ? `${k.slice(0, -3)}_mcg` : k
+    out[key] = (out[key] || 0) + Number(v)
+  }
+  return out
+}
+
 export function buildBreakdown(avgMicros, sex) {
   const female = (sex || 'male').toLowerCase().startsWith('f')
   const intakeMg = {}
@@ -274,11 +286,8 @@ async function buildDiet(forceRecalc = false) {
   const recentNut = nutrition.filter(n => n.micros && Object.keys(n.micros).length).slice(-MICRO_AVG_DAYS)
   const sums = {}, counts = {}
   for (const n of recentNut) {
-    for (const [k, v] of Object.entries(n.micros || {})) {
-      if (v == null) continue
-      const num = Number(v)
-      if (!Number.isFinite(num)) continue
-      sums[k] = (sums[k] || 0) + num
+    for (const [k, v] of Object.entries(canonicalMicros(n.micros))) {
+      sums[k] = (sums[k] || 0) + v
       counts[k] = (counts[k] || 0) + 1
     }
   }
@@ -410,6 +419,7 @@ async function saveMealLog(dayIso, body = {}) {
   const hadItems = !!(log[dayIso]?.items?.length)
   log[dayIso] = { template_id: body.template_id ?? null, eaten: [...new Set(body.eaten || [])].sort((a, b) => a - b), items }
   const cutoff = addDays(todayIso(), -MEAL_LOG_DAYS)
+  if (trackingOn(s)) for (const [d, v] of Object.entries(log)) if (d < cutoff) await keepOldTicks(s, d, v.items)
   const kept = Object.fromEntries(Object.entries(log).filter(([d]) => d >= cutoff))
   const row = { ...(await db.settings.get(1)), id: 1, meal_log: kept, updated_at: nowIso(), _dirty: 1 }
   await db.settings.put(row)

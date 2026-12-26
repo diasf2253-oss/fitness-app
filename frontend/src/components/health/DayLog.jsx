@@ -74,14 +74,14 @@ function useRequired() {
  * One day's calories and macros, typed in by hand (Calendar and Diet · Today).
  * `pickDay` adds a date field, for when there's no Calendar to correct a past day on.
  */
-/** A day with a food diary is changed there: its total follows from the foods. */
+/** A day with logged foods or ticked meals is changed there: its total follows from the foods. */
 function DayFood({ date }) {
   const { t } = useT()
   const [logged, setLogged] = useState(null)
   useEffect(() => {
     let live = true
-    const load = () => apiFetch(`/api/diet/diary/${date}`)
-      .then(d => { if (live) setLogged(d.entries.length > 0) }).catch(() => { if (live) setLogged(false) })
+    const load = () => Promise.all([apiFetch(`/api/diet/diary/${date}`), apiFetch(`/api/diet/log/${date}`)])
+      .then(([d, log]) => { if (live) setLogged(d.entries.length > 0 || (log.tracking && log.items.length > 0)) }).catch(() => { if (live) setLogged(false) })
     load()
     window.addEventListener(HEALTH_DATA_CHANGED, load)
     return () => { live = false; window.removeEventListener(HEALTH_DATA_CHANGED, load) }

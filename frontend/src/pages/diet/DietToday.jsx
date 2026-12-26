@@ -3,7 +3,7 @@
  * plan the day fills up by ticking its meals, and everything else goes in the
  * food diary. What's logged replaces Apple Health's total for the day.
  */
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import DayNav from '../../components/diet/DayNav'
 import Diary from '../../components/diet/Diary'
@@ -46,9 +46,23 @@ function PlanMeals({ day, data, settings }) {
   )
 }
 
+/** The day on screen: today, until another day is picked. An installed app can
+ *  stay open overnight, so check again whenever it comes back to the front. */
+function useToday() {
+  const [picked, setPicked] = useState(null)
+  const [today, setToday] = useState(todayIso)
+  useEffect(() => {
+    const check = () => setToday(todayIso())
+    const timer = setInterval(check, 60000)
+    document.addEventListener('visibilitychange', check)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', check) }
+  }, [])
+  return [picked ?? today, d => setPicked(d === todayIso() ? null : d)]
+}
+
 export default function DietToday() {
   const { t, fmtNumber } = useT()
-  const [day, setDay] = useState(todayIso)
+  const [day, setDay] = useToday()
   const { data, settings, setSettings, loading, error, setError } = useDiet()
   const { diary, error: diaryError, send } = useDiary(day)
 

@@ -16,7 +16,9 @@ export function MealPicker({ meal, onChange }) {
 
 export default function FoodAmount({ food, grams: startGrams, meal: startMeal, saveLabel, onSave, onDelete }) {
   const { t, fmtNumber } = useT()
-  const [text, setText] = useState(fmtNumber(startGrams))
+  // No thousands separator: "1,200" would be read back as 1.2
+  const plain = g => fmtNumber(g, { useGrouping: false })
+  const [text, setText] = useState(plain(startGrams))
   const [meal, setMeal] = useState(startMeal)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -45,7 +47,7 @@ export default function FoodAmount({ food, grams: startGrams, meal: startMeal, s
           </div>
           <div className="portion-chips">
             {(food.portions || []).map(([label, g]) => (
-              <button key={label} type="button" className="secondary" onClick={() => setText(fmtNumber(g))}>{label} · {fmtNumber(g)} g</button>
+              <button key={label} type="button" className="secondary" onClick={() => setText(plain(g))}>{label} · {fmtNumber(g)} g</button>
             ))}
           </div>
         </>

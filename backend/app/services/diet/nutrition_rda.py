@@ -76,6 +76,20 @@ def _split_key(key: str) -> tuple[str, str]:
     return key, ""
 
 
+def canonical_micros(micros: dict | None) -> dict[str, float]:
+    """Apple Health's keys end in _ug, the food files' in _mcg. One name per
+    nutrient, or one would overwrite the other. Unreadable values are left out."""
+    out: dict[str, float] = {}
+    for k, v in (micros or {}).items():
+        try:
+            value = float(v)
+        except (TypeError, ValueError):
+            continue
+        key = f"{k[:-3]}_mcg" if k.endswith("_ug") else k
+        out[key] = out.get(key, 0.0) + value
+    return out
+
+
 def build_breakdown(avg_micros: dict, sex: str) -> list[dict]:
     """Average-micros dict -> ordered list of nutrient-status rows for the
     nutrients we have data for. Each row: name, label, category, amount, unit,

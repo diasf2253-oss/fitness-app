@@ -1520,7 +1520,7 @@
     "ownFood": "My own food",
     "quickName": "Quick entry",
     "whatOptional": "What was it? (optional)",
-    "typedTotal": "Total you typed in",
+    "typedTotal": "Earlier total",
     "serving": "1 serving",
     "loadingFoods": "Loading more foods…",
     "offlineFoods": "The full food list couldn't load. Connect once and it stays on this device.",
@@ -1542,10 +1542,11 @@
       "noNumbers": "{food} is listed, but without its calories.",
       "addYourself": "You can add it with “My own food”.",
       "offline": "Couldn't reach Open Food Facts. Check your connection and scan again.",
-      "failed": "The barcode reader didn't work. Try again.",
+      "failed": "The barcode reader isn't loading. Still trying…",
       "notInPhoto": "No barcode found in that photo.",
       "notAllowed": "The camera isn't allowed. Allow it, or take a photo.",
-      "noCamera": "The camera didn't open. Take a photo instead."
+      "noCamera": "The camera didn't open. Take a photo instead.",
+      "photoFailed": "That photo couldn't be read. Try again."
     },
     "overview": {
       "view": "Period",

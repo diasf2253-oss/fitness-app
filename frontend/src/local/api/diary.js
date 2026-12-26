@@ -4,9 +4,9 @@
  * meals + the diary's entries, written as a manual row, so logged foods win
  * over Apple Health.
  */
-import { db, newUuid, nowIso } from '../db'
+import { db, getMeta, newUuid, nowIso } from '../db'
 import { foodIndex, totals } from '../mealPlan'
-import { getSettings } from './diet'
+import { canonicalMicros, getSettings } from './diet'
 import { upsertByDate } from './health'
 import { LocalApiError, addDays, notFound, todayIso } from './util'
 
@@ -24,7 +24,8 @@ async function entriesFor(day) {
     .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.uuid < b.uuid ? -1 : 1))
 }
 
-const tickedOn = (s, day) => (s.plan_tracking === false ? [] : (s.meal_log || {})[day]?.items || [])
+const allTicked = (s, day) => (s.meal_log || {})[day]?.items || []
+const tickedOn = (s, day) => (s.plan_tracking === false ? [] : allTicked(s, day))
 
 /** What was eaten that day, as a nutrition_day row's fields. */
 export function dayTotal(ticked, entries, foods) {
@@ -45,16 +46,43 @@ export function dayTotal(ticked, entries, foods) {
   return { calories: macros.kcal, protein_g: macros.protein_g, carbs_g: macros.carbs_g, fat_g: macros.fat_g, micros }
 }
 
-/** Write the day's nutrition again from what is logged; nothing logged any more
- *  drops the row the diary wrote. */
+const newEntry = fields => {
+  const now = nowIso()
+  return { uuid: newUuid(), created_at: now, updated_at: now, deleted: false, source_id: null, _dirty: 1, ...fields }
+}
+
+/** One of the entries made here: `typed` or `replaced`. The uuid is fixed per
+ *  user and day, as on the server, so two devices don't each add one. */
+async function putOwnEntry(kind, day, fields) {
+  const user = await getMeta('auth_user_id')
+  await db.food_entry.put(newEntry({ ...(user && { uuid: `${kind}-${user}-${day}` }), date: day, meal: 'snack', grams: 100, ...fields }))
+}
+
+const rowValues = row => ({ ...row.micros, kcal: row.calories, protein_g: row.protein_g, carbs_g: row.carbs_g, fat_g: row.fat_g })
+
+/** Nothing is logged any more: drop the diary's total, and put back the one it replaced. */
+async function emptyDay(day) {
+  const row = await db.nutrition_day.get(day)
+  if (row?.source !== 'manual') return
+  await db.nutrition_day.delete(day)
+  const old = (await db.food_entry.where('date').equals(day).toArray()).find(e => e.source === 'replaced')
+  if (!old) return
+  const { kcal, protein_g, carbs_g, fat_g, ...micros } = old.nutrients
+  await upsertByDate('nutrition_day', day, { calories: kcal, protein_g, carbs_g, fat_g, micros }, old.source_id)
+}
+
+/** Write the day's nutrition again from what is logged; with nothing logged any
+ *  more, empty the day. */
 export async function refreshDay(s, day) {
   const ticked = tickedOn(s, day)
   const entries = await entriesFor(day)
   if (ticked.length || entries.length) {
+    const row = await db.nutrition_day.get(day)
+    if (row && row.source !== 'manual') {
+      await putOwnEntry('replaced', day, { name: 'Replaced total', source: 'replaced', source_id: row.source, nutrients: rowValues(row), deleted: true })
+    }
     await upsertByDate('nutrition_day', day, dayTotal(ticked, entries, foodIndex(s.custom_foods || [])), 'manual')
-  } else if ((await db.nutrition_day.get(day))?.source === 'manual') {
-    await db.nutrition_day.delete(day)
-  }
+  } else await emptyDay(day)
 }
 
 /** After a pull: a day another device emptied keeps no total here either (the
@@ -66,7 +94,7 @@ export async function clearEmptiedDays(pulled) {
     const total = await db.nutrition_day.get(day)
     if (total?.source !== 'manual' || tickedOn(s, day).length || (await entriesFor(day)).length) continue
     const last = pulled.filter(r => r.date === day).map(r => r.updated_at).sort().at(-1)
-    if (total.updated_at <= last) await db.nutrition_day.delete(day)
+    if (total.updated_at <= last) await emptyDay(day)
   }
 }
 
@@ -81,22 +109,24 @@ const invalid = field => new LocalApiError(422, `${field} is not valid`, 'invali
 const checkGrams = g => { if (!(g > 0 && g <= 5000)) throw invalid('grams') }
 const checkMeal = m => { if (!MEALS.includes(m)) throw invalid('meal') }
 
-const newEntry = fields => {
-  const now = nowIso()
-  return { uuid: newUuid(), created_at: now, updated_at: now, deleted: false, source_id: null, _dirty: 1, ...fields }
-}
-
 /** A total typed in by hand would vanish under the first logged food, so it
  *  becomes an entry of its own first. */
 async function keepTypedTotal(s, day) {
   if (tickedOn(s, day).length || (await entriesFor(day)).length) return
   const row = await db.nutrition_day.get(day)
   if (row?.source !== 'manual') return
-  const micros = Object.fromEntries(Object.entries(row.micros || {}).filter(([, v]) => typeof v === 'number'))
-  await db.food_entry.put(newEntry({
-    date: day, meal: 'snack', name: 'Day total', grams: 100, source: 'typed',
-    nutrients: { ...micros, kcal: row.calories, protein_g: row.protein_g, carbs_g: row.carbs_g, fat_g: row.fat_g },
-  }))
+  // With tracking off, a total that is just the ticked meals wasn't typed in
+  // (keeping it would count them twice once tracking is on again).
+  const items = allTicked(s, day)
+  if (items.length && Math.abs(dayTotal(items, [], foodIndex(s.custom_foods || [])).calories - row.calories) < 1) return
+  await putOwnEntry('total', day, { name: 'Earlier total', source: 'typed', nutrients: canonicalMicros(rowValues(row)) })
+}
+
+/** The meal log is about to forget this day. If it also has diary entries, a
+ *  later change would add it up again without its ticked meals: keep their sum. */
+export async function keepOldTicks(s, day, items) {
+  if (!items?.length || !(await entriesFor(day)).length) return
+  await putOwnEntry('plan', day, { name: 'Earlier total', source: 'typed', nutrients: rowValues(dayTotal(items, [], foodIndex(s.custom_foods || []))) })
 }
 
 async function addFood(body) {

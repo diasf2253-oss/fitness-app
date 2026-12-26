@@ -37,7 +37,12 @@ export default function BarcodeScanner({ onCode }) {
         if (!on) return
         if (code && code === last) { on = false; found.current(code); return }
         if (code) last = code
-      } catch { if (on) { on = false; setMessage(t('diary.scan.failed')) } return }
+        setMessage(m => (m === t('diary.scan.failed') ? null : m))
+      } catch {
+        // Usually the reader couldn't download: say so, and keep trying
+        if (on) { setMessage(t('diary.scan.failed')); setTimeout(look, 2000) }
+        return
+      }
       if (on) setTimeout(look, 150)
     }
     look()
@@ -53,7 +58,7 @@ export default function BarcodeScanner({ onCode }) {
       const code = await fromPhoto(file)
       if (code) found.current(code)
       else setMessage(t('diary.scan.notInPhoto'))
-    } catch { setMessage(t('diary.scan.failed')) }
+    } catch { setMessage(t('diary.scan.photoFailed')) }
   }
 
   return (

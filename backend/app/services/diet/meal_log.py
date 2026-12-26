@@ -21,7 +21,7 @@ from datetime import date, timedelta
 from sqlalchemy.orm import Session as DBSession
 
 from app.models import AppSettings
-from app.services.diet.diary import refresh_day
+from app.services.diet.diary import keep_old_ticks, refresh_day
 
 MEAL_LOG_DAYS = 62
 
@@ -52,6 +52,10 @@ def save_log(db: DBSession, settings: AppSettings, day: date, template_id, eaten
     had_items = bool((log.get(key) or {}).get("items"))
     log[key] = {"template_id": template_id, "eaten": sorted(set(eaten)), "items": items}
     cutoff = (date.today() - timedelta(days=MEAL_LOG_DAYS)).isoformat()
+    if tracking_on(settings):
+        for d, v in log.items():
+            if d < cutoff:
+                keep_old_ticks(db, settings, date.fromisoformat(d), v.get("items") or [])
     settings.meal_log = {d: v for d, v in log.items() if d >= cutoff}
 
     if tracking_on(settings) and (items or had_items):

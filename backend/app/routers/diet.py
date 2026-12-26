@@ -36,7 +36,7 @@ from app.services.diet import diary, meal_log, meal_plan
 from app.services.diet import calorie_adapt
 from app.services.diet.activity_burn import activity_kcal
 from app.services.diet.calorie_adapt import carbs_from_target
-from app.services.diet.nutrition_rda import build_breakdown
+from app.services.diet.nutrition_rda import build_breakdown, canonical_micros
 from app.services.diet.weight_trend import iso_week_start, weekly_averages
 from app.services.user_settings import (
     effective_targets, fat_minimum_for, get_or_create_settings, trend_weight_for,
@@ -114,14 +114,9 @@ def build_diet(db: DBSession, user_id: int, *, force_recalc: bool = False) -> Di
     sums: dict[str, float] = {}
     counts: dict[str, int] = {}
     for n in recent_nut:
-        for k, v in (n.micros or {}).items():
-            if v is None:
-                continue
-            try:
-                sums[k] = sums.get(k, 0.0) + float(v)
-                counts[k] = counts.get(k, 0) + 1
-            except (TypeError, ValueError):
-                continue
+        for k, v in canonical_micros(n.micros).items():
+            sums[k] = sums.get(k, 0.0) + v
+            counts[k] = counts.get(k, 0) + 1
     avg_micros = {k: sums[k] / counts[k] for k in sums}
     nutrients = [NutrientStatus(**row) for row in build_breakdown(avg_micros, settings.sex)]
 

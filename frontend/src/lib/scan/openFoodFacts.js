@@ -31,8 +31,8 @@ export function fromProduct(p) {
 }
 
 /** The product, or null when they don't have it. Throws when they can't be reached. */
-export async function lookupBarcode(code) {
-  const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`)
+export async function lookupBarcode(code, signal) {
+  const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`, { signal })
   if (res.status === 404) return null
   if (res.status === 429) throw new Error('Too many lookups, wait a minute')
   if (!res.ok) throw new Error(`Open Food Facts answered ${res.status}`)

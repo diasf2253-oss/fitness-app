@@ -3,7 +3,7 @@
  * database), what was logged lately, a barcode, or just the numbers. Picking a
  * food asks how much; onAdd(entry) saves it.
  */
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../../i18n/I18nProvider'
 import { apiFetch } from '../../lib/api'
 import { loadDatabase, ownFoods, searchFoods } from '../../lib/foodSearch'
@@ -15,6 +15,8 @@ import FoodAmount, { MealPicker } from './FoodAmount'
 
 // Its own chunk: the barcode reader is only downloaded when someone scans
 const BarcodeScanner = lazy(() => import('../scan/BarcodeScanner'))
+
+const LOOKUP_MS = 15000
 
 function FoodRow({ food, onPick }) {
   const { fmtNumber } = useT()
@@ -84,13 +86,25 @@ export default function AddFood({ meal, customFoods, onAdd, onNewFood, onClose }
   const results = useMemo(() => searchFoods(all, query), [all, query])
   const searching = query.trim() !== ''
 
-  // A recent food keeps last time's amount, and gets its portions back from the list it came from
-  const pickRecent = e => setPicked({ ...e, portions: all.find(f => f.source === e.source && f.source_id === e.source_id)?.portions })
+  // A recent food keeps last time's amount; the rest comes from the list it is
+  // in, so a food of your own that you corrected is logged with the new values
+  const current = e => ({ ...e, ...all.find(f => f.source === e.source && f.source_id === e.source_id), grams: e.grams })
+
+  // The barcode being looked up. Doing anything else drops it, so a late answer
+  // can't replace what the user has moved on to
+  const lookup = useRef(null)
+  const drop = () => { lookup.current?.abort(); lookup.current = null }
+  useEffect(() => drop, [])
+  const show = v => { drop(); setScan(null); setView(v) }
+  const pick = food => { drop(); setScan(null); setPicked(food) }
 
   async function onCode(code) {
-    setView('search'); setScan({ status: t('diary.scan.looking') })
+    show('search'); setScan({ status: t('diary.scan.looking') })
+    const mine = lookup.current = new AbortController()
+    const timer = setTimeout(() => mine.abort(), LOOKUP_MS)
     try {
-      const p = await lookupBarcode(code)
+      const p = await lookupBarcode(code, mine.signal)
+      if (lookup.current !== mine) return
       if (!p) { setScan({ status: t('diary.scan.unknown', { code }), offer: true }); return }
       if (p.kcal === null) { setScan({ status: t('diary.scan.noNumbers', { food: p.name || code }), offer: true }); return }
       const { name, brand, serving, ...values } = p
@@ -102,7 +116,7 @@ export default function AddFood({ meal, customFoods, onAdd, onNewFood, onClose }
         portions: grams > 0 && grams <= 5000 ? [[t('diary.serving'), grams]] : [],
         nutrients: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== null)),
       })
-    } catch { setScan({ status: t('diary.scan.offline') }) }
+    } catch { if (lookup.current === mine) setScan({ status: t('diary.scan.offline') }) } finally { clearTimeout(timer) }
   }
 
   if (view === 'newFood') {
@@ -119,7 +133,7 @@ export default function AddFood({ meal, customFoods, onAdd, onNewFood, onClose }
   return (
     <Modal title={picked ? t('diary.howMuch') : titles[view]} onClose={onClose}>
       {(picked || view !== 'search') && (
-        <button type="button" className="secondary sheet-back" onClick={() => { setPicked(null); setView('search') }}>‹ {t('common.back')}</button>
+        <button type="button" className="secondary sheet-back" onClick={() => { setPicked(null); show('search') }}>‹ {t('common.back')}</button>
       )}
       {picked ? (
         <>
@@ -138,17 +152,17 @@ export default function AddFood({ meal, customFoods, onAdd, onNewFood, onClose }
         <QuickNumbers meal={meal} onSave={onAdd} />
       ) : (
         <>
-          <input type="search" value={query} onChange={ev => { setQuery(ev.target.value); setScan(null) }} placeholder={t('diary.search')} aria-label={t('diary.search')} enterKeyHint="search" />
+          <input type="search" value={query} onChange={ev => { drop(); setQuery(ev.target.value); setScan(null) }} placeholder={t('diary.search')} aria-label={t('diary.search')} enterKeyHint="search" />
           <div className="add-ways">
-            <button type="button" className="secondary" onClick={() => { setScan(null); setView('scan') }}>{t('diary.scanTitle')}</button>
-            <button type="button" className="secondary" onClick={() => setView('quick')}>{t('diary.quick')}</button>
-            <button type="button" className="secondary" onClick={() => setView('newFood')}>{t('diary.ownFood')}</button>
+            <button type="button" className="secondary" onClick={() => show('scan')}>{t('diary.scanTitle')}</button>
+            <button type="button" className="secondary" onClick={() => show('quick')}>{t('diary.quick')}</button>
+            <button type="button" className="secondary" onClick={() => show('newFood')}>{t('diary.ownFood')}</button>
           </div>
           {scan && <p role="status">{scan.status}{scan.offer && <> {t('diary.scan.addYourself')}</>}</p>}
           {searching ? (
             <>
               {results.length > 0 && <p className="muted per-100">{t('diary.per100')}</p>}
-              {results.map(f => <FoodRow key={`${f.source}-${f.source_id}`} food={f} onPick={setPicked} />)}
+              {results.map(f => <FoodRow key={`${f.source}-${f.source_id}`} food={f} onPick={pick} />)}
               {big === null && <p className="muted">{t('diary.loadingFoods')}</p>}
               {offline && <p className="muted">{t('diary.offlineFoods')}</p>}
               {big !== null && results.length === 0 && <p className="muted">{t('diary.noResults')}</p>}
@@ -156,7 +170,7 @@ export default function AddFood({ meal, customFoods, onAdd, onNewFood, onClose }
           ) : recent.length > 0 && (
             <>
               <h4 className="sheet-heading">{t('diary.recent')} · {t('diary.per100')}</h4>
-              {recent.map(e => <FoodRow key={e.id} food={e} onPick={pickRecent} />)}
+              {recent.map(e => { const food = current(e); return <FoodRow key={e.id} food={food} onPick={pick} /> })}
             </>
           )}
         </>
