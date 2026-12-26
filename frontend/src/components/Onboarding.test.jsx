@@ -33,6 +33,7 @@ const flush = () => act(() => new Promise(r => setTimeout(r, 0)))
 
 /** Answer every question up to Your plan ("not sure" days → Upper/Lower card). */
 function answerToPlan(weight = '80') {
+  cont()   // all three areas start on
   click('Lose fat'); cont()
   click('Lose fat'); cont()
   click('1–3 years'); cont()
@@ -76,6 +77,30 @@ describe('Onboarding save flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
     await flush()
     expect(onDone).toHaveBeenCalledOnce()
+  })
+
+  it('areas can be switched off, but not the last one; Diet off skips its question', async () => {
+    ios = false
+    const onDone = vi.fn()
+    render(<Onboarding onDone={onDone} />)
+    const area = name => screen.getByRole('checkbox', { name: new RegExp(name) })
+    fireEvent.click(area('^Diet')); fireEvent.click(area('^Health')); fireEvent.click(area('^Training'))
+    expect(area('^Training').getAttribute('aria-checked')).toBe('true')
+    cont()
+    click('Lose fat'); cont()
+    click('Lose fat'); cont()
+    click('1–3 years'); cont()
+    click('−0.5% a week'); cont()
+    click('^4 days'); cont()
+    click('Male'); cont()
+    type('25'); cont()
+    type('180'); cont()
+    type('80'); cont()
+    click('No, suggest one'); cont()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    await flush()
+    expect(calls.at(-1).body.enabled_areas).toEqual(['training'])
+    expect(onDone).toHaveBeenCalledWith(['training'])
   })
 
   it('a retry re-sends the weight edited after a failed save, and locks a created routine', async () => {

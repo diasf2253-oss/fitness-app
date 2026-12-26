@@ -88,11 +88,11 @@ export default function ExerciseDetail() {
             <h3>{t('exDetail.e1rmChart')}</h3>
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={history} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(241, 234, 217,0.07)" />
-                <XAxis dataKey="date" stroke="#93a08c" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#93a08c" fontSize={11} domain={['auto', 'auto']} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ background: '#172320', border: '1px solid rgba(241, 234, 217,0.12)', borderRadius: 12, color: '#f1ead9' }} />
-                <Line type="monotone" dataKey="estimated_1rm" stroke="#9db08f" strokeWidth={2} dot={{ r: 3, fill: '#9db08f', strokeWidth: 0 }} name={t('exDetail.e1rmSeries')} />
+                <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--color-text) 7%, transparent)" />
+                <XAxis dataKey="date" stroke="var(--color-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke="var(--color-muted)" fontSize={11} domain={['auto', 'auto']} tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={{ background: 'var(--color-surface)', border: '1px solid color-mix(in srgb, var(--color-text) 12%, transparent)', borderRadius: 12, color: 'var(--color-text)' }} />
+                <Line type="monotone" dataKey="estimated_1rm" stroke="var(--color-accent)" strokeWidth={2} dot={{ r: 3, fill: 'var(--color-accent)', strokeWidth: 0 }} name={t('exDetail.e1rmSeries')} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -101,11 +101,11 @@ export default function ExerciseDetail() {
             <h3>{t('exDetail.volumeChart')}</h3>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={history} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(241, 234, 217,0.07)" />
-                <XAxis dataKey="date" stroke="#93a08c" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#93a08c" fontSize={11} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ background: '#172320', border: '1px solid rgba(241, 234, 217,0.12)', borderRadius: 12, color: '#f1ead9' }} cursor={{ fill: 'rgba(241, 234, 217,0.05)' }} />
-                <Bar dataKey="volume_kg" fill="#809076" name={t('exDetail.volumeSeries')} radius={[6, 6, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--color-text) 7%, transparent)" />
+                <XAxis dataKey="date" stroke="var(--color-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke="var(--color-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={{ background: 'var(--color-surface)', border: '1px solid color-mix(in srgb, var(--color-text) 12%, transparent)', borderRadius: 12, color: 'var(--color-text)' }} cursor={{ fill: 'color-mix(in srgb, var(--color-text) 5%, transparent)' }} />
+                <Bar dataKey="volume_kg" fill="var(--color-accent-2)" name={t('exDetail.volumeSeries')} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

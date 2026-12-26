@@ -106,6 +106,7 @@ export default function Routines() {
         <button onClick={() => setCreatingSplit(true)} style={{ width: '100%', marginBottom: '1rem' }}>
           {t('routines.newSplit')}
         </button>
+        <Link to="/generator"><button className="secondary" style={{ width: '100%', marginBottom: '1rem' }}>{t('nav.generator')}</button></Link>
 
         <ErrorBox error={error} />
         {loading && <Loading />}

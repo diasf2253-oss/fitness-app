@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Tour from './Tour'
-import { TOUR_STEPS } from './tourLogic'
+import { tourSteps } from './tourLogic'
 
 afterEach(cleanup)
 
@@ -15,13 +15,13 @@ describe('Tour', () => {
     const onClose = vi.fn()
     render(<Tour onClose={onClose} />)
     expect(screen.getByRole('dialog')).toBeTruthy()
-    expect(screen.getByText(`1 of ${TOUR_STEPS.length}`)).toBeTruthy()
+    expect(screen.getByText(`1 of ${tourSteps(true).length}`)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
     next()
-    expect(screen.getByRole('heading', { name: 'Workout' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'This area’s pages' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    expect(screen.getByRole('heading', { name: 'Home' })).toBeTruthy()
-    for (let i = 1; i < TOUR_STEPS.length; i++) next()
+    expect(screen.getByRole('heading', { name: 'Switch area' })).toBeTruthy()
+    for (let i = 1; i < tourSteps(true).length; i++) next()
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Skip tour' })).toBeNull()
     expect(onClose).not.toHaveBeenCalled()
@@ -39,7 +39,7 @@ describe('Tour', () => {
 
   it('spotlights the visible nav link for the current stop', () => {
     const link = document.createElement('a')
-    link.setAttribute('data-tour', 'home')
+    link.setAttribute('data-tour', 'switch')
     link.getBoundingClientRect = () => ({ top: 790, left: 0, width: 78, height: 54 })
     document.body.appendChild(link)
     const { container } = render(<Tour onClose={() => {}} />)

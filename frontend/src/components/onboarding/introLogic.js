@@ -8,6 +8,7 @@ import { MIN_CALORIES, NOT_SURE_DAYS, startingTarget } from '../../local/startin
 import { isVeteran } from '../../local/settingsRules'
 import { DEFAULT_PROTEIN, goalKgPerWeek, proteinGrams } from '../../local/goalTargets'
 import { formatNumber, getCurrentLanguage, t } from '../../i18n'
+import { AREA_KEYS } from '../../areas/areas'
 import { fmtPct, goalBoth } from '../../lib/goalFormat'
 
 /** Stage names are message keys (translated where they're drawn). */
@@ -15,6 +16,7 @@ export const STAGES = ['intro.stages.goal', 'intro.stages.about', 'intro.stages.
 
 /** Every screen, in order, with the stage (0-2) it belongs to. */
 const ALL_STEPS = [
+  ['areas', 0],
   ['reason', 0], ['goal', 0], ['experience', 0], ['speed', 0], ['days', 0],
   ['sex', 1], ['age', 1], ['height', 1], ['weight', 1], ['dietPrefs', 1],
   ['knowCalories', 2], ['plan', 2], ['health', 2],
@@ -40,6 +42,7 @@ export const CUT_WARNING = 'intro.warnings.cut'
 export const DAYS_WARNING = 'intro.warnings.days'
 
 export const initialAnswers = {
+  areas: AREA_KEYS,    // the areas to show (at least one)
   reason: null,
   goal: null,          // 'cut' | 'maintain' | 'bulk' | 'unsure'
   experience: null,    // 'new' | 'lt1' | '1to3' | '3plus'
@@ -61,6 +64,7 @@ export function visibleSteps(answers, { showHealth = false } = {}) {
   return ALL_STEPS.map(([id]) => id).filter(id => {
     if (id === 'speed') return answers.goal === 'cut' || answers.goal === 'bulk'
     if (id === 'health') return showHealth
+    if (id === 'dietPrefs') return answers.areas.includes('diet')
     return true
   })
 }
@@ -177,6 +181,7 @@ export function planReasons(a) {
 export function settingsPayload(a, plan) {
   const days = trainingDays(a)
   return {
+    enabled_areas: a.areas,
     intro_reason: a.reason,
     training_experience: a.experience,
     training_days_per_week: days,
@@ -198,6 +203,6 @@ export function settingsPayload(a, plan) {
   }
 }
 
-/** The 4-day Upper/Lower suggestion applies only to "I'm not sure" days. */
-export const suggestsUpperLower = a => a.days === 'unsure'
+/** The 4-day Upper/Lower suggestion applies only to "I'm not sure" days, with Training on. */
+export const suggestsUpperLower = a => a.days === 'unsure' && a.areas.includes('training')
 export const UPPER_LOWER_REQUEST = { days_per_week: 4, split_type: 'upper_lower', priority_muscles: [] }

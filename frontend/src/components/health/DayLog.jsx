@@ -1,22 +1,15 @@
 /**
- * Log — manual entry/correction for a day's health data (Phase 2).
- * Pick a date, then save weight, steps, sleep, or nutrition. Saves are
- * date-keyed upserts with source='manual', so correcting a day is just
- * re-saving it (last write wins). The quick-log sheet (components/QuickLog)
- * is the fast lane for weight/steps/sleep; this page is the full form.
+ * Add or correct one day's weight, steps, sleep and nutrition. Each card saves
+ * on its own as a manual entry, so saving a day again simply replaces it. The
+ * quick-log sheet is the fast lane; this is the full form.
  */
 import React, { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { apiFetch } from '../lib/api'
-import { ErrorBox } from '../components/ui/States'
-import { parseDecimal } from '../lib/num'
-import { useT } from '../i18n/I18nProvider'
-
-// Local calendar date (toISOString alone would shift near midnight)
-function localToday() {
-  const d = new Date()
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-}
+import { apiFetch } from '../../lib/api'
+import { ErrorBox } from '../ui/States'
+import { parseDecimal } from '../../lib/num'
+import { useT } from '../../i18n/I18nProvider'
+import { useAreas } from '../../areas/AreasContext'
+import { HEALTH_DATA_CHANGED } from '../training/QuickLog'
 
 /**
  * Card wrapper with a Save button that reflects request state.
@@ -33,6 +26,7 @@ function LogCard({ title, onSave, children }) {
     setError(null)
     try {
       await onSave()
+      window.dispatchEvent(new Event(HEALTH_DATA_CHANGED))
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } catch (err) {
@@ -65,28 +59,71 @@ function Field({ label, children }) {
   )
 }
 
-export default function Log() {
+/** The typed number, or an error naming what's missing. */
+function useRequired() {
   const { t } = useT()
-  const navigate = useNavigate()
-  // The dashboard calendar links here with ?date=YYYY-MM-DD ("Edit ›")
-  const [searchParams] = useSearchParams()
-  const [date, setDate] = useState(searchParams.get('date') || localToday())
+  return (value, name) => {
+    const n = parseDecimal(value)
+    if (n === null) throw new Error(t('log.required', { what: t(`log.what.${name}`) }))
+    return n
+  }
+}
 
+/** One day's calories and macros, typed in by hand (Calendar and Diet · Today). */
+export function NutritionLog({ date }) {
+  const { t } = useT()
+  const required = useRequired()
+  const [calories, setCalories] = useState('')
+  const [protein, setProtein] = useState('')
+  const [carbs, setCarbs] = useState('')
+  const [fat, setFat] = useState('')
+  return (
+    <LogCard
+      title={t('log.nutrition')}
+      onSave={() => apiFetch('/api/nutrition', {
+        method: 'POST',
+        body: JSON.stringify({
+          date,
+          calories: required(calories, 'calories'),
+          protein_g: required(protein, 'protein'),
+          carbs_g: required(carbs, 'carbs'),
+          fat_g: required(fat, 'fat'),
+        }),
+      })}
+    >
+      <div className="form-row">
+        <Field label={t('log.caloriesKcal')}>
+          <input type="number" inputMode="numeric" placeholder="2400"
+            value={calories} onChange={e => setCalories(e.target.value)} />
+        </Field>
+        <Field label={t('log.proteinG')}>
+          <input type="number" inputMode="numeric" placeholder="180"
+            value={protein} onChange={e => setProtein(e.target.value)} />
+        </Field>
+      </div>
+      <div className="form-row">
+        <Field label={t('log.carbsG')}>
+          <input type="number" inputMode="numeric" placeholder="250"
+            value={carbs} onChange={e => setCarbs(e.target.value)} />
+        </Field>
+        <Field label={t('log.fatG')}>
+          <input type="number" inputMode="numeric" placeholder="80"
+            value={fat} onChange={e => setFat(e.target.value)} />
+        </Field>
+      </div>
+    </LogCard>
+  )
+}
+
+export default function DayLog({ date }) {
+  const { t } = useT()
+  const { areas } = useAreas()
+  const required = useRequired()
   const [weight, setWeight] = useState('')
   const [weightEstimated, setWeightEstimated] = useState(false)
   const [steps, setSteps] = useState('')
   const [asleepH, setAsleepH] = useState('')
   const [inBedH, setInBedH] = useState('')
-  const [calories, setCalories] = useState('')
-  const [protein, setProtein] = useState('')
-  const [carbs, setCarbs] = useState('')
-  const [fat, setFat] = useState('')
-
-  const required = (value, name) => {
-    const n = parseDecimal(value)
-    if (n === null) throw new Error(t('log.required', { what: t(`log.what.${name}`) }))
-    return n
-  }
 
   // Prefill the weight field with the day's real reading, or — for a day
   // never tracked — an interpolated estimate flagged as such. Refetches when
@@ -105,23 +142,7 @@ export default function Log() {
   }, [date])
 
   return (
-    <div className="page">
-      <div className="row">
-        <button className="secondary" onClick={() => navigate(-1)}>{t('log.back')}</button>
-        <span className="spacer" />
-      </div>
-
-      <h1 style={{ marginTop: '0.5rem' }}>{t('log.title', { em: <em>{t('log.titleEm')}</em> })}</h1>
-      <p className="muted" style={{ marginBottom: '1.25rem' }}>
-        {t('log.lede')}
-      </p>
-
-      <div className="card">
-        <Field label={t('log.date')}>
-          <input type="date" value={date} max={localToday()} onChange={e => setDate(e.target.value)} />
-        </Field>
-      </div>
-
+    <>
       <LogCard
         title={t('log.weight')}
         onSave={() => apiFetch('/api/health/weight', {
@@ -186,40 +207,7 @@ export default function Log() {
         </div>
       </LogCard>
 
-      <LogCard
-        title={t('log.nutrition')}
-        onSave={() => apiFetch('/api/nutrition', {
-          method: 'POST',
-          body: JSON.stringify({
-            date,
-            calories: required(calories, 'calories'),
-            protein_g: required(protein, 'protein'),
-            carbs_g: required(carbs, 'carbs'),
-            fat_g: required(fat, 'fat'),
-          }),
-        })}
-      >
-        <div className="form-row">
-          <Field label={t('log.caloriesKcal')}>
-            <input type="number" inputMode="numeric" placeholder="2400"
-              value={calories} onChange={e => setCalories(e.target.value)} />
-          </Field>
-          <Field label={t('log.proteinG')}>
-            <input type="number" inputMode="numeric" placeholder="180"
-              value={protein} onChange={e => setProtein(e.target.value)} />
-          </Field>
-        </div>
-        <div className="form-row">
-          <Field label={t('log.carbsG')}>
-            <input type="number" inputMode="numeric" placeholder="250"
-              value={carbs} onChange={e => setCarbs(e.target.value)} />
-          </Field>
-          <Field label={t('log.fatG')}>
-            <input type="number" inputMode="numeric" placeholder="80"
-              value={fat} onChange={e => setFat(e.target.value)} />
-          </Field>
-        </div>
-      </LogCard>
-    </div>
+      {areas.includes('diet') && <NutritionLog date={date} />}
+    </>
   )
 }

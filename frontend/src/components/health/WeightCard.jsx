@@ -180,7 +180,7 @@ export default function WeightCard({ weight, onLog }) {
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   labelFormatter={fmtDay}
-                  cursor={{ stroke: 'rgba(241, 234, 217,0.18)', strokeWidth: 1 }}
+                  cursor={{ stroke: 'color-mix(in srgb, var(--color-text) 18%, transparent)', strokeWidth: 1 }}
                   formatter={(value, name, item) =>
                     name === 'kg' && item?.payload?.estimated ? [t('weight.estimated', { value }), name] : [value, name]
                   }

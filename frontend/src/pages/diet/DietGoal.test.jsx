@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Diet page — the goal panel reads the weekly goal as % of bodyweight with
+ * Diet · Goal — the goal panel reads the weekly goal as % of bodyweight with
  * its kg/week, protein as g/kg with today's grams, and saves the ratios.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -17,20 +17,21 @@ const energy = (over = {}) => ({
 })
 let diet
 
-vi.mock('../lib/api', () => ({
+vi.mock('../../lib/api', () => ({
   apiFetch: vi.fn((path, opts) => {
     if (path === '/api/diet') return Promise.resolve(diet)
     if (path === '/api/settings' && !opts) return Promise.resolve({ training_experience: '1to3', diet_plan: null })
+    if (path === '/api/dashboard') return new Promise(() => {})
     return Promise.resolve({})
   }),
 }))
 
-import { apiFetch } from '../lib/api'
-import Diet from './Diet'
+import { apiFetch } from '../../lib/api'
+import DietGoal from './DietGoal'
 
 function renderDiet(e) {
   diet = { energy: e, nutrients: [], nutrient_days: 0, activities: [], diet_plan: null, fat_min_g: 50 }
-  render(<MemoryRouter><Diet /></MemoryRouter>)
+  render(<MemoryRouter><DietGoal /></MemoryRouter>)
 }
 
 beforeEach(() => vi.clearAllMocks())

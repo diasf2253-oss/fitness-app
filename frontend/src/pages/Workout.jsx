@@ -25,6 +25,8 @@ import { parseDecimal } from '../lib/num'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import RankEmblem, { overallRank } from '../components/training/RankEmblem'
 import { confirmAction } from '../components/ui/ConfirmSheet'
+import TrainingSummary from '../components/training/TrainingSummary'
+import { useWorkoutBackdrop } from '../components/backdrop/AreaBackdrop'
 import { useT } from '../i18n/I18nProvider'
 
 // Next-session notes (surfaced from last time) + composer for the next session.
@@ -101,6 +103,8 @@ export default function Workout() {
       setError(err.message)
     }
   }, [session])
+
+  useWorkoutBackdrop(Boolean(session) && !summary)
 
   if (loading) return <div className="page"><Loading /></div>
 
@@ -185,6 +189,7 @@ function StartScreen({ onStarted, setError, error }) {
       <ErrorBox error={error} />
 
       <RankButton />
+      <TrainingSummary />
 
       <button onClick={() => start(null)} style={{ width: '100%', marginBottom: '1rem' }}>
         {t('workout.start.empty')}

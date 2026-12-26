@@ -177,6 +177,15 @@ def settings_rule_error(merged: dict) -> str | None:
     return None
 
 
+AREAS = ("health", "training", "diet")
+
+
+def valid_areas(value) -> bool:
+    """A non-empty list of distinct known areas (what enabled_areas may hold)."""
+    return (isinstance(value, list) and 0 < len(value) == len({str(v) for v in value})
+            and all(v in AREAS for v in value))
+
+
 def clamp_settings(row: AppSettings) -> bool:
     """Pull a row that breaks the cross-field rules back into range, in place.
     Returns True if anything changed.
@@ -196,6 +205,9 @@ def clamp_settings(row: AppSettings) -> bool:
         except ValidationError:
             row.diet_plan = None  # a malformed plan falls back to "not answered"
             changed = True
+    if row.enabled_areas is not None and not valid_areas(row.enabled_areas):
+        row.enabled_areas = None  # a malformed list falls back to all three areas
+        changed = True
     # The other diet fields: anything malformed falls back to "none".
     from pydantic import TypeAdapter
     from app.schemas import AppSettingsUpdate

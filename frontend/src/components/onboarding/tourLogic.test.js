@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TOUR_STEPS, TOUR_TARGET_BY_ROUTE, cardPosition, shouldShowTour, visibleRect } from './tourLogic'
+import { cardPosition, shouldShowTour, tourSteps, visibleRect } from './tourLogic'
 
 const phone = { width: 390, height: 844 }
 const desktop = { width: 1440, height: 900 }
@@ -18,10 +18,11 @@ describe('when the tour shows', () => {
 })
 
 describe('tour stops', () => {
-  it('every stop has a nav link to point at', () => {
-    const targets = new Set(Object.values(TOUR_TARGET_BY_ROUTE))
-    expect(TOUR_STEPS.map(s => s.target)).toEqual(['home', 'workout', 'diet', 'history', 'settings'])
-    for (const s of TOUR_STEPS) expect(targets.has(s.target)).toBe(true)
+  it('switching area, its pages, Settings', () => {
+    expect(tourSteps(true).map(s => s.target)).toEqual(['switch', 'tabs', 'settings'])
+  })
+  it('nothing to switch with one area on', () => {
+    expect(tourSteps(false).map(s => s.target)).toEqual(['tabs', 'settings'])
   })
 })
 

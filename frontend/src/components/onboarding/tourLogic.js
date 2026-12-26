@@ -5,21 +5,13 @@
  * that draws the spotlight lives in Tour.jsx.
  */
 
-/** The five stops, in order. `target` matches a `data-tour="…"` attribute on
- * the navigation links (bottom bar on a phone, sidebar on a computer).
+/** The stops, in order: switching area, this area's pages, Settings. `target`
+ * matches a `data-tour="…"` attribute in the navigation (phone bar or computer
+ * sidebar). With a single area on there is nothing to switch, so that stop goes.
  * `title`/`text` are message keys (tour.steps.<target>.title/.text). */
-export const TOUR_STEPS = ['home', 'workout', 'diet', 'history', 'settings'].map(target => ({
-  target, title: `tour.steps.${target}.title`, text: `tour.steps.${target}.text`,
-}))
-
-/** Which nav link gets which tour stop. Links not listed get no attribute. */
-export const TOUR_TARGET_BY_ROUTE = {
-  '/': 'home',
-  '/workout': 'workout',
-  '/diet': 'diet',
-  '/history': 'history',
-  '/settings': 'settings',
-}
+export const tourSteps = canSwitch => ['switch', 'tabs', 'settings']
+  .filter(target => canSwitch || target !== 'switch')
+  .map(target => ({ target, title: `tour.steps.${target}.title`, text: `tour.steps.${target}.text` }))
 
 /**
  * Show the tour only when the account was explicitly marked "not yet" —

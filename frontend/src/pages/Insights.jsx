@@ -15,17 +15,13 @@ import { apiFetch } from '../lib/api'
 import { Loading, ErrorBox } from '../components/ui/States'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import { useT } from '../i18n/I18nProvider'
-import { fmtDate, fmtNumber, t as tNow } from '../i18n'
+import { fmtNumber, t as tNow } from '../i18n'
+import { AXIS, GRID, SAGE, TOOLTIP_STYLE } from '../lib/chartTheme'
+import { useAreas } from '../areas/AreasContext'
 
-const GRID = 'rgba(241, 234, 217,0.07)'
-const AXIS = '#93a08c'
-const SAGE = '#9db08f'
-const TOOLTIP_STYLE = {
-  background: '#172320',
-  border: '1px solid rgba(241, 234, 217,0.12)',
-  borderRadius: 12,
-  color: '#f1ead9',
-}
+// Series that belong to an area; hidden when it's off (health is always relevant here)
+const SERIES_AREA = { 'training volume (kg)': 'training', calories: 'diet' }
+
 
 // Neutral delta: direction without judgment
 function Delta({ cur, prev, digits = 0, suffix = '' }) {
@@ -69,99 +65,9 @@ function RBar({ r }) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Weekly sets per primary muscle group vs target range
-// ---------------------------------------------------------------------------
-
-const SET_STATUS_COLOR = {
-  under: 'var(--color-muted)',     // below minimum effective volume
-  within: 'var(--color-accent)',   // inside the target window
-  over: 'var(--color-danger)',     // beyond maximum recoverable volume
-}
-
-function setStatus(count, low, high) {
-  if (count < low) return 'under'
-  if (count > high) return 'over'
-  return 'within'
-}
-
-function fmtWeekCommencing(iso) {
-  return fmtDate(iso, { month: 'short', day: 'numeric' })
-}
-
-function RangeBar({ count, low, high, max, status }) {
-  const left = v => `${Math.min(v / max, 1) * 100}%`
-  const tick = at => (
-    <div style={{ position: 'absolute', left: at, top: -2, bottom: -2, width: 2, background: 'var(--color-border-str)', borderRadius: 1 }} />
-  )
-  return (
-    <div style={{ position: 'relative', height: 8, background: 'var(--color-surface2)', borderRadius: 999 }}>
-      <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: left(count), background: SET_STATUS_COLOR[status], borderRadius: 999 }} />
-      {tick(left(low))}
-      {tick(left(high))}
-    </div>
-  )
-}
-
-function SetsPerMuscle() {
-  const { t, term } = useT()
-  const [data, setData] = useState(null)
-  const [error, setError] = useState(null)
-  const [wkIdx, setWkIdx] = useState(null)
-
-  useEffect(() => {
-    apiFetch('/api/stats/sets-per-week?weeks=8')
-      .then(d => { setData(d); setWkIdx(d.weeks.length - 1) })
-      .catch(e => setError(e.message))
-  }, [])
-
-  if (error) return <ErrorBox error={error} />
-  if (!data || wkIdx == null) return null
-
-  const week = data.weeks[wkIdx]
-  const groups = data.muscle_groups
-  const maxHigh = Math.max(...groups.map(m => data.targets[m].high))
-
-  return (
-    <div className="card">
-      <div className="row" style={{ marginBottom: '0.6rem' }}>
-        <h3 style={{ margin: 0, flex: 1 }}>{t('insights.sets.title')}</h3>
-        <WidgetLabel>{t('insights.sets.label')}</WidgetLabel>
-      </div>
-
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-        <button className="secondary" disabled={wkIdx === 0} onClick={() => setWkIdx(i => i - 1)} aria-label={t('insights.sets.prev')} style={{ minWidth: 36, padding: '0.3rem 0.6rem' }}>‹</button>
-        <span className="muted tnum" style={{ fontSize: '0.82rem' }}>
-          {t('insights.sets.week', { date: fmtWeekCommencing(week.week_start) })}{week.is_current ? t('insights.sets.thisWeek') : ''}
-        </span>
-        <button className="secondary" disabled={wkIdx === data.weeks.length - 1} onClick={() => setWkIdx(i => i + 1)} aria-label={t('insights.sets.next')} style={{ minWidth: 36, padding: '0.3rem 0.6rem' }}>›</button>
-      </div>
-
-      {groups.map(m => {
-        const { low, high } = data.targets[m]
-        const count = week.counts[m]
-        const status = setStatus(count, low, high)
-        return (
-          <div key={m} className="row" style={{ padding: '0.4rem 0', borderBottom: '1px solid var(--color-border)', alignItems: 'center' }}>
-            <span style={{ width: 88, fontSize: '0.86rem' }}>{term('muscles', m)}</span>
-            <div style={{ flex: 1, margin: '0 0.6rem' }}>
-              <RangeBar count={count} low={low} high={high} max={maxHigh} status={status} />
-            </div>
-            <span className="tnum" style={{ width: 24, textAlign: 'right', fontSize: '0.9rem', color: SET_STATUS_COLOR[status] }}>{count}</span>
-            <span className="tnum muted" style={{ width: 54, textAlign: 'right', fontSize: '0.76rem' }}>{low}–{high}</span>
-          </div>
-        )
-      })}
-
-      <p className="muted" style={{ fontSize: '0.74rem', marginTop: '0.6rem' }}>
-        {t('insights.sets.note')}
-      </p>
-    </div>
-  )
-}
-
 export default function Insights() {
   const { t, term, fmtNumber } = useT()
+  const { areas } = useAreas()
   const seriesName = s => term('series', s)
   const [weekly, setWeekly] = useState(null)
   const [corr, setCorr] = useState(null)
@@ -184,19 +90,21 @@ export default function Insights() {
 
   // Row config for the review table; null-safe formatting
   const rows = cur ? [
-    { label: t('insights.rows.volume'), cur: cur.volume_kg, prev: prev.volume_kg, fmt: v => `${fmtNumber(Math.round(v))} kg`, digits: 0 },
-    { label: t('insights.rows.sessions'), cur: cur.sessions, prev: prev.sessions, fmt: v => v, digits: 0 },
+    { area: 'training', label: t('insights.rows.volume'), cur: cur.volume_kg, prev: prev.volume_kg, fmt: v => `${fmtNumber(Math.round(v))} kg`, digits: 0 },
+    { area: 'training', label: t('insights.rows.sessions'), cur: cur.sessions, prev: prev.sessions, fmt: v => v, digits: 0 },
     { label: t('insights.rows.steps'), cur: cur.steps_avg, prev: prev.steps_avg, fmt: v => fmtNumber(v), digits: 0 },
     { label: t('insights.rows.sleep'), cur: cur.sleep_avg_h, prev: prev.sleep_avg_h, fmt: v => `${fmtNumber(v)} h`, digits: 1 },
-    { label: t('insights.rows.calories'), cur: cur.calories_avg, prev: prev.calories_avg, fmt: v => fmtNumber(v), digits: 0 },
-    { label: t('insights.rows.protein'), cur: cur.protein_avg_g, prev: prev.protein_avg_g, fmt: v => `${fmtNumber(v)} g`, digits: 0 },
+    { area: 'diet', label: t('insights.rows.calories'), cur: cur.calories_avg, prev: prev.calories_avg, fmt: v => fmtNumber(v), digits: 0 },
+    { area: 'diet', label: t('insights.rows.protein'), cur: cur.protein_avg_g, prev: prev.protein_avg_g, fmt: v => `${fmtNumber(v)} g`, digits: 0 },
     { label: t('insights.rows.weight'), cur: cur.weight_change_kg, prev: prev.weight_change_kg, fmt: v => `${v > 0 ? '+' : ''}${fmtNumber(v)} kg`, digits: 1 },
     ...cur.scales.map((s, i) => ({
       label: t('insights.rows.scaleAvg', { name: s.name }), cur: s.avg, prev: prev.scales[i]?.avg, fmt: v => `${fmtNumber(v)} / 5`, digits: 1,
     })),
-  ] : []
+  ].filter(r => !r.area || areas.includes(r.area)) : []
 
-  const pair = corr?.pairs[selected]
+  const shows = label => { const a = SERIES_AREA[label.toLowerCase()]; return !a || areas.includes(a) }
+  const pairs = (corr?.pairs ?? []).filter(p => shows(p.label_a) && shows(p.label_b))
+  const pair = pairs[selected]
 
   return (
     <div className="page">
@@ -256,11 +164,8 @@ export default function Insights() {
         </div>
       )}
 
-      {/* ---- Weekly sets per muscle group ---- */}
-      <SetsPerMuscle />
-
       {/* ---- Training-day splits ---- */}
-      {corr && corr.training_splits.length > 0 && (
+      {areas.includes('training') && corr?.training_splits.length > 0 && (
         <div className="card">
           <h3 style={{ marginBottom: '0.5rem' }}>{t('insights.splits.title')}</h3>
           {corr.training_splits.map(s => (
@@ -284,19 +189,19 @@ export default function Insights() {
             <WidgetLabel>{t('insights.corr.window', { n: corr.window_days })}</WidgetLabel>
           </div>
 
-          {corr.pairs.length === 0 ? (
+          {pairs.length === 0 ? (
             <p className="muted" style={{ textAlign: 'center', padding: '1rem 0' }}>
               {t('insights.corr.empty')}
             </p>
           ) : (
             <>
-              {corr.pairs.map((p, i) => (
+              {pairs.map((p, i) => (
                 <button
                   key={`${p.label_a}-${p.label_b}`}
                   onClick={() => setSelected(i)}
                   style={{
                     display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%',
-                    background: i === selected ? 'rgba(241, 234, 217,0.06)' : 'transparent',
+                    background: i === selected ? 'color-mix(in srgb, var(--color-text) 6%, transparent)' : 'transparent',
                     border: 'none', boxShadow: 'none', borderRadius: 10,
                     padding: '0.45rem 0.6rem', minHeight: 0,
                     color: 'var(--color-text)', fontWeight: 400, textAlign: 'left',
@@ -336,7 +241,7 @@ export default function Insights() {
                       />
                       <Tooltip
                         contentStyle={TOOLTIP_STYLE}
-                        cursor={{ stroke: 'rgba(241, 234, 217,0.2)' }}
+                        cursor={{ stroke: 'color-mix(in srgb, var(--color-text) 20%, transparent)' }}
                         formatter={(value, name) => [value, name]}
                         labelFormatter={() => ''}
                       />

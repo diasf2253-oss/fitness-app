@@ -35,22 +35,16 @@
     "somethingWrong": "Etwas ist schiefgelaufen — versuche es erneut."
   },
   "nav": {
-    "home": "Start",
-    "dashboard": "Übersicht",
     "workout": "Training",
     "routines": "Pläne",
     "history": "Verlauf",
-    "diet": "Ernährung",
     "insights": "Analysen",
     "report": "Bericht",
     "ranks": "Ränge",
     "settings": "Einstellungen",
     "generator": "Trainingsgenerator",
     "exercises": "Übungsbibliothek",
-    "manualLog": "Manueller Eintrag",
     "admin": "Admin",
-    "sectionGeneral": "Allgemein",
-    "sectionTools": "Werkzeuge",
     "sectionAdmin": "Admin"
   },
   "health": {
@@ -236,11 +230,6 @@
       "unitPlaceholder": "z. B. Min., Seiten, mg",
       "add": "Tracker hinzufügen"
     },
-    "data": {
-      "title": "Daten",
-      "footer": "Einzelne Tage von Hand ergänzen oder korrigieren — manuelle Einträge haben immer Vorrang vor synchronisierten Daten.",
-      "manualLog": "Manueller Eintrag"
-    },
     "diet": {
       "title": "Ernährung",
       "footer": "Vorlieben und Lebensmittel, die du nicht isst, bestimmen den Ernährungsplan, den wir für dich erstellen.",
@@ -254,6 +243,10 @@
     "protein": {
       "title": "Protein",
       "hint": "Gramm Protein pro kg deines Trendgewichts (der Wochendurchschnitt deiner Wiegungen). 1,8–2,2 g/kg deckt, was Muskelaufbau und -erhalt brauchen."
+    },
+    "areas": {
+      "footer": "Ein ausgeschalteter Bereich wird nur ausgeblendet. Nichts wird gelöscht, und du kannst ihn jederzeit wieder einschalten.",
+      "last": "Mindestens ein Bereich bleibt an"
     }
   },
   "units": {
@@ -276,6 +269,10 @@
     "finish": "Abschließen",
     "skipHealth": "Überspringen — ich verbinde es später",
     "q": {
+      "areas": {
+        "title": "Was möchtest du nutzen?",
+        "sub": "Wähle einen, zwei oder alle drei."
+      },
       "reason": {
         "title": "Was führt dich hierher?",
         "sub": "Wähle, was am besten passt."
@@ -414,31 +411,24 @@
       "gluten_free": "Glutenfrei",
       "no_pork": "Kein Schweinefleisch",
       "nut_allergy": "Nussallergie"
-    }
+    },
+    "areasHint": "Du kannst das jederzeit in den Einstellungen ändern."
   },
   "tour": {
     "count": "{n} von {total}",
     "skip": "Tour überspringen",
     "steps": {
-      "home": {
-        "title": "Start",
-        "text": "Dein Tag auf einen Blick: Gewichtstrend, verbleibende Kalorien und deine Serie."
+      "switch": {
+        "title": "Bereich wechseln",
+        "text": "Gesundheit, Training und Ernährung haben je ihren eigenen Platz. Auf dem Handy: Knopf halten und zum gewünschten Bereich schieben. Am Computer: einfach klicken."
       },
-      "workout": {
-        "title": "Training",
-        "text": "Starte hier eine Einheit und trage jeden Satz direkt ein."
-      },
-      "diet": {
-        "title": "Ernährung",
-        "text": "Dein Kalorienziel, dein Ziel und wie sich dein Gewicht wirklich entwickelt."
-      },
-      "history": {
-        "title": "Verlauf",
-        "text": "Jedes Training, das du eingetragen hast, mit deinen Rekorden."
+      "tabs": {
+        "title": "Seiten dieses Bereichs",
+        "text": "Sie wechseln mit dem Bereich, in dem du bist. Die erste ist immer der Startpunkt."
       },
       "settings": {
         "title": "Einstellungen",
-        "text": "Verbinde Apple Health und passe deine Ziele jederzeit an."
+        "text": "Immer hier oben: dein Profil, deine Ziele und welche Bereiche an sind."
       }
     }
   },
@@ -529,10 +519,7 @@
   },
   "states": {
     "loading": "Wird geladen…",
-    "noData": "Noch keine Daten. {link}",
-    "logManually": "Manuell eintragen ›",
     "logIt": "Eintragen ›",
-    "noHealthData": "Noch keine Gesundheitsdaten.",
     "noWeight": "Noch keine Gewichtsmessungen.",
     "noSteps": "Noch keine Schrittdaten.",
     "noSleep": "Noch keine Schlafdaten.",
@@ -664,17 +651,6 @@
       "evening": "Guten {word}",
       "eveningWord": "Abend"
     },
-    "lede": "So sieht es gerade aus. {link}",
-    "insightsLink": "Analysen ›",
-    "intake": {
-      "title": "Heutige Aufnahme",
-      "carbs": "{n} g Kohlenhydrate",
-      "calories": "Kalorien",
-      "protein": "Protein",
-      "fatCap": "Fett (Obergrenze)",
-      "empty": "Heute noch nichts eingetragen. {link}"
-    },
-    "micros": "Mikronährstoffe ({n})",
     "training": {
       "title": "Training",
       "last7": "letzte 7 Tage",
@@ -682,8 +658,7 @@
       "sessions": "Einheiten",
       "streak": "Serie",
       "atRisk": "Serie · gefährdet",
-      "empty": "Diese Woche noch kein Training. {link}",
-      "startOne": "Eins starten ›"
+      "empty": "Keine Workouts diese Woche."
     },
     "steps": "Schritte",
     "sleep": "Schlaf",
@@ -697,7 +672,7 @@
     "best_volume": "Satzvolumen"
   },
   "day": {
-    "edit": "Bearbeiten ›",
+    "edit": "Hinzufügen oder korrigieren",
     "sessionLine": {
       "one": "{volume} kg · {count} Satz",
       "other": "{volume} kg · {count} Sätze"
@@ -740,10 +715,6 @@
     "water": "Wasser"
   },
   "diet": {
-    "meta": "Ernährung",
-    "title": "Deine {em}",
-    "titleEm": "Ernährung",
-    "lede": "Ein adaptives Kalorienziel, das sich jede Woche an deinen Gewichtstrend anpasst, und wie es um deine Mikronährstoffe steht.",
     "floor": "Untergrenze {n}",
     "ceiling": " · Obergrenze {n}",
     "dailyTarget": "kcal · Tagesziel",
@@ -960,7 +931,20 @@
       "eaten": "{kcal} / {target} kcal · {p} g Eiweiß",
       "offPlanShort": "heute"
     },
-    "proteinAria": "Protein, Gramm pro kg Körpergewicht"
+    "proteinAria": "Protein, Gramm pro kg Körpergewicht",
+    "goalLede": "Dein Kalorienziel passt sich jede Woche daran an, wie sich dein Gewicht wirklich bewegt.",
+    "today": {
+      "kcalLeft": "kcal übrig",
+      "kcalOver": "kcal drüber",
+      "proteinLeft": "Protein übrig",
+      "empty": "Heute noch nichts eingetragen.",
+      "makePlan": "Oder folge einem Ernährungsplan und hake nur Mahlzeiten ab ›",
+      "calories": "Kalorien",
+      "protein": "Protein",
+      "fatCap": "Fett (Obergrenze)",
+      "carbs": "{n} g Kohlenhydrate",
+      "micros": "Mikronährstoffe ({n})"
+    }
   },
   "activities": {
     "football": "Fußball",
@@ -979,7 +963,12 @@
     "deleteHint": "Einheit löschen",
     "select": "Wähle eine Einheit aus.",
     "loadingDetail": "Details werden geladen…",
-    "noExercises": "Keine Übungen eingetragen."
+    "noExercises": "Keine Übungen eingetragen.",
+    "views": {
+      "workouts": "Workouts",
+      "sports": "Sport",
+      "muscles": "Muskeln"
+    }
   },
   "sets": {
     "warmup": "Aufwärmen",
@@ -987,10 +976,6 @@
   },
   "log": {
     "back": "‹ Zurück",
-    "title": "Manueller {em}",
-    "titleEm": "Eintrag",
-    "lede": "Einen Tag ergänzen oder korrigieren. Dasselbe Datum erneut speichern überschreibt ihn.",
-    "date": "Datum",
     "saved": "Gespeichert ✓",
     "required": "Gib zuerst {what} ein",
     "what": {
@@ -1473,6 +1458,26 @@
       "leanBulk": "Sauberer Aufbau",
       "bulk": "Aufbau",
       "fastBulk": "Schneller Aufbau"
+    }
+  },
+  "areas": {
+    "title": "Bereiche",
+    "health": "Gesundheit",
+    "training": "Training",
+    "diet": "Ernährung",
+    "hint": "Hochschieben oder antippen zum Wechseln",
+    "switch": "Bereich wechseln. Jetzt: {area}",
+    "about": {
+      "health": "Schlaf, Gewicht, Schritte und täglicher Check-in",
+      "training": "Workouts, Routinen, Verlauf und Ränge",
+      "diet": "Kalorien, Ernährungsplan, Nährstoffe und Ziel"
+    },
+    "tabs": {
+      "today": "Heute",
+      "calendar": "Kalender",
+      "plan": "Plan",
+      "nutrients": "Nährstoffe",
+      "goal": "Ziel"
     }
   }
 }

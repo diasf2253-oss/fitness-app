@@ -1,35 +1,30 @@
 /**
- * Diet — adaptive calorie target (anchored weekly-trend step model), macro
- * targets, activity log, and the micronutrient RDA analysis. One GET /api/diet
- * drives everything; goal changes go through PUT /api/settings, activities
- * through /api/activities.
+ * Diet · Goal — the weekly goal and what it asks for: the adaptive calorie
+ * target (anchored weekly-trend step model), protein and fat, and the
+ * weigh-ins that drive it. Changes go through PUT /api/settings.
  */
 import React, { useEffect, useState } from 'react'
-import { apiFetch } from '../lib/api'
-import { Loading, ErrorBox, EmptyNote } from '../components/ui/States'
-import PageHero from '../components/ui/PageHero'
-import WidgetLabel from '../components/ui/WidgetLabel'
-import NutrientBreakdown from '../components/health/NutrientBreakdown'
-import MealPlanner from '../components/diet/MealPlanner'
-import { CUT_WARNING } from '../components/onboarding/introLogic'
-import { MAX_GOAL, MIN_GOAL, SAFE_MIN_GOAL, isVeteran } from '../local/settingsRules'
+import { apiFetch } from '../../lib/api'
+import { Loading, ErrorBox } from '../../components/ui/States'
+import PageHero from '../../components/ui/PageHero'
+import WidgetLabel from '../../components/ui/WidgetLabel'
+import WeightCard from '../../components/health/WeightCard'
+import { openQuickLog } from '../../components/training/QuickLog'
+import { useDashboard } from '../../lib/useDashboard'
+import { useDiet } from './useDiet'
+import { CUT_WARNING } from '../../components/onboarding/introLogic'
+import { MAX_GOAL, MIN_GOAL, SAFE_MIN_GOAL, isVeteran } from '../../local/settingsRules'
 import {
   MAX_PROTEIN, MIN_PROTEIN, PCT_STEP, PROTEIN_STEP, goalKgPerWeek, proteinGrams,
-} from '../local/goalTargets'
-import { fmtPct, goalBoth, goalLevel, proteinReadout } from '../lib/goalFormat'
-import { useT } from '../i18n/I18nProvider'
-import { fmtDate, fmtNumber, t, term } from '../i18n'
+} from '../../local/goalTargets'
+import { fmtPct, goalBoth, goalLevel, proteinReadout } from '../../lib/goalFormat'
+import { useT } from '../../i18n/I18nProvider'
+import { fmtDate, fmtNumber, t } from '../../i18n'
 
-function todayIso() {
-  const d = new Date()
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-}
 const fmtShort = iso => fmtDate(iso, { month: 'short', day: 'numeric' })
 // Goal is a signed % of bodyweight a week: − cut · 0 maintain · + bulk. The kg
 // it means today comes from the trend weight (null ⇒ no weigh-in yet).
 const goalText = (pct, kg) => t('diet.goal.line', { level: goalLevel(pct), both: goalBoth(pct, kg) })
-const cap = s => s.charAt(0).toUpperCase() + s.slice(1)
-const activityName = type => { const n = term('activities', type); return n === type ? cap(type) : n }
 
 /** The server's English note about the adaptive engine, in the current language.
  * Its numbers are read back out of the English text; anything unrecognised shows as is. */
@@ -41,8 +36,6 @@ function noteText(note, e) {
   return note
 }
 
-const ACTIVITY_TYPES = ['football', 'judo', 'padel']
-
 function Metric({ label, value }) {
   return (
     <div style={{ flex: 1, minWidth: 70 }}>
@@ -52,43 +45,26 @@ function Metric({ label, value }) {
   )
 }
 
-export default function Diet() {
+export default function DietGoal() {
   const { t, fmtNumber } = useT()
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const { data, settings, loading, error, setError, load } = useDiet()
+  const { data: dash } = useDashboard()
+  const veteran = isVeteran(settings?.training_experience)   // unlocks a cut faster than −0.75 %/week (server-enforced)
 
   const [goalOpen, setGoalOpen] = useState(false)
   const [goal, setGoal] = useState(-0.5)        // % of bodyweight a week
   const [protein, setProtein] = useState(2.0)    // g per kg of trend weight
   const [fat, setFat] = useState(100)
   const [savingGoal, setSavingGoal] = useState(false)
-  // 3+ years of training unlocks a cut faster than −0.75 %/week (server-enforced)
-  const [veteran, setVeteran] = useState(false)
-  const [settings, setSettings] = useState(null)
   const [fastCutAck, setFastCutAck] = useState(false)
 
-  const [actType, setActType] = useState('football')
-  const [actDate, setActDate] = useState(todayIso())
-  const [actDur, setActDur] = useState(60)
-  const [addingAct, setAddingAct] = useState(false)
-
-  function load() {
-    setLoading(true)
-    apiFetch('/api/diet')
-      .then(d => {
-        setData(d)
-        setGoal(d.energy.goal_pct_per_week)
-        setProtein(d.energy.protein_g_per_kg)
-        setFat(d.energy.fat_target_g)
-      })
-      .catch(err => setError(err.message))
-      .finally(() => setLoading(false))
-    apiFetch('/api/settings')
-      .then(s => { setVeteran(isVeteran(s.training_experience)); setSettings(s) })
-      .catch(() => {})
-  }
-  useEffect(load, [])
+  // The form starts from what's saved, and follows it after a save
+  useEffect(() => {
+    if (!data) return
+    setGoal(data.energy.goal_pct_per_week)
+    setProtein(data.energy.protein_g_per_kg)
+    setFat(data.energy.fat_target_g)
+  }, [data])
 
   const minGoal = veteran ? MIN_GOAL : SAFE_MIN_GOAL
   const fastCut = goal < SAFE_MIN_GOAL
@@ -109,24 +85,6 @@ export default function Diet() {
     } catch (err) { setError(err.message) } finally { setSavingGoal(false) }
   }
 
-  async function addActivity(ev) {
-    ev.preventDefault()
-    setAddingAct(true)
-    try {
-      await apiFetch('/api/activities', {
-        method: 'POST',
-        body: JSON.stringify({ date: actDate, type: actType, duration_min: Number(actDur) }),
-      })
-      setActDur(60)
-      load()
-    } catch (err) { setError(err.message) } finally { setAddingAct(false) }
-  }
-
-  async function delActivity(id) {
-    try { await apiFetch(`/api/activities/${id}`, { method: 'DELETE' }); load() }
-    catch (err) { setError(err.message) }
-  }
-
   const e = data?.energy
   const change = e?.weekly_change_kg
   // What the slider positions mean today, at the current trend weight
@@ -137,11 +95,11 @@ export default function Diet() {
   return (
     <div className="page">
       <PageHero
-        meta={t('diet.meta')}
+        meta={t('areas.diet')}
         live={e?.adaptive_ready}
         aside={e ? `${t('diet.floor', { n: fmtNumber(e.floor) })}${e.ceiling ? t('diet.ceiling', { n: fmtNumber(e.ceiling) }) : ''}` : null}
-        title={<>{t('diet.title', { em: <em>{t('diet.titleEm')}</em> })}</>}
-        lede={t('diet.lede')}
+        title={t('areas.tabs.goal')}
+        lede={t('diet.goalLede')}
       />
 
       <ErrorBox error={error} />
@@ -257,11 +215,8 @@ export default function Diet() {
             )}
           </div>
 
-          {/* ---- Meal planner: "follow a diet?", or the plan itself ---- */}
-          {settings && <MealPlanner data={data} settings={settings} onSettings={setSettings} />}
-
-          {/* ---- Macro targets (the whole story when not following a plan) ---- */}
-          {!(settings?.diet_plan && settings.diet_plan.mode !== 'none') && <div className="card">
+          {/* ---- Macro targets ---- */}
+          <div className="card">
             <div className="row" style={{ marginBottom: '0.75rem' }}>
               <h3 style={{ margin: 0, flex: 1 }}>{t('diet.macros.title')}</h3>
               <WidgetLabel>{t('diet.macros.perDay')}</WidgetLabel>
@@ -274,44 +229,10 @@ export default function Diet() {
             <p className="muted" style={{ fontSize: '0.76rem', marginTop: '0.75rem' }}>
               {t('diet.macros.note')}
             </p>
-          </div>}
-
-          {/* ---- Activity ---- */}
-          <div className="card">
-            <div className="row" style={{ marginBottom: '0.6rem' }}>
-              <h3 style={{ margin: 0, flex: 1 }}>{t('diet.activity.title')}</h3>
-              <WidgetLabel>{t('diet.activity.days')}</WidgetLabel>
-            </div>
-            <form onSubmit={addActivity} className="row" style={{ gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
-              <select value={actType} onChange={ev => setActType(ev.target.value)} style={{ width: 'auto', flex: '1 1 110px' }}>
-                {ACTIVITY_TYPES.map(a => <option key={a} value={a}>{activityName(a)}</option>)}
-              </select>
-              <input type="date" value={actDate} onChange={ev => setActDate(ev.target.value)} style={{ width: 'auto', flex: '1 1 130px' }} />
-              <input type="number" inputMode="numeric" min="1" value={actDur} onChange={ev => setActDur(ev.target.value)} aria-label={t('diet.activity.duration')} style={{ width: 'auto', flex: '1 1 70px' }} />
-              <button type="submit" disabled={addingAct} style={{ flex: '0 0 auto' }}>{addingAct ? '…' : t('diet.activity.add')}</button>
-            </form>
-            {data.activities.length === 0 ? (
-              <EmptyNote>{t('diet.activity.empty')}</EmptyNote>
-            ) : (
-              data.activities.map(a => (
-                <div key={a.id} className="row" style={{ padding: '0.4rem 0', borderBottom: '1px solid var(--color-border)' }}>
-                  <div style={{ flex: 1 }}>
-                    <span style={{ fontSize: '0.9rem' }}>{activityName(a.type)}</span>
-                    <span className="muted" style={{ fontSize: '0.76rem', marginLeft: 8 }}>{t('diet.activity.line', { date: fmtShort(a.date), n: a.duration_min })}</span>
-                  </div>
-                  <span className="tnum muted" style={{ fontSize: '0.82rem', marginRight: 10 }}>~{fmtNumber(a.calories_est)} kcal</span>
-                  <button className="secondary" onClick={() => delActivity(a.id)} aria-label={t('diet.activity.delete')}
-                    style={{ minWidth: 32, minHeight: 32, padding: 0, borderRadius: '50%', fontSize: '1rem' }}>×</button>
-                </div>
-              ))
-            )}
-            <p className="muted" style={{ fontSize: '0.74rem', marginTop: '0.75rem' }}>
-              {t('diet.activity.note')}
-            </p>
           </div>
 
-          {/* ---- Micronutrients ---- */}
-          <NutrientBreakdown nutrients={data.nutrients} days={data.nutrient_days} />
+          {/* ---- The weigh-ins that drive the target ---- */}
+          {dash && <WeightCard weight={dash.weight} onLog={() => openQuickLog('weight')} />}
         </>
       )}
     </div>

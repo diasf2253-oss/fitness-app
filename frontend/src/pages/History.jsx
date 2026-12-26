@@ -1,5 +1,7 @@
 /**
- * History page.
+ * Training · History: Workouts, Sports and Muscles (sets per week), picked at
+ * the top and kept in the address (?view=).
+ * Workouts:
  * - Reverse-chronological list of sessions
  * - Phone: tap a session to expand its detail inline (accordion)
  * - Laptop (≥1024px): two-pane — list left, sticky detail right,
@@ -7,10 +9,12 @@
  * - Link from each exercise to its ExerciseDetail page (charts)
  */
 import React, { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import { Loading, ErrorBox, EmptyState } from '../components/ui/States'
 import { confirmAction } from '../components/ui/ConfirmSheet'
+import SetsPerMuscle from '../components/training/SetsPerMuscle'
+import SportsLog from '../components/training/SportsLog'
 import { useT } from '../i18n/I18nProvider'
 import { fmtDate as formatDay } from '../i18n'
 
@@ -52,7 +56,29 @@ function Chevron({ open }) {
   )
 }
 
+const VIEWS = ['workouts', 'sports', 'muscles']
+
 export default function History() {
+  const { t } = useT()
+  const [params, setParams] = useSearchParams()
+  const view = VIEWS.includes(params.get('view')) ? params.get('view') : VIEWS[0]
+  return (
+    <div className="page wide">
+      <h1>{t('history.title')}</h1>
+      <div className="segmented">
+        {VIEWS.map(v => (
+          <button key={v} type="button" aria-pressed={v === view}
+            onClick={() => setParams(v === VIEWS[0] ? {} : { view: v }, { replace: true })}>
+            {t(`history.views.${v}`)}
+          </button>
+        ))}
+      </div>
+      {view === 'workouts' ? <Workouts /> : view === 'sports' ? <SportsLog /> : <SetsPerMuscle />}
+    </div>
+  )
+}
+
+function Workouts() {
   const { t, fmtNumber } = useT()
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -92,8 +118,7 @@ export default function History() {
   }
 
   return (
-    <div className="page wide">
-      <h1>{t('history.title')}</h1>
+    <>
       <ErrorBox error={error} />
       {loading && <Loading />}
 
@@ -165,7 +190,7 @@ export default function History() {
           )}
         </div>
       )}
-    </div>
+    </>
   )
 }
 
