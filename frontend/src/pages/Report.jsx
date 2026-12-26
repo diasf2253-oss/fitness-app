@@ -10,6 +10,7 @@ import { Loading, ErrorBox, EmptyNote, NoHealthDataNote } from '../components/ui
 import PageHero from '../components/ui/PageHero'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import { localizedReportMarkdown } from '../lib/reportMarkdown'
+import { useAreas } from '../areas/AreasContext'
 import { useT } from '../i18n/I18nProvider'
 import { planGoalText } from '../lib/goalFormat'
 
@@ -66,6 +67,8 @@ export default function Report() {
   }
 
   const r = report
+  const { areas } = useAreas()
+  const on = area => areas.includes(area)
 
   return (
     <div className="page">
@@ -91,7 +94,7 @@ export default function Report() {
           <p className="muted" style={{ fontSize: '0.8rem', marginBottom: '0.75rem' }}>{day(r.start)} → {day(r.end)}</p>
 
           {/* New PRs */}
-          <Section title={t('report.prs.title')} aside={t('report.prs.aside', { n: r.prs.count })}>
+          {on('training') && <Section title={t('report.prs.title')} aside={t('report.prs.aside', { n: r.prs.count })}>
             {r.prs.items.length === 0 ? <p className="muted" style={{ fontSize: '0.85rem' }}>{t('report.prs.none')}</p> : (
               r.prs.items.map((p, i) => (
                 <div key={i} className="row" style={{ padding: '0.35rem 0', borderBottom: '1px solid var(--color-border)' }}>
@@ -103,16 +106,16 @@ export default function Report() {
                 </div>
               ))
             )}
-          </Section>
+          </Section>}
 
           {/* Streak */}
-          <Section title={t('report.streak.title')}>
+          {on('training') && <Section title={t('report.streak.title')}>
             <div className="row" style={{ gap: '1.5rem' }}>
               <div><div className="stat-num" style={{ fontSize: '1.8rem' }}>{r.streak.current}</div><WidgetLabel>{t('report.streak.current')}</WidgetLabel></div>
               <div><div className="stat-num" style={{ fontSize: '1.8rem' }}>{r.streak.longest}</div><WidgetLabel>{t('report.streak.longest')}</WidgetLabel></div>
               {r.streak.at_risk && <span className="muted" style={{ alignSelf: 'center', color: 'var(--color-danger)', fontSize: '0.82rem' }}>{t('report.streak.atRisk')}</span>}
             </div>
-          </Section>
+          </Section>}
 
           {/* Bodyweight */}
           <Section title={t('report.weight.title')} aside={t('report.weight.aside')}>
@@ -129,14 +132,14 @@ export default function Report() {
           </Section>
 
           {/* Diet adherence */}
-          <Section title={t('report.diet.title')} aside={r.diet ? t('report.diet.aside', { n: r.diet.logged_days }) : null}>
+          {on('diet') && <Section title={t('report.diet.title')} aside={r.diet ? t('report.diet.aside', { n: r.diet.logged_days }) : null}>
             {!r.diet ? <EmptyNote>{t('report.diet.none')}</EmptyNote> : (
               <div className="row" style={{ gap: '1.5rem' }}>
                 <div><div className="stat-num" style={{ fontSize: '1.8rem' }}>{r.diet.calorie_pct}%</div><WidgetLabel>{t('report.diet.calories')}</WidgetLabel></div>
                 <div><div className="stat-num" style={{ fontSize: '1.8rem' }}>{r.diet.protein_pct}%</div><WidgetLabel>{t('report.diet.protein')}</WidgetLabel></div>
               </div>
             )}
-          </Section>
+          </Section>}
 
           {/* Sleep */}
           <Section title={t('report.sleep.title')} aside={r.sleep ? t('report.sleep.aside', { n: r.sleep.nights }) : null}>
@@ -153,15 +156,15 @@ export default function Report() {
           </Section>
 
           {/* Plan for next week */}
-          <Section title={t('report.plan.title')}>
-            <p style={{ fontSize: '0.9rem', margin: '0 0 0.5rem' }}>
+          {(on('diet') || on('training')) && <Section title={t('report.plan.title')}>
+            {on('diet') && <p style={{ fontSize: '0.9rem', margin: '0 0 0.5rem' }}>
               {t('report.plan.calorie', { value: <strong>{fmtNumber(r.plan.calorie_target)} kcal</strong> })}
               <span className="muted">{t('report.plan.goal', {
                 goal: planGoalText(r.plan),
                 date: r.plan.next_adapt ? fmtDate(r.plan.next_adapt, { day: 'numeric', month: 'short' }) : '—',
               })}</span>
-            </p>
-            {r.plan.volume_flags.length === 0 ? (
+            </p>}
+            {!on('training') ? null : r.plan.volume_flags.length === 0 ? (
               <p className="muted" style={{ fontSize: '0.82rem' }}>{t('report.plan.onTrack')}</p>
             ) : (
               r.plan.volume_flags.map(f => (
@@ -186,7 +189,7 @@ export default function Report() {
                 <ErrorBox error={planError} />
               </div>
             )}
-          </Section>
+          </Section>}
         </>
       )}
     </div>

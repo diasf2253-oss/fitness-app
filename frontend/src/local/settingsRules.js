@@ -10,6 +10,7 @@ import { MIN_CALORIES } from './startingTarget'
 import {
   MAX_PCT, MAX_PROTEIN, MIN_PCT, MIN_PROTEIN, SAFE_MIN_PCT, isPctStep, isProteinStep, pctFromKg, ratioFromGrams,
 } from './goalTargets'
+import { AREA_KEYS, validAreas } from '../areas/areas'
 import { CURRENCIES, GROUPS, PREFERENCE_EXCLUDES, PROTEIN_PREFS, STYLES, foodIndex } from './mealPlan'
 
 /** Experience level that unlocks −1.0 %/week and 7 training days. */
@@ -55,6 +56,8 @@ function fieldError(body) {
     return ['intro_reason', `intro_reason must be one of ${INTRO_REASONS.join(', ')}`]
   if (has('language') && !LANGUAGE_CODES.includes(body.language))
     return ['language', `language must be one of ${LANGUAGE_CODES.join(', ')}`]
+  if (has('enabled_areas') && !validAreas(body.enabled_areas))
+    return ['enabled_areas', `enabled_areas must list at least one of ${AREA_KEYS.join(', ')}`]
   if (has('diet_plan')) {
     const e = dietPlanError(body.diet_plan)
     if (e) return ['diet_plan', e]

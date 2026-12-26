@@ -1,68 +1,65 @@
 """
 Generate the PWA icon set into frontend/public/.
 
-The mark is a cairn — three stacked stones in the app's palette (moss,
-sage, bone on deep green-charcoal). A cairn marks the trail: quiet
-progress, one day at a time.
+The mark is three linked rings, one per area: Training (silver) on top,
+Health (blue) and Diet (green) below. Same geometry as
+src/components/nav/AreaMark.jsx, on a 100-unit grid.
 
 Usage (Pillow is only needed for this script, not the app):
     pip install pillow
     python scripts/make_icons.py
 """
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
-
-BG = (21, 27, 24, 255)        # --color-bg  #151b18
-MOSS = (127, 155, 120, 255)   # #7f9b78
-SAGE = (168, 191, 161, 255)   # #a8bfa1
-BONE = (236, 233, 224, 255)   # #ece9e0
+BG = (13, 17, 24, 255)        # #0d1118, neutral so all three colours stand out
+RINGS = {"training": (50, 33, (201, 202, 203)), "health": (33, 63, (95, 128, 201)), "diet": (67, 63, (111, 177, 143))}
+R, STROKE, OVERSAMPLE = 23, 9, 4
 
 
-def draw_cairn(size: int, *, full_bleed: bool, scale: float = 1.0) -> Image.Image:
-    """
-    Render the cairn mark at `size`×`size`.
-    full_bleed=True paints the background to the edges (maskable / iOS);
-    otherwise the background is a rounded square on transparency.
-    `scale` shrinks the stones around the center (maskable icons need an
-    ~80% safe zone).
-    """
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+def outer_crossing(a: str, b: str) -> float:
+    """Angle on ring a of its crossing with ring b that lies away from the centre."""
+    (ax, ay, _), (bx, by, _) = RINGS[a], RINGS[b]
+    dx, dy = bx - ax, by - ay
+    d = math.hypot(dx, dy)
+    h = math.sqrt(R * R - d * d / 4)
+    points = [((ax + bx) / 2 - q * dy / d * h, (ay + by) / 2 + q * dx / d * h) for q in (1, -1)]
+    x, y = max(points, key=lambda p: math.hypot(p[0] - 50, p[1] - 53))
+    return math.degrees(math.atan2(y - ay, x - ax))
+
+
+def draw_mark(size: int, *, full_bleed: bool, scale: float) -> Image.Image:
+    """`scale` is the mark's size inside the icon (maskable icons keep an ~80% safe zone)."""
+    s = size * OVERSAMPLE
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, s - 1, s - 1], radius=0 if full_bleed else int(s * 0.21), fill=BG)
+    unit = s / 100 * scale
 
-    if full_bleed:
-        d.rectangle([0, 0, size, size], fill=BG)
-    else:
-        radius = int(size * 0.21)
-        d.rounded_rectangle([0, 0, size - 1, size - 1], radius=radius, fill=BG)
+    def arc(name: str, start: float, end: float) -> None:
+        x, y, color = RINGS[name]
+        cx, cy = s / 2 + (x - 50) * unit, s / 2 + (y - 50.5) * unit
+        r = (R + STROKE / 2) * unit
+        d.arc([cx - r, cy - r, cx + r, cy + r], start, end, fill=color, width=round(STROKE * unit))
 
-    def stone(cx, cy, rx, ry, color):
-        f = size / 512
-        cx = 256 + (cx - 256) * scale
-        cy = 256 + (cy - 256) * scale
-        rx *= scale
-        ry *= scale
-        d.ellipse([(cx - rx) * f, (cy - ry) * f, (cx + rx) * f, (cy + ry) * f], fill=color)
-
-    # Stone geometry on a 512 grid
-    stone(256, 352, 150, 56, MOSS)
-    stone(256, 262, 112, 48, SAGE)
-    stone(256, 184, 72, 40, BONE)
-    return img
+    for name in RINGS:
+        arc(name, 0, 360)
+    # Each ring passes over one neighbour, so they truly link
+    for over, under in (("training", "health"), ("training", "diet"), ("health", "diet")):
+        t = outer_crossing(over, under)
+        arc(over, t - 24, t + 24)
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def main() -> None:
-    PUBLIC.mkdir(exist_ok=True)
-
-    draw_cairn(512, full_bleed=False).save(PUBLIC / "icon-512.png")
-    draw_cairn(512, full_bleed=False).resize((192, 192), Image.LANCZOS).save(PUBLIC / "icon-192.png")
-    draw_cairn(512, full_bleed=True, scale=0.78).save(PUBLIC / "icon-512-maskable.png")
+    draw_mark(512, full_bleed=False, scale=0.98).save(PUBLIC / "icon-512.png", optimize=True)
+    draw_mark(192, full_bleed=False, scale=0.98).save(PUBLIC / "icon-192.png", optimize=True)
+    draw_mark(512, full_bleed=True, scale=0.78).save(PUBLIC / "icon-512-maskable.png", optimize=True)
     # iOS rounds its own corners — give it a full-bleed square
-    draw_cairn(512, full_bleed=True, scale=0.9).resize((180, 180), Image.LANCZOS).save(
-        PUBLIC / "apple-touch-icon.png"
-    )
+    draw_mark(180, full_bleed=True, scale=0.9).save(PUBLIC / "apple-touch-icon.png", optimize=True)
     print(f"Icons written to {PUBLIC}")
 
 

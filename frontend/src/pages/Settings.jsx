@@ -4,13 +4,13 @@
  * Every group is a small title ABOVE a rounded card; the card holds the rows
  * (label left, control right, hairline dividers). Groups, top to bottom:
  *   Account      name, email, password, log out
+ *   Areas        Health · Training · Diet, each on or off (at least one stays on)
  *   Language     English · Português (Brasil) · Deutsch (saved on the account)
  *   Profile      sex, age, height (scale the Ranks references + RDA targets)
  *   Protein      g per kg of trend weight (1.8–2.2), shown with today's grams
  *   Preferences  sound, default rest timer, streak rest days
  *   Training     weekly volume targets
  *   Trackers     the generic daily trackers
- *   Data         manual log
  *
  * Simple fields save themselves when you leave them (blur / change) — there is
  * no per-card Save button. Password change is the one explicit form.
@@ -20,7 +20,6 @@
  * ingest endpoints are untouched.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import { friendlyAuthError, useAuth } from '../auth/auth'
 import { supabase } from '../lib/supabase'
@@ -31,6 +30,8 @@ import { confirmAction } from '../components/ui/ConfirmSheet'
 import { useTour } from '../components/onboarding/Tour'
 import { LANGUAGES } from '../i18n'
 import { ExerciseCredits } from '../components/training/ExerciseMedia'
+import { AREA_KEYS, enabledAreas, toggleArea } from '../areas/areas'
+import { useAreas } from '../areas/AreasContext'
 import { useT } from '../i18n/I18nProvider'
 import { CURRENCIES, currencyFor, foodIndex, foodName } from '../local/mealPlan'
 import { DIETARY_PREFS } from '../components/onboarding/introLogic'
@@ -258,6 +259,35 @@ function LanguageSection() {
           {LANGUAGES.map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
         </select>
       </Row>
+    </Section>
+  )
+}
+
+/** Switch areas off to hide them. Nothing is deleted: switching one back on brings it all back. */
+function AreasSection({ s, save, savedAt }) {
+  const { t } = useT()
+  const { setAreas } = useAreas()
+  const flash = useFlash(savedAt)
+  const on = enabledAreas(s)
+  // One at a time: each save sends the whole list, so two at once could undo each other
+  const [busy, setBusy] = useState(false)
+  async function toggle(key) {
+    setBusy(true)
+    const next = toggleArea(on, key)
+    if (await save({ enabled_areas: next })) setAreas(next)
+    setBusy(false)
+  }
+  return (
+    <Section title={t('areas.title')} aside={<SavedTick show={flash} />} footer={t('settings.areas.footer')}>
+      {AREA_KEYS.map(k => {
+        const only = on.length === 1 && on[0] === k
+        return (
+          <Row key={k} label={t(`areas.${k}`)} hint={only ? t('settings.areas.last') : t(`areas.about.${k}`)}>
+            <button type="button" role="switch" className="switch" aria-checked={on.includes(k)}
+              aria-label={t(`areas.${k}`)} disabled={only || busy} onClick={() => toggle(k)} />
+          </Row>
+        )
+      })}
     </Section>
   )
 }
@@ -499,7 +529,7 @@ function DietSection({ s, save, savedAt }) {
         <div className="row" style={{ gap: '0.35rem', flexWrap: 'wrap' }}>
           {DIETARY_PREFS.map(k => (
             <button key={k} type="button" className="range-chip" aria-pressed={prefs.includes(k)} onClick={() => togglePref(k)}
-              style={prefs.includes(k) ? { borderColor: 'var(--color-primary)', background: 'rgba(241, 234, 217, 0.14)' } : null}>
+              style={prefs.includes(k) ? { borderColor: 'var(--color-primary)', background: 'color-mix(in srgb, var(--color-text) 14%, transparent)' } : null}>
               {t(`intro.dietPrefs.${k}`)}
             </button>
           ))}
@@ -733,29 +763,25 @@ function TrackersSection() {
 export default function Settings() {
   const { s, save, error, savedAt } = useSettings()
   const { t } = useT()
+  const { areas } = useAreas()
 
   return (
     <div className="page">
       <h1>{t('settings.title')}</h1>
 
       <AccountSection />
+      {s && <AreasSection s={s} save={save} savedAt={savedAt} />}
       <LanguageSection />
 
       {error && <p className="set-error" role="alert">{error}</p>}
       {s && <ProfileSection s={s} save={save} savedAt={savedAt} />}
-      {s && <ProteinSection s={s} save={save} savedAt={savedAt} />}
+      {s && areas.includes('diet') && <ProteinSection s={s} save={save} savedAt={savedAt} />}
       {s && <PreferencesSection s={s} save={save} savedAt={savedAt} />}
-      {s && <DietSection s={s} save={save} savedAt={savedAt} />}
+      {s && areas.includes('diet') && <DietSection s={s} save={save} savedAt={savedAt} />}
 
-      <VolumeTargetsSection />
-      <TrackersSection />
+      {areas.includes('training') && <VolumeTargetsSection />}
+      {areas.includes('health') && <TrackersSection />}
 
-      <Section title={t('settings.data.title')} footer={t('settings.data.footer')}>
-        <Link to="/log" className="set-row set-row-button">
-          <span className="set-row-label">{t('settings.data.manualLog')}</span>
-          <span className="set-row-control muted"><Chevron /></span>
-        </Link>
-      </Section>
       <ExerciseCredits />
     </div>
   )

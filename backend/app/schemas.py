@@ -493,6 +493,8 @@ class AppSettingsUpdate(BaseModel):
     tour_seen: Optional[bool] = None
     # Interface language (NULL/unset = English)
     language: Optional[Literal["en", "pt-BR", "de"]] = None
+    # Areas switched on (NULL/unset = all three); at least one stays on
+    enabled_areas: Optional[list[Literal["health", "training", "diet"]]] = Field(None, min_length=1, max_length=3)
     # Adaptive calorie engine — goal is the signed slider in % of bodyweight
     # per week (0.25 steps): − cut · 0 maintain · + bulk
     goal_pct_per_week: Optional[float] = Field(None, ge=-1.0, le=1.0)
@@ -517,6 +519,13 @@ class AppSettingsUpdate(BaseModel):
     dietary_prefs: Optional[list[DietaryPref]] = Field(None, max_length=7)
     disliked_foods: Optional[list[str]] = Field(None, max_length=100)
     plan_tracking: Optional[bool] = None
+
+    @field_validator("enabled_areas")
+    @classmethod
+    def _areas_once(cls, v):
+        if v is not None and len(set(v)) != len(v):
+            raise ValueError("enabled_areas lists an area twice")
+        return v
 
     @field_validator("goal_pct_per_week")
     @classmethod
@@ -553,6 +562,7 @@ class AppSettingsOut(OrmBase):
     training_days_per_week: Optional[int] = None
     tour_seen: Optional[bool] = None
     language: Optional[str] = None
+    enabled_areas: Optional[list] = None
     diet_plan: Optional[dict] = None
     custom_foods: Optional[list] = None
     saved_meals: Optional[list] = None

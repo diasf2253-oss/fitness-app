@@ -10,10 +10,11 @@
  *
  * Saves go to the existing date-keyed upserts (POST /api/health/weight|steps|
  * sleep, source='manual'; offline twins in src/local/api/health.js), then fire
- * HEALTH_DATA_CHANGED so the dashboard and the weigh-in nudge refresh.
+ * HEALTH_DATA_CHANGED so the open page and the weigh-in nudge refresh.
  */
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAreas } from '../../areas/AreasContext'
 import { apiFetch } from '../../lib/api'
 import { parseDecimal } from '../../lib/num'
 import Modal from '../ui/Modal'
@@ -52,6 +53,7 @@ function Stepper({ label, onStep, children }) {
 
 /** The sheet's body — exported for tests. */
 export function QuickLogForm({ initialMetric = 'weight', onDone }) {
+  const { areas } = useAreas()
   const [metric, setMetric] = useState(initialMetric)
   const [date, setDate] = useState(localIso(0))
   const [weight, setWeight] = useState('')
@@ -190,9 +192,11 @@ export function QuickLogForm({ initialMetric = 'weight', onDone }) {
       <button type="submit" disabled={busy || saved} style={{ width: '100%' }}>
         {saved ? t('common.saved') : busy ? t('common.saving') : t(`quickLog.save.${metric}`)}
       </button>
-      <Link to={`/log?date=${date}`} className="muted ql-more" onClick={() => onDone?.()}>
-        {t('quickLog.more')}
-      </Link>
+      {areas.includes('health') && (
+        <Link to={`/calendar?date=${date}`} className="muted ql-more" onClick={() => onDone?.()}>
+          {t('quickLog.more')}
+        </Link>
+      )}
     </form>
   )
 }

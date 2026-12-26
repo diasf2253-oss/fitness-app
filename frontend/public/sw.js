@@ -21,7 +21,7 @@
 // Must load before the fetch handler below (it answers /exercise-videos/ itself).
 importScripts('/sw-exercise-videos.js')
 
-const VERSION = 'tracker-1.0.22'
+const VERSION = 'tracker-1.0.23'
 
 // Exercise drawings + steps (public/exercise-media/, ~20 MB in all) are cached
 // as they are seen, in their own cache so a release doesn't throw them away.

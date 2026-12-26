@@ -12,6 +12,7 @@ import { parseDecimal } from '../../lib/num'
 import WidgetLabel from '../ui/WidgetLabel'
 import { useT } from '../../i18n/I18nProvider'
 import { foodName, itemNutrition, resizeCarbs, templateForDay, totals } from '../../local/mealPlan'
+import { HEALTH_DATA_CHANGED } from '../training/QuickLog'
 import { AddFoodSheet, Stat } from './MealPlanner'
 
 function todayIso() {
@@ -70,6 +71,7 @@ export default function MealTracker({ plan, settings, foods, e, mealName, prefs,
       setLog(await apiFetch(`/api/diet/log/${day}`, {
         method: 'PUT', body: JSON.stringify({ template_id: tpl.id, eaten: nextEaten, items }),
       }))
+      window.dispatchEvent(new Event(HEALTH_DATA_CHANGED))   // the day's totals moved
     } catch (err) { setError(err.message) }
   }
   const toggle = m => change((ea, ex) => [ea.includes(m) ? ea.filter(x => x !== m) : [...ea, m], ex])

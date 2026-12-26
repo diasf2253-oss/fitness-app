@@ -35,22 +35,16 @@
     "somethingWrong": "Something went wrong — try again."
   },
   "nav": {
-    "home": "Home",
-    "dashboard": "Dashboard",
     "workout": "Workout",
     "routines": "Routines",
     "history": "History",
-    "diet": "Diet",
     "insights": "Insights",
     "report": "Report",
     "ranks": "Ranks",
     "settings": "Settings",
     "generator": "Workout generator",
     "exercises": "Exercise library",
-    "manualLog": "Manual log",
     "admin": "Admin",
-    "sectionGeneral": "General",
-    "sectionTools": "Tools",
     "sectionAdmin": "Admin"
   },
   "health": {
@@ -236,11 +230,6 @@
       "unitPlaceholder": "e.g. min, pages, mg",
       "add": "Add tracker"
     },
-    "data": {
-      "title": "Data",
-      "footer": "Add or correct individual days by hand — manual entries always win over synced data.",
-      "manualLog": "Manual log"
-    },
     "diet": {
       "title": "Diet",
       "footer": "Preferences and disliked foods shape the meal plan we make for you.",
@@ -254,6 +243,10 @@
     "protein": {
       "title": "Protein",
       "hint": "Grams of protein per kg of your trend weight (the weekly average of your weigh-ins). 1.8–2.2 g/kg covers what muscle growth and retention need."
+    },
+    "areas": {
+      "footer": "Switching an area off only hides it. Nothing is deleted, and you can switch it back on any time.",
+      "last": "At least one area stays on"
     }
   },
   "units": {
@@ -276,6 +269,10 @@
     "finish": "Finish",
     "skipHealth": "Skip — I’ll connect it later",
     "q": {
+      "areas": {
+        "title": "What do you want to use?",
+        "sub": "Pick one, two or all three."
+      },
       "reason": {
         "title": "What brings you here?",
         "sub": "Pick the one that fits best."
@@ -414,31 +411,24 @@
       "gluten_free": "Gluten-free",
       "no_pork": "No pork",
       "nut_allergy": "Nut allergy"
-    }
+    },
+    "areasHint": "You can change this in Settings any time."
   },
   "tour": {
     "count": "{n} of {total}",
     "skip": "Skip tour",
     "steps": {
-      "home": {
-        "title": "Home",
-        "text": "Your day at a glance: weight trend, calories left and your streak."
+      "switch": {
+        "title": "Switch area",
+        "text": "Health, Training and Diet each have their own space. On a phone, hold this button and slide to the one you want. On a computer, just click."
       },
-      "workout": {
-        "title": "Workout",
-        "text": "Start a session here and log each set as you go."
-      },
-      "diet": {
-        "title": "Diet",
-        "text": "Your calorie target, your goal and how your weight is really moving."
-      },
-      "history": {
-        "title": "History",
-        "text": "Every workout you’ve logged, with your records along the way."
+      "tabs": {
+        "title": "This area’s pages",
+        "text": "These change with the area you’re in. The first one is always where you start."
       },
       "settings": {
         "title": "Settings",
-        "text": "Connect Apple Health and adjust your targets any time."
+        "text": "Always up here: your profile, your targets, and which areas are on."
       }
     }
   },
@@ -536,10 +526,7 @@
   },
   "states": {
     "loading": "Loading…",
-    "noData": "No data yet. {link}",
-    "logManually": "Log manually ›",
     "logIt": "Log it ›",
-    "noHealthData": "No health data yet.",
     "noWeight": "No weight readings yet.",
     "noSteps": "No step data yet.",
     "noSleep": "No sleep data yet.",
@@ -684,17 +671,6 @@
       "evening": "Good {word}",
       "eveningWord": "evening"
     },
-    "lede": "Here's where things stand. {link}",
-    "insightsLink": "Insights ›",
-    "intake": {
-      "title": "Today's intake",
-      "carbs": "{n} g carbs",
-      "calories": "Calories",
-      "protein": "Protein",
-      "fatCap": "Fat (cap)",
-      "empty": "Nothing logged today. {link}"
-    },
-    "micros": "Micronutrients ({n})",
     "training": {
       "title": "Training",
       "last7": "last 7 days",
@@ -702,8 +678,7 @@
       "sessions": "sessions",
       "streak": "streak",
       "atRisk": "streak · at risk",
-      "empty": "No workouts this week. {link}",
-      "startOne": "Start one ›"
+      "empty": "No workouts this week."
     },
     "steps": "Steps",
     "sleep": "Sleep",
@@ -717,7 +692,7 @@
     "best_volume": "Set volume"
   },
   "day": {
-    "edit": "Edit ›",
+    "edit": "Add or correct",
     "sessionLine": {
       "one": "{volume} kg · {count} set",
       "other": "{volume} kg · {count} sets"
@@ -760,10 +735,6 @@
     "water": "Water"
   },
   "diet": {
-    "meta": "Diet",
-    "title": "Your {em}",
-    "titleEm": "diet",
-    "lede": "An adaptive calorie target that nudges itself each week from your weight trend, and how your micronutrients stack up.",
     "floor": "floor {n}",
     "ceiling": " · ceiling {n}",
     "dailyTarget": "kcal · daily target",
@@ -980,7 +951,20 @@
       "eaten": "{kcal} / {target} kcal · {p} g protein",
       "offPlanShort": "today"
     },
-    "proteinAria": "Protein, grams per kg of bodyweight"
+    "proteinAria": "Protein, grams per kg of bodyweight",
+    "goalLede": "Your calorie target nudges itself each week from how your weight is really moving.",
+    "today": {
+      "kcalLeft": "kcal left",
+      "kcalOver": "kcal over",
+      "proteinLeft": "protein left",
+      "empty": "Nothing logged yet today.",
+      "makePlan": "Or follow a meal plan ›",
+      "calories": "Calories",
+      "protein": "Protein",
+      "fatCap": "Fat (cap)",
+      "carbs": "{n} g carbs",
+      "micros": "Micronutrients ({n})"
+    }
   },
   "activities": {
     "football": "Football",
@@ -999,7 +983,12 @@
     "deleteHint": "Delete session",
     "select": "Select a session.",
     "loadingDetail": "Loading detail…",
-    "noExercises": "No exercises logged."
+    "noExercises": "No exercises logged.",
+    "views": {
+      "workouts": "Workouts",
+      "sports": "Sports",
+      "muscles": "Muscles"
+    }
   },
   "sets": {
     "warmup": "Warm-up",
@@ -1007,10 +996,6 @@
   },
   "log": {
     "back": "‹ Back",
-    "title": "Manual {em}",
-    "titleEm": "log",
-    "lede": "Add or correct a day. Saving the same date again overwrites it.",
-    "date": "Date",
     "saved": "Saved ✓",
     "required": "Enter {what} first",
     "what": {
@@ -1493,6 +1478,26 @@
       "leanBulk": "Lean bulk",
       "bulk": "Bulk",
       "fastBulk": "Fast bulk"
+    }
+  },
+  "areas": {
+    "title": "Areas",
+    "health": "Health",
+    "training": "Training",
+    "diet": "Diet",
+    "hint": "Slide up or tap to switch",
+    "switch": "Switch area. Now: {area}",
+    "about": {
+      "health": "Sleep, weight, steps and daily check-in",
+      "training": "Workouts, routines, history and ranks",
+      "diet": "Calories, meal plan, nutrients and goal"
+    },
+    "tabs": {
+      "today": "Today",
+      "calendar": "Calendar",
+      "plan": "Plan",
+      "nutrients": "Nutrients",
+      "goal": "Goal"
     }
   }
 }

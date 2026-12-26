@@ -27,13 +27,12 @@ import {
   templateForDay, totals,
 } from '../../local/mealPlan'
 import FoodsPricesSheet, { CustomFoodSheet } from './FoodsPricesSheet'
-import MealTracker from './MealTracker'
 
 const newId = () => Math.random().toString(36).slice(2, 10)
 const todayWeekday = () => (new Date().getDay() + 6) % 7 // 0 = Monday
 const r0 = x => Math.round(x)
 
-const selected = on => (on ? { borderColor: 'var(--color-primary)', color: 'var(--color-text)', background: 'rgba(241, 234, 217, 0.14)' } : null)
+const selected = on => (on ? { borderColor: 'var(--color-primary)', color: 'var(--color-text)', background: 'color-mix(in srgb, var(--color-text) 14%, transparent)' } : null)
 
 export function Chip({ on, onClick, children, ...rest }) {
   return (
@@ -230,7 +229,6 @@ function PlanView(p) {
 
   return (
     <>
-      <MealTracker {...{ plan, settings, foods, e, mealName, prefs, dislikes }} />
       <div className="card">
         <div className="row" style={{ marginBottom: '0.6rem', gap: '0.5rem' }}>
           <h3 style={{ margin: 0, flex: 1 }}>{t('diet.plan.title')}</h3>

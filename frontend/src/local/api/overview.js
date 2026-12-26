@@ -27,6 +27,7 @@ const DEFAULT_SETTINGS = {
   intro_reason: null, training_experience: null, training_days_per_week: null,
   tour_seen: null,   // null = predates the tour, counts as seen
   language: null,    // null = never chosen ⇒ English (src/i18n)
+  enabled_areas: null,   // null = all three (src/areas/areas.js)
   goal_pct_per_week: -0.5, protein_g_per_kg: 2.0,
   goal_kg_per_week: -0.5, adapt_step_kcal: 100, adapt_tolerance_kg: 0.15,
   calorie_floor: 1800, calorie_ceiling: null, last_adapted_week: null,

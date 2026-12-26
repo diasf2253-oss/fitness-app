@@ -571,6 +571,9 @@ class AppSettings(UpdatedAtMixin, Base):
     tour_seen: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     # Interface language: 'en' | 'pt-BR' | 'de'. NULL = never chosen ⇒ English.
     language: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)
+    # Areas switched on, e.g. ["health", "diet"]. NULL = all three; never empty.
+    # Off only hides an area, its data stays. Twin: frontend/src/areas/areas.js.
+    enabled_areas: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
     # Diet planner: {mode, meals_per_day, meal_names, based_on_kcal, templates}
     # (schemas.DietPlan). NULL = never answered "follow a diet?".
     diet_plan: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)

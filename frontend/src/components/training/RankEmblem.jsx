@@ -387,7 +387,7 @@ function Rays({ id }) {
 /** The locked placeholder: a dim, greyed-out Wood plaque with a small padlock. */
 function LockedEmblem({ size, label, className, id }) {
   const base = shade(UNRANKED_COLOR, 0.22)
-  const ink = 'rgba(241, 234, 217, 0.5)'
+  const ink = 'color-mix(in srgb, var(--color-text) 50%, transparent)'
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={label} className={className}>
       <defs>

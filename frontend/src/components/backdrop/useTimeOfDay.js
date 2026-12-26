@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react'
-import { PHASES, phaseForDate } from './forestScene'
+
+export const PHASES = ['day', 'dusk', 'night']
+
+/** day 09–17 · dusk (low, warm sun) 05–09 and 17–21 · night 21–05, by the device's clock. */
+export function phaseForDate(date) {
+  const h = date.getHours()
+  if (h >= 9 && h < 17) return 'day'
+  return h >= 5 && h < 21 ? 'dusk' : 'night'
+}
 
 const RECHECK_MS = 10 * 60 * 1000
 const OVERRIDE_KEY = 'scene_phase'
 
 /**
- * Preview override: open any page with `?scene=dawn|day|dusk|night` to pin
+ * Preview override: open any page with `?scene=day|dusk|night` to pin
  * the backdrop to that phase for this tab (`?scene=auto` clears it). Purely
  * cosmetic — handy for checking each look without waiting for the clock.
  */

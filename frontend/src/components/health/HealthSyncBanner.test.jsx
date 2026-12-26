@@ -46,9 +46,9 @@ describe('weigh-in nudge', () => {
     expect(screen.queryByText('Weight not logged today.')).toBeNull()
   })
 
-  it('never mentions connecting Apple Health, and is hidden on the full log page', () => {
+  it('never mentions connecting Apple Health, and is hidden on the calendar (its full form is there)', () => {
     status = { weight: { last_date: null } }
-    const { container } = renderAt('/log')
+    const { container } = renderAt('/calendar')
     expect(container.textContent).toBe('')
     cleanup()
     renderAt()
