@@ -477,6 +477,13 @@
     "other": "outro",
     "smith": "Smith"
   },
+  "exerciseCategories": {
+    "strength": "Força",
+    "olympic": "Levantamento olímpico",
+    "stretching": "Alongamento",
+    "cardio": "Cardio",
+    "plyometrics": "Saltos"
+  },
   "ranks": {
     "tiers": {
       "wood": "Madeira",
@@ -653,7 +660,20 @@
     "primaryMuscle": "Músculo principal",
     "equipment": "Equipamento",
     "namePlaceholder": "ex.: Supino na Smith",
-    "createAdd": "Criar e adicionar"
+    "createAdd": "Criar e adicionar",
+    "allEquipment": "Todos os equipamentos",
+    "allCategories": "Todos os tipos",
+    "showMore": "Mostrar mais (faltam {count})"
+  },
+  "exMedia": {
+    "clipCredit": "Animações próprias, com base em dados de exercícios de {link} ({license})",
+    "closest": "Exercício mais parecido: o vídeo pode ser um pouco diferente.",
+    "open": "Como fazer {name}",
+    "alt": "Demonstração de {name}",
+    "steps": "Como fazer",
+    "tips": "Dicas",
+    "noSteps": "Não foi possível carregar as instruções. Verifique sua conexão e tente de novo.",
+    "credit": "Dados de exercícios por {link}"
   },
   "dashboard": {
     "greeting": {

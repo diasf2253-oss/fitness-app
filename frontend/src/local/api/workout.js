@@ -43,6 +43,8 @@ const presentExercise = (ex) => ({
   equipment: ex.equipment ?? null,
   notes: ex.notes ?? null,
   is_custom: !!ex.is_custom,
+  media_slug: ex.media_slug ?? null,
+  category: ex.category ?? null,
 })
 
 const presentSet = (s) => ({

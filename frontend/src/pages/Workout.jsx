@@ -13,6 +13,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import ExercisePicker from '../components/training/ExercisePicker'
+import { ExerciseThumb } from '../components/training/ExerciseMedia'
 import RestTimer from '../components/training/RestTimer'
 import * as restTimer from '../components/training/restTimerLogic'
 import { tick } from '../lib/haptics'
@@ -548,7 +549,8 @@ function ExerciseCard({ sessionId, se, onChanged, onRemove, onSetCompleted, targ
   return (
     <div className="card" style={{ margin: 0, ...rankAccent(rank) }}>
       <div className="row" style={{ gap: '0.5rem' }}>
-        <h3 style={{ flex: 1, margin: 0 }}>{se.exercise.name}</h3>
+        <ExerciseThumb exercise={se.exercise} />
+        <h3 style={{ flex: 1, minWidth: 0, margin: 0 }}>{se.exercise.name}</h3>
         <RankBadge rank={rank} />
         <button className="secondary" style={{ minWidth: 40, padding: '0.3rem 0.5rem' }} onClick={onRemove}>✕</button>
       </div>

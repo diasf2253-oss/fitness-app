@@ -30,6 +30,7 @@ import { restAlertStatus, subscribeRestAlerts, enableRestAlerts, disableRestAler
 import { confirmAction } from '../components/ui/ConfirmSheet'
 import { useTour } from '../components/onboarding/Tour'
 import { LANGUAGES } from '../i18n'
+import { ExerciseCredits } from '../components/training/ExerciseMedia'
 import { useT } from '../i18n/I18nProvider'
 import { CURRENCIES, currencyFor, foodIndex, foodName } from '../local/mealPlan'
 import { DIETARY_PREFS } from '../components/onboarding/introLogic'
@@ -755,6 +756,7 @@ export default function Settings() {
           <span className="set-row-control muted"><Chevron /></span>
         </Link>
       </Section>
+      <ExerciseCredits />
     </div>
   )
 }

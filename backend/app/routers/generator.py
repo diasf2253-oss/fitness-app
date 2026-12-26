@@ -6,7 +6,7 @@ POST /api/generator/apply    — persist it, replacing previously-generated
                                routines only (hand-made routines are untouched)
 """
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import or_
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session as DBSession
 
 from app.core.auth import require_auth
@@ -14,6 +14,7 @@ from app.core.db import get_db
 from app.models import Exercise, Routine, RoutineExercise, User
 from app.schemas import GeneratorRequest, RoutineOut
 from app.services.training import generator
+from app.services.training.exercise_library import CORE_EXERCISES
 from app.services.training.generator import SPLIT_LABELS, SPLITS
 from app.services.training.muscles import MUSCLE_GROUPS, resolved_volume_targets
 from app.services.user_settings import get_or_create_settings
@@ -33,7 +34,11 @@ def _exercises_by_group(db: DBSession, user_id: int) -> dict[str, list]:
     out: dict[str, list] = {}
     rows = db.query(Exercise).filter(
         Exercise.primary_muscle_group.isnot(None),
-        or_(Exercise.user_id.is_(None), Exercise.user_id == user_id),
+        # Core library + the user's own, not all ~700 (see CORE_EXERCISES).
+        or_(
+            and_(Exercise.user_id.is_(None), Exercise.name.in_(CORE_EXERCISES)),
+            Exercise.user_id == user_id,
+        ),
     ).all()
     for ex in rows:
         out.setdefault(ex.primary_muscle_group, []).append(ex)

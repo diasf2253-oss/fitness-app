@@ -45,6 +45,9 @@ class ExerciseOut(OrmBase, ExerciseBase):
     # must key on this, not on the device-local integer id.
     uuid: str
     is_custom: bool
+    # Set by the library import only, never by a client (see models.Exercise)
+    media_slug: Optional[str] = None
+    category: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------

@@ -477,6 +477,13 @@
     "other": "other",
     "smith": "Smith machine"
   },
+  "exerciseCategories": {
+    "strength": "Strength",
+    "olympic": "Olympic lifts",
+    "stretching": "Stretching",
+    "cardio": "Cardio",
+    "plyometrics": "Jumps"
+  },
   "ranks": {
     "tiers": {
       "wood": "Wood",
@@ -653,7 +660,20 @@
     "primaryMuscle": "Primary muscle",
     "equipment": "Equipment",
     "namePlaceholder": "e.g. Smith Machine Press",
-    "createAdd": "Create & add"
+    "createAdd": "Create & add",
+    "allEquipment": "All equipment",
+    "allCategories": "All types",
+    "showMore": "Show more ({count} left)"
+  },
+  "exMedia": {
+    "clipCredit": "Clips are our own, based on exercise data by {link} ({license})",
+    "closest": "Closest match: the clip may differ a little from this exercise.",
+    "open": "How to do {name}",
+    "alt": "{name} demonstration",
+    "steps": "How to do it",
+    "tips": "Tips",
+    "noSteps": "The steps couldn't be loaded. Check your connection and try again.",
+    "credit": "Exercise data by {link}"
   },
   "dashboard": {
     "greeting": {

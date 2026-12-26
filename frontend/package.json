@@ -11,7 +11,10 @@
   },
   "type": "module",
   "scripts": {
+    "exercise-media": "node scripts/fetch-exercise-media.mjs",
+    "predev": "npm run exercise-media -- --optional",
     "dev": "vite",
+    "prebuild": "npm run exercise-media",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run"

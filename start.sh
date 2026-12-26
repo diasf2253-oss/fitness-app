@@ -50,6 +50,8 @@ if ! ADMIN_INFO="$(./.venv/bin/python -m app.cli.seed_admin 2>&1)"; then
   exit 1
 fi
 ./.venv/bin/python -m app.cli.seed >/dev/null 2>&1 || true
+# The full exercise library (downloaded; offline ⇒ keep whatever is there)
+./.venv/bin/python -m app.cli.import_exercises >/dev/null 2>&1 || true
 
 # 3. Friendly banner with the URLs and login you actually need
 LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"

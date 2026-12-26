@@ -17,7 +17,16 @@
  * backend/app/services/push.py) — it arrives here even with the phone locked
  * and the app closed. iOS requires every push to show a notification.
  */
-const VERSION = 'tracker-1.0.21'
+// Exercise clips: own cache + the partial requests Safari makes for video.
+// Must load before the fetch handler below (it answers /exercise-videos/ itself).
+importScripts('/sw-exercise-videos.js')
+
+const VERSION = 'tracker-1.0.22'
+
+// Exercise drawings + steps (public/exercise-media/, ~20 MB in all) are cached
+// as they are seen, in their own cache so a release doesn't throw them away.
+// Bump the number when REPDB_COMMIT changes in scripts/fetch-exercise-media.mjs.
+const MEDIA_CACHE = 'exercise-media-1'
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -43,7 +52,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys()
-    await Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))
+    await Promise.all(keys.filter((k) => k !== VERSION && k !== MEDIA_CACHE && k !== EXERCISE_VIDEO_CACHE).map((k) => caches.delete(k)))
     await self.clients.claim()
   })())
 })
@@ -65,6 +74,23 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => caches.match('/'))
     )
+    return
+  }
+
+  // Exercise media: cache-first in its own cache. A missing file is answered
+  // with the app's HTML page (SPA fallback), so check the type before keeping.
+  if (url.origin === self.location.origin && url.pathname.startsWith('/exercise-media/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(MEDIA_CACHE)
+      const hit = await cache.match(event.request)
+      if (hit) return hit
+      const resp = await fetch(event.request)
+      const type = resp.headers.get('content-type') || ''
+      if (resp.ok && /^(image\/|application\/json)/.test(type)) {
+        event.waitUntil(cache.put(event.request, resp.clone()))
+      }
+      return resp
+    })())
     return
   }
 

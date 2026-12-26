@@ -7,10 +7,12 @@
  *   onSelect(exercise)  — called with the chosen exercise object
  *   onClose()           — close without selecting
  */
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { apiFetch } from '../../lib/api'
 import Modal from '../ui/Modal'
 import { Loading, ErrorBox } from '../ui/States'
+import { ExerciseThumb } from './ExerciseMedia'
+import ExerciseFilters, { ShowMore, useExerciseFilter } from './ExerciseFilters'
 import { useT } from '../../i18n/I18nProvider'
 
 const MUSCLE_OPTIONS = [
@@ -24,8 +26,8 @@ export default function ExercisePicker({ onSelect, onClose }) {
   const [exercises, setExercises] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [search, setSearch] = useState('')
-  const [muscle, setMuscle] = useState('')
+  const filter = useExerciseFilter(exercises)
+  const { search } = filter
   const [creating, setCreating] = useState(false)   // showing the inline create form?
 
   useEffect(() => {
@@ -34,21 +36,6 @@ export default function ExercisePicker({ onSelect, onClose }) {
       .catch(err => setError(err.message))
       .finally(() => setLoading(false))
   }, [])
-
-  // Unique muscle groups for the filter dropdown
-  const muscles = useMemo(() => {
-    const set = new Set(exercises.map(e => e.primary_muscle).filter(Boolean))
-    return [...set].sort()
-  }, [exercises])
-
-  // Client-side filtering (the list is small enough)
-  const filtered = useMemo(() => {
-    return exercises.filter(e => {
-      const matchSearch = !search || e.name.toLowerCase().includes(search.toLowerCase())
-      const matchMuscle = !muscle || e.primary_muscle === muscle
-      return matchSearch && matchMuscle
-    })
-  }, [exercises, search, muscle])
 
   // After creating a custom exercise, immediately select it (adds it to the
   // workout/routine) so you don't have to find it in the list again.
@@ -67,16 +54,7 @@ export default function ExercisePicker({ onSelect, onClose }) {
   return (
     <Modal title={t('picker.addTitle')} onClose={onClose}>
       <div className="col" style={{ marginBottom: '0.75rem' }}>
-        <input
-          placeholder={t('picker.search')}
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          autoFocus
-        />
-        <select value={muscle} onChange={e => setMuscle(e.target.value)}>
-          <option value="">{t('picker.allMuscles')}</option>
-          {muscles.map(m => <option key={m} value={m}>{term('muscles', m)}</option>)}
-        </select>
+        <ExerciseFilters filter={filter} autoFocus />
       </div>
 
       <button onClick={() => setCreating(true)} style={{ width: '100%', marginBottom: '0.75rem' }}>
@@ -86,21 +64,22 @@ export default function ExercisePicker({ onSelect, onClose }) {
       {loading && <Loading />}
       <ErrorBox error={error} />
 
-      {!loading && filtered.length === 0 && (
+      {!loading && filter.matches.length === 0 && (
         <p className="muted" style={{ textAlign: 'center', padding: '1rem' }}>
           {t('picker.noMatch')}
         </p>
       )}
 
       <div className="col" style={{ gap: '0.4rem' }}>
-        {filtered.map(ex => (
+        {filter.visible.map(ex => (
           <button
             key={ex.id}
             className="secondary"
-            style={{ justifyContent: 'flex-start', textAlign: 'left', display: 'flex' }}
+            style={{ justifyContent: 'flex-start', textAlign: 'left', display: 'flex', alignItems: 'center', gap: '0.75rem' }}
             onClick={() => onSelect(ex)}
           >
-            <span style={{ flex: 1 }}>
+            <ExerciseThumb exercise={ex} decorative />
+            <span style={{ flex: 1, minWidth: 0 }}>
               {ex.name}
               <span className="muted" style={{ display: 'block', fontSize: '0.75rem' }}>
                 {term('muscles', ex.primary_muscle)}{ex.equipment ? ` · ${term('equipment', ex.equipment)}` : ''}
@@ -108,6 +87,7 @@ export default function ExercisePicker({ onSelect, onClose }) {
             </span>
           </button>
         ))}
+        <ShowMore filter={filter} />
       </div>
     </Modal>
   )

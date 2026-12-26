@@ -100,6 +100,25 @@ async function ensureLocalDbMatchesUser(userId) {
   await setMeta('auth_user_id', userId)
 }
 
+/**
+ * Always send the user's own exercises along with the workouts/routines that
+ * use them, even if already pushed. If the server linked one to a same-named
+ * shared exercise and the pull that tells us so never arrived, it doesn't know
+ * our uuid — and would drop the rows. It ignores a copy it already has.
+ */
+async function addReferencedExercises(tables) {
+  const sent = new Set((tables.exercise || []).map(ex => ex.uuid))
+  const used = new Set([...(tables.session_exercise || []), ...(tables.routine_exercise || [])]
+    .map(row => row.exercise_uuid))
+  for (const uuid of used) {
+    if (!uuid || sent.has(uuid)) continue
+    const ex = await db.exercise.get(uuid)
+    if (!ex?.is_custom) continue
+    const { _dirty, id, ...row } = ex
+    ;(tables.exercise ||= []).push(row)
+  }
+}
+
 async function pushDirty() {
   const tables = {}
   let total = 0
@@ -111,6 +130,7 @@ async function pushDirty() {
     total += dirty.length
   }
   if (total === 0) return 0
+  await addReferencedExercises(tables)
 
   const r = await fetch(apiUrl('/api/sync/push'), {
     method: 'POST',
@@ -122,6 +142,24 @@ async function pushDirty() {
     await db.table(name).where('_dirty').equals(1).modify({ _dirty: 0 })
   }
   return total
+}
+
+/**
+ * The server matches exercises by name as well as uuid, so an exercise made on
+ * this phone can turn out to be one the shared library also has. The server
+ * then keeps its own row — and would drop later workouts logged against ours,
+ * whose uuid it never stored. Move everything here onto the server's uuid.
+ */
+async function adoptServerExercise(incoming) {
+  const twins = (await db.exercise.where('name').equals(incoming.name).toArray())
+    .filter(ex => ex.uuid !== incoming.uuid)
+  for (const twin of twins) {
+    for (const table of ['session_exercise', 'routine_exercise']) {
+      await db.table(table).filter(row => row.exercise_uuid === twin.uuid)
+        .modify({ exercise_uuid: incoming.uuid })
+    }
+    await db.exercise.delete(twin.uuid)
+  }
 }
 
 async function applyTable(name, rows) {
@@ -140,6 +178,7 @@ async function applyTable(name, rows) {
     const row = { ...incoming, _dirty: 0 }
     if (spec.key === 'singleton') row.id = 1
     await db.table(name).put(row)
+    if (name === 'exercise') await adoptServerExercise(row)
     applied++
   }
   return applied

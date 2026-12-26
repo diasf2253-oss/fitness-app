@@ -32,6 +32,12 @@ Backend — `backend/app/`:
   - `push.py` — rest-over Web Push: device subscriptions, the one pending `RestAlert` per user, Upstash QStash publishes a callback at the rest's end (`/api/push/rest-done`, QStash-signed, no user token), then a VAPID-signed push. Off (503) unless the `VAPID_*`/`QSTASH_*` values are set and the app knows its own address (`settings.push_base_url`: `PUBLIC_BASE_URL`, else Vercel's `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_BRANCH_URL`); setup in `notes/runbooks/PUSH.md`.
   - `coach_context.py` — the data brief the (hidden) Coach plans from; `plan.py` — `plan_item` helpers (trackable day items; the Coach proposes, the user approves, accept endpoints commit). `insights.py` — weekly metrics + correlation helpers. `report.py` — the period report.
 - `data/foods.json` — the curated food library (USDA SR Legacy, public domain), built by `scripts/build_food_library.py` from a downloaded USDA CSV; an identical copy lives at `frontend/src/data/foods.json` (a test checks they match). Never hand-edit either: change the script and re-run it.
+- **Exercise library = 42 core exercises + RepDB** (708 in all, with how-to steps; 392 show our own animated clip, the rest RepDB's drawing). `services/training/exercise_library.py` maps RepDB entries to our groups/equipment and holds `CORE_MEDIA`; `python -m app.cli.import_exercises` (`--dry-run` first) adds them to the shared library and is safe to re-run. Rows carry `media_slug` + `category`.
+  - **Licence**: free in a live app with a visible linked credit — keep `ExerciseCredits` in the library and in Settings. This repo is public: **never commit RepDB's data or images**, never feed the images to generative AI, never use its `premium-samples/`.
+  - **Clips** (`frontend/public/exercise-videos/`, ~53 MB) are the owner's own Blender animations, so they *are* committed. `lib/exerciseVideos.js` maps `media_slug` → clip (`EXACT`, and `SIMILAR` = closest match, labelled as such on screen); each clip needs `.mp4`, `.webp` (poster) and `-thumb.webp` (144 px). `sw-exercise-videos.js` caches them and answers Safari's partial requests; replacing clips means raising its cache number. Made from MoveKit's exercise data (CC BY 4.0), hence the second credit. Runbook: `notes/runbooks/EXERCISE_VIDEOS.md`.
+  - `frontend/scripts/fetch-exercise-media.mjs` downloads the pictures at build time into the git-ignored `frontend/public/exercise-media/`. `REPDB_COMMIT` must be the same there and in `import_exercises.py`; changing it also means bumping `MEDIA_CACHE` in `sw.js`.
+  - **The generator only picks from the core list + the user's own exercises** (`CORE_EXERCISES`, twin `frontend/src/local/api/coreExercises.js`). Only lifts get a `primary_muscle_group`; stretches/cardio/jumps stay untagged so they never count for ranks or weekly sets. Imported bodyweight/band lifts count as weekly sets but not for ranks (`counts_for_rank`, twin `countsForRank`): only the added weight is logged.
+  - Shared exercises are read-only to devices: a sync push that matches one links to it, never edits it.
 - `cli/` — run-once scripts, `python -m app.cli.<name>`: `seed_admin` (admin account + first invite code), `seed` (exercise library + sample data for the admin), `seed_demo`, `purge_sample`, `gen_vapid` (push key pair), `backfill_owner`, `copy_database` (whole-DB copy into Supabase — see "Database" below).
 - `backend/alembic/` — migrations (`alembic/versions/`). `backend/tests/` — Pytest suite.
 
@@ -51,6 +57,7 @@ Run backend commands from `backend/`, frontend commands from `frontend/`.
 - Migrate DB: `alembic upgrade head`
 - Create the admin account + first invite code (once, after migrating): `python -m app.cli.seed_admin`
 - Seed sample data for the admin account (once, after seed_admin): `python -m app.cli.seed`
+- Add the full exercise library (after seeding; safe to re-run): `python -m app.cli.import_exercises`
 - Run backend (dev): `uvicorn app.main:app --reload`
 - Frontend dev server: `npm install`, then `npm run dev`
 - Build frontend: `npm run build` (the backend then serves the built output on one origin)

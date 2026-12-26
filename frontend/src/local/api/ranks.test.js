@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
-  COMMON_ANCHORS, STANDARDS, TIERS, computeRank, exerciseBenchmark,
+  COMMON_ANCHORS, STANDARDS, TIERS, computeRank, countsForRank, exerciseBenchmark,
   isUnilateral, resolveConfig, tierLowers,
 } from './ranks'
 import { suggestMuscleGroup } from './muscles'
@@ -104,5 +104,16 @@ describe('unilateral hints + auto-tagging', () => {
     expect(suggestMuscleGroup('Barbell Curl')).toBe('Biceps')
     expect(suggestMuscleGroup('Weird Movement', 'core')).toBe('Abs')   // legacy fallback
     expect(suggestMuscleGroup('Mystery Machine')).toBeNull()
+  })
+})
+
+describe('countsForRank (mirrors exercise_library.counts_for_rank)', () => {
+  const ex = (name, equipment, media_slug = 'x') => ({ name, equipment, media_slug })
+  it('leaves out imported bodyweight and band moves only', () => {
+    expect(countsForRank(ex('Air Squat', 'bodyweight'))).toBe(false)
+    expect(countsForRank(ex('Banded Squat', 'band'))).toBe(false)
+    expect(countsForRank(ex('Front Squat', 'barbell'))).toBe(true)
+    expect(countsForRank(ex('Pull-Up', 'bodyweight'))).toBe(true)          // core library
+    expect(countsForRank(ex('My Dip', 'bodyweight', null))).toBe(true)     // the user's own
   })
 })

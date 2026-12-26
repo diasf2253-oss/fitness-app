@@ -43,6 +43,12 @@ node_modules/
 dist/
 
 # ---------------------------------------------------------------------------
+# RepDB's drawings + steps, downloaded by frontend/scripts/fetch-exercise-media.mjs.
+# NEVER commit: free inside the app, but republishing the set isn't allowed.
+# ---------------------------------------------------------------------------
+frontend/public/exercise-media*/
+
+# ---------------------------------------------------------------------------
 # Tooling & editor clutter
 # ---------------------------------------------------------------------------
 .DS_Store

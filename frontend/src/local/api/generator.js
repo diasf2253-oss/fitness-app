@@ -5,6 +5,7 @@
  */
 import { db, newUuid, nowIso } from '../db'
 import { MUSCLE_GROUPS, resolvedVolumeTargets } from './muscles'
+import { CORE_EXERCISES } from './coreExercises'
 import { LocalApiError } from './util'
 
 const stamp = (row) => ({ ...row, updated_at: nowIso(), _dirty: 1 })
@@ -171,10 +172,12 @@ async function settingsRow() {
   return (await db.settings.get(1)) || {}
 }
 
-async function exercisesByGroup() {
+/** Core library + the user's own exercises, by muscle group. */
+export async function exercisesByGroup() {
   const out = {}
   for (const ex of await db.exercise.toArray()) {
     if (!ex.primary_muscle_group) continue
+    if (!ex.is_custom && !CORE_EXERCISES.has(ex.name)) continue
     ;(out[ex.primary_muscle_group] ||= []).push({ id: ex.uuid, name: ex.name })
   }
   return out

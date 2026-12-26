@@ -312,6 +312,15 @@ def apply_push(db: DBSession, tables: dict[str, list[dict]], user_id: int) -> di
             existing = _find_existing(db, spec, data, resolved, user_id)
             incoming_ts = _parse_updated_at(data)
 
+            # ---- The shared exercise library is read-only to devices: link
+            # this payload's children to it, but never let one user's edit
+            # (or same-named custom exercise) rewrite it for everyone. ----
+            if isinstance(existing, Exercise) and existing.user_id is None:
+                c["skipped_blocked"] += 1
+                if data.get("uuid"):
+                    remap[data["uuid"]] = existing
+                continue
+
             # ---- Source precedence for health rows (manual is sacred) ----
             if isinstance(existing, _SOURCE_PRECEDENCE_MODELS) and write_blocked(
                 existing, data.get("source", "")
