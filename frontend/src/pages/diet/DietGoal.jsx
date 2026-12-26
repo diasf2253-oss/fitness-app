@@ -39,7 +39,7 @@ function noteText(note, e) {
 function Metric({ label, value }) {
   return (
     <div style={{ flex: 1, minWidth: 70 }}>
-      <div className="stat-num" style={{ fontSize: '1.5rem' }}>{value}</div>
+      <div className="stat-num" style={{ fontSize: '1.3rem', whiteSpace: 'nowrap' }}>{value}</div>
       <WidgetLabel>{label}</WidgetLabel>
     </div>
   )
@@ -95,8 +95,6 @@ export default function DietGoal() {
   return (
     <div className="page">
       <PageHero
-        meta={t('areas.diet')}
-        live={e?.adaptive_ready}
         aside={e ? `${t('diet.floor', { n: fmtNumber(e.floor) })}${e.ceiling ? t('diet.ceiling', { n: fmtNumber(e.ceiling) }) : ''}` : null}
         title={t('areas.tabs.goal')}
         lede={t('diet.goalLede')}

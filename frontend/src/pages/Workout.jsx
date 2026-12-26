@@ -195,7 +195,7 @@ function StartScreen({ onStarted, setError, error }) {
         {t('workout.start.empty')}
       </button>
 
-      <h3>{t('workout.start.fromRoutine')}</h3>
+      <h3 className="on-scene">{t('workout.start.fromRoutine')}</h3>
       {loading && <Loading />}
       {routines.length > 0 && (
         <div className="list-group" style={{ marginTop: '0.5rem' }}>

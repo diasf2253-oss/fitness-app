@@ -89,8 +89,8 @@ export default function DietToday() {
         : (
           <>
             <NutritionLog date={todayIso()} />
-            <p className="muted" style={{ textAlign: 'center' }}>
-              <Link to="/diet/plan">{t('diet.today.makePlan')}</Link>
+            <p style={{ textAlign: 'center' }}>
+              <Link className="on-scene" to="/diet/plan">{t('diet.today.makePlan')}</Link>
             </p>
           </>
         ))}

@@ -14,7 +14,7 @@ const STATUS = {
   low:          { color: 'var(--color-danger)' },
   slightly_low: { color: 'var(--color-warning)' },
   meets:        { color: 'var(--color-success)' },
-  above:        { color: 'var(--color-accent)' },
+  above:        { color: '#8fb4dc' }   /* blue: the Diet accent is too close to the green */,
 }
 
 function fmtAmount(v) {

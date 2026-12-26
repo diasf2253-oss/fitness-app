@@ -1,4 +1,4 @@
-/** Sports outside the gym: add one, see the last 30 days (History · Sports). */
+/** Sports outside the gym: add one, see the last 14 days (History · Sports). */
 import React, { useEffect, useState } from 'react'
 import { apiFetch } from '../../lib/api'
 import { todayIso } from '../../local/api/util'
@@ -21,7 +21,7 @@ export default function SportsLog() {
   const [actDur, setActDur] = useState(60)
   const [addingAct, setAddingAct] = useState(false)
 
-  const load = () => apiFetch('/api/activities?days=30').then(setActivities).catch(err => setError(err.message))
+  const load = () => apiFetch('/api/activities?days=14').then(setActivities).catch(err => setError(err.message))
   useEffect(() => { load() }, [])
 
   async function addActivity(ev) {

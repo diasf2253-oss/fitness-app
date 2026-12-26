@@ -680,6 +680,17 @@ button.area-option[aria-current="true"]:hover {
 /* The intro's area cards borrow the navigation icons */
 .intro-area-icon svg { width: 24px; height: 24px; display: block; }
 
+/* A line of text sitting straight on the drawing, away from the shaded top */
+.on-scene {
+  display: inline-block;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+}
+
+.page > h1 + .card, .page > h1 + .rank-button, .page > h1 + .segmented,
+.page > h1 + button, .page > .row:first-child + button { margin-top: 0.9rem; }
+
 /* ---- Pick one of a few views (History) ---- */
 
 .segmented { display: flex; gap: 0.35rem; margin-bottom: 1rem; }
