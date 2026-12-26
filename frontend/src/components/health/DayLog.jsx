@@ -9,6 +9,7 @@ import { ErrorBox } from '../ui/States'
 import { parseDecimal } from '../../lib/num'
 import { useT } from '../../i18n/I18nProvider'
 import { useAreas } from '../../areas/AreasContext'
+import { todayIso } from '../../local/api/util'
 import { HEALTH_DATA_CHANGED } from '../training/QuickLog'
 
 /**
@@ -69,10 +70,14 @@ function useRequired() {
   }
 }
 
-/** One day's calories and macros, typed in by hand (Calendar and Diet · Today). */
-export function NutritionLog({ date }) {
+/**
+ * One day's calories and macros, typed in by hand (Calendar and Diet · Today).
+ * `pickDay` adds a date field, for when there's no Calendar to correct a past day on.
+ */
+export function NutritionLog({ date: givenDate, pickDay = false }) {
   const { t } = useT()
   const required = useRequired()
+  const [date, setDate] = useState(givenDate)
   const [calories, setCalories] = useState('')
   const [protein, setProtein] = useState('')
   const [carbs, setCarbs] = useState('')
@@ -91,6 +96,10 @@ export function NutritionLog({ date }) {
         }),
       })}
     >
+      {pickDay && (
+        <input type="date" aria-label={t('quickLog.day')} value={date} max={todayIso()}
+          onChange={e => e.target.value && setDate(e.target.value)} />
+      )}
       <div className="form-row">
         <Field label={t('log.caloriesKcal')}>
           <input type="number" inputMode="numeric" placeholder="2400"

@@ -16,7 +16,6 @@ import { useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/auth'
 import { useSyncStatus } from './HealthSync'
 import { openQuickLog } from '../training/QuickLog'
-import { useAreas } from '../../areas/AreasContext'
 import { useT } from '../../i18n/I18nProvider'
 
 const DISMISS_KEY_PREFIX = 'weighin_nudge_dismissed:'
@@ -39,7 +38,6 @@ export default function HealthSyncBanner() {
   const { user } = useAuth()
   const { status } = useSyncStatus()
   const { pathname } = useLocation()
-  const { areas } = useAreas()
   const [dismissed, setDismissed] = useState(() => dismissedToday(user.id))
 
   function dismiss() {
@@ -47,9 +45,9 @@ export default function HealthSyncBanner() {
     try { localStorage.setItem(dismissKey(user.id), '1') } catch { /* non-critical */ }
   }
 
-  // Only Health and Diet use the weight; the Calendar already has the full form.
+  // Every area uses the weight (ranks divide by it), so this shows whichever are
+  // on: with only Training, it's the one way to weigh in. The Calendar has the full form.
   if (dismissed || pathname === '/calendar' || !status) return null
-  if (!areas.includes('health') && !areas.includes('diet')) return null
 
   const weighedToday = status.weight?.last_date === localToday()
   if (weighedToday) return null

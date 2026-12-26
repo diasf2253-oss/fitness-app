@@ -58,13 +58,14 @@ export default function DietGoal() {
   const [savingGoal, setSavingGoal] = useState(false)
   const [fastCutAck, setFastCutAck] = useState(false)
 
-  // The form starts from what's saved, and follows it after a save
+  // The form starts from what's saved. While it's open it belongs to the person
+  // editing: a weigh-in reloads `data`, and must not undo their choices.
   useEffect(() => {
-    if (!data) return
+    if (!data || goalOpen) return
     setGoal(data.energy.goal_pct_per_week)
     setProtein(data.energy.protein_g_per_kg)
     setFat(data.energy.fat_target_g)
-  }, [data])
+  }, [data, goalOpen])
 
   const minGoal = veteran ? MIN_GOAL : SAFE_MIN_GOAL
   const fastCut = goal < SAFE_MIN_GOAL
@@ -80,8 +81,8 @@ export default function DietGoal() {
           fat_max_g: Number(fat),
         }),
       })
+      await load()         // first, so closing the form re-reads the new values
       setGoalOpen(false)
-      load()
     } catch (err) { setError(err.message) } finally { setSavingGoal(false) }
   }
 

@@ -268,9 +268,13 @@ function AreasSection({ s, save, savedAt }) {
   const { setAreas } = useAreas()
   const flash = useFlash(savedAt)
   const on = enabledAreas(s)
+  // One at a time: each save sends the whole list, so two at once could undo each other
+  const [busy, setBusy] = useState(false)
   async function toggle(key) {
+    setBusy(true)
     const next = toggleArea(on, key)
     if (await save({ enabled_areas: next })) setAreas(next)
+    setBusy(false)
   }
   return (
     <Section title={t('areas.title')} aside={<SavedTick show={flash} />} footer={t('settings.areas.footer')}>
@@ -279,7 +283,7 @@ function AreasSection({ s, save, savedAt }) {
         return (
           <Row key={k} label={t(`areas.${k}`)} hint={only ? t('settings.areas.last') : t(`areas.about.${k}`)}>
             <button type="button" role="switch" className="switch" aria-checked={on.includes(k)}
-              aria-label={t(`areas.${k}`)} disabled={only} onClick={() => toggle(k)} />
+              aria-label={t(`areas.${k}`)} disabled={only || busy} onClick={() => toggle(k)} />
           </Row>
         )
       })}

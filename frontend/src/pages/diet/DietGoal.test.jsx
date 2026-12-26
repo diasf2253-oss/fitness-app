@@ -68,4 +68,15 @@ describe('Diet — goal as % and protein as g/kg', () => {
       expect(JSON.parse(put[1].body)).toEqual({ goal_pct_per_week: 0.5, protein_g_per_kg: 2.2, fat_max_g: 80 })
     })
   })
+
+  it('a weigh-in logged while the form is open keeps the unsaved choice', async () => {
+    renderDiet(energy())
+    fireEvent.click(await screen.findByText('Change goal'))
+    const goal = screen.getByLabelText('Weekly bodyweight goal (% of bodyweight per week)')
+    fireEvent.change(goal, { target: { value: '0.5' } })
+    diet = { ...diet, energy: energy({ weight_trend_kg: 90 }) }
+    window.dispatchEvent(new Event('health-data-changed'))
+    await screen.findByText('2.0 g/kg = 180 g today')   // the new weight has arrived
+    expect(goal.value).toBe('0.5')
+  })
 })

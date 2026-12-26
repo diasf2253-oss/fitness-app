@@ -1177,7 +1177,7 @@ hr {
 
 /* Higher contrast: defined edges, quieter muted text */
 @media (prefers-contrast: more) {
-  :root {
+  :root, :root[data-area] {   /* as specific as the area palettes, or they'd win */
     --color-border: color-mix(in srgb, var(--color-text) 28%, transparent);
     --color-border-str: color-mix(in srgb, var(--color-text) 50%, transparent);
     --color-muted: var(--color-text);

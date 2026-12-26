@@ -9,6 +9,7 @@ import MealTracker from '../../components/diet/MealTracker'
 import { NutritionLog } from '../../components/health/DayLog'
 import { ErrorBox, Loading } from '../../components/ui/States'
 import WidgetLabel from '../../components/ui/WidgetLabel'
+import { useAreas } from '../../areas/AreasContext'
 import { useT } from '../../i18n/I18nProvider'
 import { todayIso } from '../../local/api/util'
 import { defaultMealNameKeys, foodIndex } from '../../local/mealPlan'
@@ -49,6 +50,11 @@ export default function DietToday() {
   const { data, settings, loading, error } = useDiet()
   const { data: dash, error: dashError } = useDashboard()
 
+  const { areas } = useAreas()
+  const follows = hasPlan(settings)
+  // Ticked meals only count while meal tracking is on; otherwise the day is typed in
+  const typed = data && settings && (!follows || settings.plan_tracking === false)
+
   const e = data?.energy
   const eaten = dash?.nutrition_today
   const left = eaten && e ? Math.round(e.calorie_target - (eaten.calories || 0)) : null
@@ -84,16 +90,13 @@ export default function DietToday() {
         </div>
       )}
 
-      {data && settings && (hasPlan(settings)
-        ? <PlanMeals data={data} settings={settings} />
-        : (
-          <>
-            <NutritionLog date={todayIso()} />
-            <p style={{ textAlign: 'center' }}>
-              <Link className="on-scene" to="/diet/plan">{t('diet.today.makePlan')}</Link>
-            </p>
-          </>
-        ))}
+      {data && settings && follows && <PlanMeals data={data} settings={settings} />}
+      {typed && <NutritionLog date={todayIso()} pickDay={!areas.includes('health')} />}
+      {typed && !follows && (
+        <p style={{ textAlign: 'center' }}>
+          <Link className="on-scene" to="/diet/plan">{t('diet.today.makePlan')}</Link>
+        </p>
+      )}
     </div>
   )
 }

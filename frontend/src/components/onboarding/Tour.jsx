@@ -38,6 +38,8 @@ export default function Tour({ onClose, canSwitch = true }) {
 
   // Re-measure on every step and whenever the window changes size or scrolls.
   useLayoutEffect(() => {
+    // The gear scrolls away with the page, and the tour can start far down Settings
+    if (window.scrollY > 0) window.scrollTo(0, 0)
     const update = () => setRect(measure(step.target))
     update()
     // The nav may still be sliding/fading in when the tour opens straight

@@ -42,6 +42,7 @@ import { I18nProvider, useT } from './i18n/I18nProvider'
 import { hasDeviceLanguage, readDeviceLanguage } from './i18n'
 import HealthSyncBanner from './components/health/HealthSyncBanner'
 import { freshnessLabel, useSyncStatus } from './components/health/HealthSync'
+import { SYNC_COMPLETE_EVENT } from './local/sync'
 
 /**
  * Quiet "is data flowing" line at the sidebar foot.
@@ -120,7 +121,13 @@ function AuthedApp({ user }) {
         setOnboarded(s.onboarded !== false); setTouring(shouldShowTour(s))
       })
       .catch(() => { setAreas(AREA_KEYS); setOnboarded(true) })   // never block the app on a settings error
-    return () => setAreas(null)   // signing out forgets this account's choice
+    // Areas switched on or off on another device arrive with a sync
+    const refreshAreas = () => apiFetch('/api/settings').then(s => setAreas(enabledAreas(s))).catch(() => {})
+    window.addEventListener(SYNC_COMPLETE_EVENT, refreshAreas)
+    return () => {
+      window.removeEventListener(SYNC_COMPLETE_EVENT, refreshAreas)
+      setAreas(null)   // signing out forgets this account's choice
+    }
   }, [])
 
   const endTour = useCallback(() => {
