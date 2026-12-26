@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Diet page — the goal panel reads the weekly goal as % of bodyweight with
+ * Diet · Goal — the goal panel reads the weekly goal as % of bodyweight with
  * its kg/week, protein as g/kg with today's grams, and saves the ratios.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -17,20 +17,21 @@ const energy = (over = {}) => ({
 })
 let diet
 
-vi.mock('../lib/api', () => ({
+vi.mock('../../lib/api', () => ({
   apiFetch: vi.fn((path, opts) => {
     if (path === '/api/diet') return Promise.resolve(diet)
     if (path === '/api/settings' && !opts) return Promise.resolve({ training_experience: '1to3', diet_plan: null })
+    if (path === '/api/dashboard') return new Promise(() => {})
     return Promise.resolve({})
   }),
 }))
 
-import { apiFetch } from '../lib/api'
-import Diet from './Diet'
+import { apiFetch } from '../../lib/api'
+import DietGoal from './DietGoal'
 
 function renderDiet(e) {
   diet = { energy: e, nutrients: [], nutrient_days: 0, activities: [], diet_plan: null, fat_min_g: 50 }
-  render(<MemoryRouter><Diet /></MemoryRouter>)
+  render(<MemoryRouter><DietGoal /></MemoryRouter>)
 }
 
 beforeEach(() => vi.clearAllMocks())
@@ -66,5 +67,16 @@ describe('Diet — goal as % and protein as g/kg', () => {
       const put = apiFetch.mock.calls.find(([p, o]) => p === '/api/settings' && o?.method === 'PUT')
       expect(JSON.parse(put[1].body)).toEqual({ goal_pct_per_week: 0.5, protein_g_per_kg: 2.2, fat_max_g: 80 })
     })
+  })
+
+  it('a weigh-in logged while the form is open keeps the unsaved choice', async () => {
+    renderDiet(energy())
+    fireEvent.click(await screen.findByText('Change goal'))
+    const goal = screen.getByLabelText('Weekly bodyweight goal (% of bodyweight per week)')
+    fireEvent.change(goal, { target: { value: '0.5' } })
+    diet = { ...diet, energy: energy({ weight_trend_kg: 90 }) }
+    window.dispatchEvent(new Event('health-data-changed'))
+    await screen.findByText('2.0 g/kg = 180 g today')   // the new weight has arrived
+    expect(goal.value).toBe('0.5')
   })
 })

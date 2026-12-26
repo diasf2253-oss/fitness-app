@@ -21,9 +21,9 @@ import { useT } from '../../i18n/I18nProvider'
 export const RANGES = [30, 60, 90]
 const DEFAULT_RANGE = 30
 
-const FILL = '#809076'        // under/at goal — deep green
-const OVER = '#c2d69a'        // the part above the goal — bright lime, clearly different
-const TRACK = 'rgba(241, 234, 217,0.11)'
+const FILL = 'var(--color-accent-2)'        // under/at goal: the area's deeper accent
+const OVER = 'var(--color-success)'        // the part above the goal, clearly different
+const TRACK = 'color-mix(in srgb, var(--color-text) 11%, transparent)'
 
 function localTodayIso() {
   const d = new Date()
@@ -166,14 +166,14 @@ export default function GoalBarCard({
               )
             })}
             {/* faint goal line + label */}
-            <line x1="0" x2={W - 22} y1={goalY} y2={goalY} stroke="rgba(241, 234, 217,0.22)"
+            <line x1="0" x2={W - 22} y1={goalY} y2={goalY} stroke="color-mix(in srgb, var(--color-text) 22%, transparent)"
               strokeWidth="1" strokeDasharray="2 3" />
-            <text x={W} y={goalY + 3.5} textAnchor="end" fontSize="9.5" fontWeight="700" fill="#93a08c">{goalLabel}</text>
+            <text x={W} y={goalY + 3.5} textAnchor="end" fontSize="9.5" fontWeight="700" fill="var(--color-muted)">{goalLabel}</text>
             {labelIdx.map((i, k) => (
               <text key={i} x={k === 0 ? 0 : k === 2 ? PLOT_W : i * slot + slot / 2} y={H - 3}
                 textAnchor={k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}
                 fontSize="10" fontWeight={k === 2 ? 700 : 500} letterSpacing="0.06em"
-                fill={k === 2 ? '#9db08f' : '#93a08c'}>
+                fill={k === 2 ? 'var(--color-accent)' : 'var(--color-muted)'}>
                 {k === 2 ? t('charts.today') : fmtDay(days[i].date)}
               </text>
             ))}

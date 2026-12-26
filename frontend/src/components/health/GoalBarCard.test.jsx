@@ -72,7 +72,7 @@ describe('<GoalBarCard>', () => {
     const { container } = renderCard(points())
     // 30 days: every day has a fill; the 15 days at 11000 also get an overflow rect
     expect(container.querySelectorAll('.goal-bar-grow')).toHaveLength(30)
-    expect(container.querySelectorAll('.goal-bar-grow rect[fill="#c2d69a"]')).toHaveLength(15)
+    expect(container.querySelectorAll('.goal-bar-grow rect[fill="var(--color-success)"]')).toHaveLength(15)
   })
 
   it('shows the empty state with no readings', () => {

@@ -43,7 +43,7 @@ const ctrlBtn = {
   flex: '0 0 auto',
   minWidth: 92,
   minHeight: 44,
-  background: 'rgba(17, 26, 25,0.14)',
+  background: 'color-mix(in srgb, var(--color-on-primary) 14%, transparent)',
   color: 'var(--color-on-primary)',
   boxShadow: 'none',
   padding: '0.4rem 0.6rem',
@@ -133,7 +133,7 @@ export default function RestTimer({ timer, onChange, onDone, onClose }) {
         </button>
       )}
       <button
-        style={{ ...ctrlBtn, minWidth: 76, background: 'rgba(17, 26, 25,0.22)' }}
+        style={{ ...ctrlBtn, minWidth: 76, background: 'color-mix(in srgb, var(--color-on-primary) 22%, transparent)' }}
         onClick={close}
       >
         {isDone ? 'Dismiss' : 'Skip'}

@@ -15,6 +15,12 @@ describe('screens shown', () => {
     expect(visibleSteps({ ...base, goal: 'unsure' })).not.toContain('speed')
     expect(visibleSteps({ ...base, goal: 'bulk' })).toContain('speed')
   })
+  it('starts with the areas, and asks diet preferences only with Diet on', () => {
+    expect(visibleSteps(base)[0]).toBe('areas')
+    expect(visibleSteps(base)).toContain('dietPrefs')
+    expect(visibleSteps({ ...base, areas: ['health', 'training'] })).not.toContain('dietPrefs')
+    expect(suggestsUpperLower({ ...base, days: 'unsure', areas: ['health', 'diet'] })).toBe(false)
+  })
   it('shows Apple Health only when asked (iOS)', () => {
     expect(visibleSteps(base)).not.toContain('health')
     expect(visibleSteps(base, { showHealth: true }).at(-1)).toBe('health')

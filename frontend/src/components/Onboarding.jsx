@@ -16,8 +16,8 @@
  * The rules (which screens show, locked choices, the save payload) live in
  * onboarding/introLogic.js; the calorie formula in local/startingTarget.js.
  *
- * Hand-off to Part B (the spotlight tutorial): onDone() is called once,
- * after everything is saved.
+ * Hand-off to Part B (the spotlight tutorial): onDone(areas) is called once,
+ * after everything is saved, with the areas to show (none when skipped).
  */
 import React, { useMemo, useState } from 'react'
 import { apiFetch } from '../lib/api'
@@ -33,6 +33,8 @@ import {
   fmtRate, suggestsUpperLower, visibleSteps, weightValue, withExperience, withGoal,
   DIETARY_PREFS, togglePref,
 } from './onboarding/introLogic'
+import { AREA_KEYS, toggleArea } from '../areas/areas'
+import NavIcon from './nav/NavIcon'
 import { useT } from '../i18n/I18nProvider'
 import { MAX_PROTEIN, MIN_PROTEIN, PROTEIN_STEP } from '../local/goalTargets'
 import { goalLevel, proteinReadout } from '../lib/goalFormat'
@@ -63,7 +65,7 @@ export default function Onboarding({ onDone }) {
   const { t } = useT()
   const showHealth = useMemo(() => isIOS() && Boolean(HEALTH_SHORTCUT_URL), [])
   const [a, setA] = useState(initialAnswers)
-  const [step, setStep] = useState('reason')
+  const [step, setStep] = useState('areas')
   const [plan, setPlan] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
@@ -110,7 +112,7 @@ export default function Onboarding({ onDone }) {
         setBusy(false)
         setStep('health')
       } else {
-        onDone()
+        onDone(a.areas)
       }
     } catch (err) {
       setError(err.message || t('intro.saveError'))
@@ -127,7 +129,7 @@ export default function Onboarding({ onDone }) {
 
   function next() {
     if (!ready || busy) return
-    if (step === 'health') onDone()            // already saved
+    if (step === 'health') onDone(a.areas)            // already saved
     else if (step === 'plan') save()
     else go(steps[index + 1])
   }
@@ -170,7 +172,7 @@ export default function Onboarding({ onDone }) {
             : step === 'plan' ? (showHealth ? t('intro.saveContinue') : t('intro.finish')) : t('common.continue')}
         </button>
         {step === 'health' && (
-          <button type="button" className="intro-skip intro-skip-footer" onClick={onDone}>
+          <button type="button" className="intro-skip intro-skip-footer" onClick={() => onDone(a.areas)}>
             {t('intro.skipHealth')}
           </button>
         )}
@@ -246,6 +248,20 @@ function Screen({ step, a, set, setA, plan, setPlan, onEnter, routineCreated }) 
   const minKcal = fmtNumber(MIN_CALORIES)
   const veteran = isVeteran(a.experience)
   switch (step) {
+    case 'areas':
+      return (
+        <>
+          <div className="intro-choices">
+            {AREA_KEYS.map(k => (
+              <Choice key={k} multi selected={a.areas.includes(k)}
+                onSelect={() => set({ areas: toggleArea(a.areas, k) })}
+                icon={<span className="intro-area-icon"><NavIcon name={k} /></span>}
+                label={t(`areas.${k}`)} hint={t(`areas.about.${k}`)} />
+            ))}
+          </div>
+          <p className="intro-hint">{t('intro.areasHint')}</p>
+        </>
+      )
     case 'reason':
       return (
         <div className="intro-choices" role="radiogroup">

@@ -1,22 +1,25 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Routes, Route, Navigate, NavLink, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { apiFetch } from './lib/api'
 import { AuthProvider, useAuth } from './auth/auth'
 import { ConfirmHost } from './components/ui/ConfirmSheet'
 import { QuickLogHost } from './components/training/QuickLog'
-import Dashboard from './pages/Dashboard'
+import HealthToday from './pages/HealthToday'
+import Calendar from './pages/Calendar'
 import Workout from './pages/Workout'
 import Routines from './pages/Routines'
 import Exercises from './pages/Exercises'
 import History from './pages/History'
 import ExerciseDetail from './pages/ExerciseDetail'
 import Settings from './pages/Settings'
-import Log from './pages/Log'
 import Insights from './pages/Insights'
 import Ranks from './pages/Ranks'
 import Generator from './pages/Generator'
 import Report from './pages/Report'
-import Diet from './pages/Diet'
+import DietToday from './pages/diet/DietToday'
+import DietPlan from './pages/diet/DietPlan'
+import DietNutrients from './pages/diet/DietNutrients'
+import DietGoal from './pages/diet/DietGoal'
 // Coach page killed per workbook H9 (grade D) — code kept at pages/Coach.jsx
 import Login from './pages/Login'
 import Join from './pages/Join'
@@ -26,100 +29,20 @@ import AccountStatus from './pages/AccountStatus'
 import Admin from './pages/Admin'
 import Onboarding from './components/Onboarding'
 import Tour, { TourContext } from './components/onboarding/Tour'
-import { TOUR_DONE_PAYLOAD, TOUR_TARGET_BY_ROUTE, shouldShowTour } from './components/onboarding/tourLogic'
+import { TOUR_DONE_PAYLOAD, shouldShowTour } from './components/onboarding/tourLogic'
 import StagingBadge from './components/StagingBadge'
 import { Loading } from './components/ui/States'
 import { isLocalFirst } from './local/mode'
 import { ensureFirstSync } from './local/sync'
-import ForestBackdrop from './components/backdrop/ForestBackdrop'
+import AreaBackdrop from './components/backdrop/AreaBackdrop'
+import { AreasProvider, useAreas } from './areas/AreasContext'
+import { AREA_KEYS, areaForPath, enabledAreas, homeOf, openingArea, readLastArea } from './areas/areas'
+import { BottomNav, Sidebar, TopBar } from './components/nav/AreaNav'
 import { I18nProvider, useT } from './i18n/I18nProvider'
 import { hasDeviceLanguage, readDeviceLanguage } from './i18n'
 import HealthSyncBanner from './components/health/HealthSyncBanner'
 import { freshnessLabel, useSyncStatus } from './components/health/HealthSync'
-
-// Crisp stroke icons (inherit currentColor → active state recolors for free)
-const Icon = {
-  home: (
-    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10" />
-  ),
-  workout: (
-    <path d="M4 9v6 M7 7v10 M17 7v10 M20 9v6 M7 12h10" />
-  ),
-  routines: (
-    <path d="M8 3h8v3H8z M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2 M9 12h6 M9 16h6" />
-  ),
-  history: (
-    <path d="M22 12h-4l-3 8L9 4l-3 8H2" />
-  ),
-  settings: (
-    <path d="M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6" />
-  ),
-  exercises: (
-    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-  ),
-  log: (
-    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7 M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z" />
-  ),
-  insights: (
-    <path d="M3 3v18h18 M7 14l4-4 3 3 5-6" />
-  ),
-  coach: (
-    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z" />
-  ),
-  ranks: (
-    <path d="M8 21h8 M12 17v4 M7 4h10v6a5 5 0 0 1-10 0z M7 6H4a1 1 0 0 0-1 1 4 4 0 0 0 4 4 M17 6h3a1 1 0 0 1 1 1 4 4 0 0 1-4 4" />
-  ),
-  diet: (
-    <path d="M12 8c-1.5-3-6-3-7 0-1 3 2 8 5 11 1 1 3 1 4 0 3-3 6-8 5-11-1-3-5.5-3-7 0 M12 8V4 M12 4c0-1 1-2 2-2" />
-  ),
-  admin: (
-    <path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6z M9 12l2 2 4-4" />
-  ),
-}
-
-function NavIcon({ name }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {Icon[name]}
-    </svg>
-  )
-}
-
-// Bottom navigation (phone) — the five primary destinations
-const NAV_ITEMS = [
-  { to: '/',        label: 'nav.home',     icon: 'home' },
-  { to: '/workout', label: 'nav.workout',  icon: 'workout' },
-  { to: '/diet',    label: 'nav.diet',     icon: 'diet' },
-  { to: '/history', label: 'nav.history',  icon: 'history' },
-  { to: '/settings',label: 'nav.settings', icon: 'settings' },
-]
-
-// Sidebar (desktop ≥1024px) — same destinations, grouped like a workspace
-const SIDEBAR_SECTIONS = [
-  {
-    label: 'nav.sectionGeneral',
-    items: [
-      { to: '/',         label: 'nav.dashboard', icon: 'home' },
-      { to: '/workout',  label: 'nav.workout',   icon: 'workout' },
-      { to: '/routines', label: 'nav.routines',  icon: 'routines' },
-      { to: '/history',  label: 'nav.history',   icon: 'history' },
-      { to: '/diet',     label: 'nav.diet',      icon: 'diet' },
-      { to: '/insights', label: 'nav.insights',  icon: 'insights' },
-      { to: '/report',   label: 'nav.report',    icon: 'insights' },
-      { to: '/ranks',    label: 'nav.ranks',     icon: 'ranks' },
-    ],
-  },
-  {
-    label: 'nav.sectionTools',
-    items: [
-      { to: '/generator', label: 'nav.generator', icon: 'workout' },
-      { to: '/exercises', label: 'nav.exercises', icon: 'exercises' },
-      { to: '/log',       label: 'nav.manualLog', icon: 'log' },
-      { to: '/settings',  label: 'nav.settings',  icon: 'settings' },
-    ],
-  },
-]
+import { SYNC_COMPLETE_EVENT } from './local/sync'
 
 /**
  * Quiet "is data flowing" line at the sidebar foot.
@@ -169,41 +92,9 @@ function ScrollToTop() {
   return null
 }
 
-function Sidebar({ isAdmin }) {
-  const { t } = useT()
-  return (
-    <aside className="sidebar">
-      {/* Wordmark — placeholder name, easy to rebrand later */}
-      <div className="wordmark">tracker<span className="text-primary">.</span></div>
-      {SIDEBAR_SECTIONS.map(section => (
-        <nav key={section.label}>
-          <div className="sidebar-label">{t(section.label)}</div>
-          {section.items.map(({ to, label, icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              data-tour={TOUR_TARGET_BY_ROUTE[to]}
-              className={({ isActive }) => isActive ? 'active' : undefined}
-            >
-              <NavIcon name={icon} />
-              {t(label)}
-            </NavLink>
-          ))}
-        </nav>
-      ))}
-      {isAdmin && (
-        <nav>
-          <div className="sidebar-label">{t('nav.sectionAdmin')}</div>
-          <NavLink to="/admin" className={({ isActive }) => isActive ? 'active' : undefined}>
-            <NavIcon name="admin" />
-            {t('nav.admin')}
-          </NavLink>
-        </nav>
-      )}
-      <SyncStatus />
-    </aside>
-  )
+/** Old links to the manual log now open the same day on the Calendar. */
+function LogRedirect() {
+  return <Navigate to={`/calendar${useLocation().search}`} replace />
 }
 
 /** Everything shown once the account is confirmed active. */
@@ -215,7 +106,9 @@ function AuthedApp({ user }) {
   // The "how the app works" tour: shown once after the intro (tour_seen ===
   // false), or on demand from Settings via the TourContext.
   const [touring, setTouring] = useState(false)
-  const { t, adoptLanguage, setLanguage } = useT()
+  const { adoptLanguage, setLanguage } = useT()
+  const { areas, known, area, setAreas } = useAreas()
+  const { pathname } = useLocation()
 
   useEffect(() => {
     apiFetch('/api/settings')
@@ -224,9 +117,17 @@ function AuthedApp({ user }) {
         // the choice made on this device's sign-in screen, if any.
         if (s.language) adoptLanguage(s.language)
         else if (hasDeviceLanguage()) setLanguage(readDeviceLanguage())
+        setAreas(enabledAreas(s))
         setOnboarded(s.onboarded !== false); setTouring(shouldShowTour(s))
       })
-      .catch(() => setOnboarded(true))   // never block the app on a settings error
+      .catch(() => { setAreas(AREA_KEYS); setOnboarded(true) })   // never block the app on a settings error
+    // Areas switched on or off on another device arrive with a sync
+    const refreshAreas = () => apiFetch('/api/settings').then(s => setAreas(enabledAreas(s))).catch(() => {})
+    window.addEventListener(SYNC_COMPLETE_EVENT, refreshAreas)
+    return () => {
+      window.removeEventListener(SYNC_COMPLETE_EVENT, refreshAreas)
+      setAreas(null)   // signing out forgets this account's choice
+    }
   }, [])
 
   const endTour = useCallback(() => {
@@ -241,59 +142,58 @@ function AuthedApp({ user }) {
       <>
         <StagingBadge />
         {/* The intro saves tour_seen: false, so the tour follows it. */}
-        <Onboarding onDone={() => { setOnboarded(true); setTouring(true) }} />
+        <Onboarding onDone={on => { if (on) setAreas(on); setOnboarded(true); setTouring(true) }} />
       </>
     )
   }
 
+  // Which areas are on decides where to open, so wait for it (a moment)
+  if (!known) return null
+
   const isAdmin = user.role === 'admin'
+  const home = homeOf(openingArea(areas, readLastArea()))
+  const pageArea = areaForPath(pathname)
 
   return (
     <TourContext.Provider value={tour}>
       <StagingBadge />
       <ScrollToTop />
-      <Sidebar isAdmin={isAdmin} />
+      <Sidebar areas={areas} area={area} isAdmin={isAdmin}><SyncStatus /></Sidebar>
 
       <div className="main-content">
+        <TopBar area={area} />
         <HealthSyncBanner />
-        <Routes>
-          <Route path="/"             element={<Dashboard />} />
-          <Route path="/workout"      element={<Workout />} />
-          <Route path="/routines"     element={<Routines />} />
-          <Route path="/exercises"    element={<Exercises />} />
-          <Route path="/history"      element={<History />} />
-          <Route path="/exercise/:id" element={<ExerciseDetail />} />
-          <Route path="/log"          element={<Log />} />
-          <Route path="/insights"     element={<Insights />} />
-          <Route path="/ranks"        element={<Ranks />} />
-          <Route path="/generator"    element={<Generator />} />
-          <Route path="/report"       element={<Report />} />
-          <Route path="/diet"         element={<Diet />} />
-          <Route path="/settings"     element={<Settings />} />
-          <Route path="/admin"        element={isAdmin ? <Admin /> : <Navigate to="/" replace />} />
-          <Route path="/login"        element={<Navigate to="/" replace />} />
-          <Route path="/join"         element={<Navigate to="/" replace />} />
-          <Route path="*"             element={<Navigate to="/" replace />} />
-        </Routes>
+        {pageArea && !areas.includes(pageArea) ? <Navigate to={home} replace /> : (
+          <Routes>
+            <Route path="/health"         element={<HealthToday />} />
+            <Route path="/calendar"       element={<Calendar />} />
+            <Route path="/insights"       element={<Insights />} />
+            <Route path="/report"         element={<Report />} />
+
+            <Route path="/workout"        element={<Workout />} />
+            <Route path="/routines"       element={<Routines />} />
+            <Route path="/history"        element={<History />} />
+            <Route path="/ranks"          element={<Ranks />} />
+            <Route path="/generator"      element={<Generator />} />
+            <Route path="/exercises"      element={<Exercises />} />
+            <Route path="/exercise/:id"   element={<ExerciseDetail />} />
+
+            <Route path="/diet"           element={<DietToday />} />
+            <Route path="/diet/plan"      element={<DietPlan />} />
+            <Route path="/diet/nutrients" element={<DietNutrients />} />
+            <Route path="/diet/goal"      element={<DietGoal />} />
+
+            <Route path="/settings"       element={<Settings />} />
+            <Route path="/admin"          element={isAdmin ? <Admin /> : <Navigate to={home} replace />} />
+            <Route path="/log"            element={<LogRedirect />} />
+            <Route path="*"               element={<Navigate to={home} replace />} />
+          </Routes>
+        )}
       </div>
 
-      {/* Fixed bottom navigation bar (phone only — hidden at desktop) */}
-      <nav className="nav">
-        {NAV_ITEMS.map(({ to, label, icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/'}
-            data-tour={TOUR_TARGET_BY_ROUTE[to]}
-            className={({ isActive }) => isActive ? 'active' : undefined}
-          >
-            <span className="nav-icon"><NavIcon name={icon} /></span>
-            {t(label)}
-          </NavLink>
-        ))}
-      </nav>
+      <BottomNav areas={areas} area={area} />
 
-      {touring && <Tour onClose={endTour} />}
+      {touring && <Tour onClose={endTour} canSwitch={areas.length > 1} />}
     </TourContext.Provider>
   )
 }
@@ -364,13 +264,15 @@ export default function App() {
   return (
     <I18nProvider>
       <AuthProvider>
-        {/* Decorative scene behind every screen — rendered once, never scrolls */}
-        <ForestBackdrop />
-        <AppShell />
+        <AreasProvider>
+          {/* The area's drawn scene, behind every screen */}
+          <AreaBackdrop />
+          <AppShell />
+          {/* One-tap weight / steps / sleep logging (openQuickLog) */}
+          <QuickLogHost />
+        </AreasProvider>
         {/* In-app "Are you sure?" sheet used instead of window.confirm() */}
         <ConfirmHost />
-        {/* One-tap weight / steps / sleep logging (openQuickLog) */}
-        <QuickLogHost />
       </AuthProvider>
     </I18nProvider>
   )

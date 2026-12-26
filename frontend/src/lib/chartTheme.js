@@ -1,22 +1,21 @@
 /**
- * Shared chart palette + helpers — mirrors the "Quiet Tracker" CSS tokens in
- * index.css so Recharts (which needs literal colours, not CSS variables)
- * stays in step with the rest of the UI.
+ * Shared chart colours. They're CSS variables, so every chart follows the
+ * area's palette (index.css) by itself; Recharts passes them on to the SVG.
  */
 import { fmtDate } from '../i18n'
 
-export const GRID = 'rgba(241, 234, 217, 0.07)'
-export const AXIS = '#93a08c'
-export const SAGE = '#9db08f'
-export const MOSS = '#809076'
-export const BONE = '#f1ead9'
-export const KHAKI = '#f8d794'   // Creased Khaki — highlights (e.g. the weight 'now' point)
-export const EMERALD = '#284139'
+export const GRID = 'color-mix(in srgb, var(--color-text) 7%, transparent)'
+export const AXIS = 'var(--color-muted)'
+export const SAGE = 'var(--color-accent)'
+export const MOSS = 'var(--color-accent-2)'
+export const BONE = 'var(--color-text)'
+export const KHAKI = 'var(--color-primary)'   // highlights (e.g. the weight 'now' point)
+export const EMERALD = 'var(--color-elevated)'
 export const TOOLTIP_STYLE = {
-  background: '#172320',
-  border: '1px solid rgba(241, 234, 217, 0.12)',
+  background: 'var(--color-surface)',
+  border: '1px solid color-mix(in srgb, var(--color-text) 12%, transparent)',
   borderRadius: 12,
-  color: '#f1ead9',
+  color: 'var(--color-text)',
 }
 
 /** "2026-11-14" → "Nov 14" / "14 de nov." / "14. Nov." in the current language

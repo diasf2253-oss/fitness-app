@@ -45,8 +45,9 @@ export default function HealthSyncBanner() {
     try { localStorage.setItem(dismissKey(user.id), '1') } catch { /* non-critical */ }
   }
 
-  // Already on the full log page — no need to nudge.
-  if (dismissed || pathname === '/log' || !status) return null
+  // Every area uses the weight (ranks divide by it), so this shows whichever are
+  // on: with only Training, it's the one way to weigh in. The Calendar has the full form.
+  if (dismissed || pathname === '/calendar' || !status) return null
 
   const weighedToday = status.weight?.last_date === localToday()
   if (weighedToday) return null

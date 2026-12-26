@@ -11,10 +11,10 @@ import { useT } from '../../i18n/I18nProvider'
 // Calm-palette mapping of the four RDA bands.
 // Legend text: nutrients.status.<band> in the message files.
 const STATUS = {
-  low:          { color: '#cf7d45' },
-  slightly_low: { color: '#f8d794' },
-  meets:        { color: '#8fae74' },
-  above:        { color: '#7aa6cf' },
+  low:          { color: 'var(--color-danger)' },
+  slightly_low: { color: 'var(--color-warning)' },
+  meets:        { color: 'var(--color-success)' },
+  above:        { color: '#8fb4dc' }   /* blue: the Diet accent is too close to the green */,
 }
 
 function fmtAmount(v) {

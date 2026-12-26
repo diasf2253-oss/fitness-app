@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Log page — the manual weight-entry card.
+ * A day's form — the manual weight-entry card.
  * The trickiest input handling: comma decimals ("82,5" from a European
  * phone keyboard) must save as 82.5, and an empty field must show an
  * error instead of posting garbage.
@@ -10,7 +10,7 @@ import React from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api', () => ({
+vi.mock('../../lib/api', () => ({
   apiFetch: vi.fn(path => {
     if (path.startsWith('/api/health/weight/estimate')) {
       return Promise.resolve({ weight_kg: null, estimated: false })
@@ -19,11 +19,11 @@ vi.mock('../lib/api', () => ({
   }),
 }))
 
-import { apiFetch } from '../lib/api'
-import Log from './Log'
+import { apiFetch } from '../../lib/api'
+import DayLog from './DayLog'
 
 function renderLog() {
-  render(<MemoryRouter><Log /></MemoryRouter>)
+  render(<MemoryRouter><DayLog date="2026-01-05" /></MemoryRouter>)
 }
 
 const weightPosts = () =>
@@ -33,7 +33,7 @@ const weightPosts = () =>
 beforeEach(() => vi.clearAllMocks())
 afterEach(cleanup)
 
-describe('Log — weight card', () => {
+describe('DayLog — weight card', () => {
   it('saves a comma-decimal weight as a number', async () => {
     renderLog()
     // Let the prefill (estimate) fetch settle first
