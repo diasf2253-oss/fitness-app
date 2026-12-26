@@ -11,6 +11,7 @@ import { db } from '../db'
 import { realWeightPoints } from '../weights'
 import { epley1rm, isWorkingSet } from './workout'
 import { MUSCLE_GROUPS } from './muscles'
+import { CORE_EXERCISES } from './coreExercises'
 import { round } from './util'
 
 export const TIERS = ['Wood', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Champion', 'Titan', 'Olympian']
@@ -172,6 +173,14 @@ export function exerciseBenchmark(name, group, sex, cfg, equipment = null) {
 // GET /api/ranks — mirrors routers/ranks.py over IndexedDB
 // ---------------------------------------------------------------------------
 
+/** False for imported bodyweight and band moves: only the ADDED weight is
+ * logged, which can't be compared with a barbell benchmark. Mirrors
+ * exercise_library.counts_for_rank. */
+export function countsForRank({ name, equipment, media_slug }) {
+  const imported = !!media_slug && !CORE_EXERCISES.has(name)
+  return !(imported && ['bodyweight', 'band'].includes(equipment))
+}
+
 async function bestAlltimeByExercise() {
   const ses = await db.session_exercise.toArray()
   const best = {}
@@ -201,7 +210,7 @@ async function getRanks() {
   const byUuid = Object.fromEntries(exercises.map(e => [e.uuid, e]))
   const byGroup = {}
   for (const e of exercises) {
-    if (e.primary_muscle_group) (byGroup[e.primary_muscle_group] ||= []).push(e.uuid)
+    if (e.primary_muscle_group && countsForRank(e)) (byGroup[e.primary_muscle_group] ||= []).push(e.uuid)
   }
 
   const bestAll = await bestAlltimeByExercise()
@@ -268,7 +277,7 @@ async function getExerciseRanks() {
   for (const ex of exercises) {
     let entry = { ranked: false, tier: null, division: null, lp: null, color: UNRANKED_COLOR }
     const rec = bestAll[ex.uuid]
-    if (bw && rec && ex.primary_muscle_group) {
+    if (bw && rec && ex.primary_muscle_group && countsForRank(ex)) {
       const bench = exerciseBenchmark(ex.name, ex.primary_muscle_group, sex, cfg, ex.equipment)
       const er = computeRank((rec.e1rm / bw) / bench, COMMON_ANCHORS)
       entry = { ranked: true, tier: er.tier, division: er.division, lp: er.lp, color: er.color }

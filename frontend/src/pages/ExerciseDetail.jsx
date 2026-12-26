@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import { apiFetch } from '../lib/api'
 import { Loading, ErrorBox, EmptyState } from '../components/ui/States'
+import { ExerciseHowTo } from '../components/training/ExerciseMedia'
 import { useT } from '../i18n/I18nProvider'
 
 export default function ExerciseDetail() {
@@ -55,6 +56,7 @@ export default function ExerciseDetail() {
           <p className="muted">
             {term('muscles', exercise.primary_muscle)}{exercise.equipment ? ` · ${term('equipment', exercise.equipment)}` : ''}
           </p>
+          {exercise.media_slug && <div className="card"><ExerciseHowTo exercise={exercise} /></div>}
         </>
       )}
 

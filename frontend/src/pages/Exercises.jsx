@@ -1,16 +1,18 @@
 /**
  * Exercise Library page (Phase 1a).
- * - List all exercises with search + muscle-group filter
+ * - List all exercises with search + muscle, equipment and type filters
  * - Create custom exercises
  * - Delete custom exercises (built-ins are protected by the API)
  */
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import Modal from '../components/ui/Modal'
 import { Loading, ErrorBox } from '../components/ui/States'
 import { RankBadge, rankAccent, useExerciseRanks } from '../components/training/RankBadge'
 import { confirmAction } from '../components/ui/ConfirmSheet'
+import { ExerciseThumb, ExerciseCredits } from '../components/training/ExerciseMedia'
+import ExerciseFilters, { ShowMore, useExerciseFilter } from '../components/training/ExerciseFilters'
 import { useT } from '../i18n/I18nProvider'
 
 const MUSCLE_OPTIONS = [
@@ -54,8 +56,7 @@ export default function Exercises() {
   }
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [search, setSearch] = useState('')
-  const [muscleFilter, setMuscleFilter] = useState('')
+  const filter = useExerciseFilter(exercises)
   const [showCreate, setShowCreate] = useState(false)
 
   function load() {
@@ -67,14 +68,6 @@ export default function Exercises() {
   }
 
   useEffect(load, [])
-
-  const filtered = useMemo(() => {
-    return exercises.filter(e => {
-      const ms = !search || e.name.toLowerCase().includes(search.toLowerCase())
-      const mm = !muscleFilter || e.primary_muscle === muscleFilter
-      return ms && mm
-    })
-  }, [exercises, search, muscleFilter])
 
   async function handleDelete(id) {
     if (!(await confirmAction({ title: t('exercises.deleteTitle'), confirmLabel: t('common.delete'), danger: true }))) return
@@ -95,18 +88,8 @@ export default function Exercises() {
       </div>
 
       <div className="col" style={{ marginBottom: '1rem' }}>
-        <input
-          placeholder={t('picker.search')}
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
-        <div className="row">
-          <select value={muscleFilter} onChange={e => setMuscleFilter(e.target.value)} style={{ flex: 1 }}>
-            <option value="">{t('picker.allMuscles')}</option>
-            {MUSCLE_OPTIONS.map(m => <option key={m} value={m}>{term('muscles', m)}</option>)}
-          </select>
-          <button onClick={() => setShowCreate(true)} style={{ whiteSpace: 'nowrap' }}>{t('exercises.new')}</button>
-        </div>
+        <ExerciseFilters filter={filter} />
+        <button onClick={() => setShowCreate(true)}>{t('exercises.new')}</button>
       </div>
 
       <ErrorBox error={error} />
@@ -114,10 +97,11 @@ export default function Exercises() {
 
       {!loading && (
         <div className="col" style={{ gap: '0.5rem' }}>
-          {filtered.map(ex => (
+          {filter.visible.map(ex => (
             <div key={ex.id} className="card" style={{ margin: 0, padding: '0.75rem 1rem', ...rankAccent(exerciseRanks[ex.id]) }}>
-              <div className="row">
-                <div style={{ flex: 1 }}>
+              <div className="row" style={{ alignItems: 'flex-start' }}>
+                <ExerciseThumb exercise={ex} />
+                <div style={{ flex: 1, minWidth: 0 }}>
                   <strong>{ex.name}</strong>
                   {ex.is_custom && <span className="badge primary" style={{ marginLeft: 6 }}>{t('exercises.custom')}</span>}
                   <RankBadge rank={exerciseRanks[ex.id]} style={{ marginLeft: 6 }} />
@@ -145,9 +129,11 @@ export default function Exercises() {
               </div>
             </div>
           ))}
-          {filtered.length === 0 && (
+          {filter.matches.length === 0 && (
             <p className="muted" style={{ textAlign: 'center', padding: '1rem' }}>{t('exercises.noMatch')}</p>
           )}
+          <ShowMore filter={filter} />
+          <ExerciseCredits />
         </div>
       )}
 

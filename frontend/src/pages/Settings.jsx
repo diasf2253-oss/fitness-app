@@ -29,6 +29,7 @@ import { restAlertStatus, subscribeRestAlerts, enableRestAlerts, disableRestAler
 import { confirmAction } from '../components/ui/ConfirmSheet'
 import { useTour } from '../components/onboarding/Tour'
 import { LANGUAGES } from '../i18n'
+import { ExerciseCredits } from '../components/training/ExerciseMedia'
 import { AREA_KEYS, enabledAreas, toggleArea } from '../areas/areas'
 import { useAreas } from '../areas/AreasContext'
 import { useT } from '../i18n/I18nProvider'
@@ -780,6 +781,8 @@ export default function Settings() {
 
       {areas.includes('training') && <VolumeTargetsSection />}
       {areas.includes('health') && <TrackersSection />}
+
+      <ExerciseCredits />
     </div>
   )
 }

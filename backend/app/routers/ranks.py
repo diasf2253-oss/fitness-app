@@ -12,6 +12,7 @@ from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import Exercise, Session, SessionExercise, Set, User, WeightLog
 from app.services.training import ranks as R
+from app.services.training.exercise_library import counts_for_rank
 from app.services.training.muscles import MUSCLE_GROUPS
 from app.services.user_settings import get_or_create_settings
 
@@ -82,7 +83,8 @@ def get_exercise_ranks(
         entry = {"ranked": False, "tier": None, "division": None,
                  "lp": None, "color": R.UNRANKED_COLOR}
         rec = best_all.get(ex.id)
-        if bw and rec and ex.primary_muscle_group:
+        if (bw and rec and ex.primary_muscle_group
+                and counts_for_rank(ex.name, ex.equipment, ex.media_slug)):
             e1rm = rec[0]
             bench = R.exercise_benchmark(
                 ex.name, ex.primary_muscle_group, sex, cfg, ex.equipment
@@ -109,7 +111,7 @@ def get_ranks(db: DBSession = Depends(get_db), current_user: User = Depends(requ
     by_id = {e.id: e for e in exercises}
     by_group: dict[str, list[int]] = {}
     for e in exercises:
-        if e.primary_muscle_group:
+        if e.primary_muscle_group and counts_for_rank(e.name, e.equipment, e.media_slug):
             by_group.setdefault(e.primary_muscle_group, []).append(e.id)
 
     best_all = _best_alltime_by_exercise(db, user_id)

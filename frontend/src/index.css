@@ -1964,3 +1964,57 @@ button.icon-btn svg { width: 16px; height: 16px; }
 @media (prefers-reduced-motion: reduce) {
   .scene, .scene-art * { animation: none !important; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Exercise drawings (components/training/ExerciseMedia.jsx)            */
+/* ------------------------------------------------------------------ */
+.ex-thumb, button.ex-thumb {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--color-surface2);
+  color: var(--color-muted);
+}
+.ex-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.ex-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.ex-filters > :first-child { grid-column: 1 / -1; }
+@media (min-width: 768px) {
+  .ex-filters { grid-template-columns: repeat(3, 1fr); }
+  .ex-filters > :first-child { grid-column: auto; }
+}
+
+.ex-demo {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1;
+  margin: 0 auto 1rem;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--color-surface2);
+}
+/* Under a clip that shows a close relative of the exercise */
+.ex-demo-note { margin: -0.5rem 0 1rem; text-align: center; font-size: 0.8rem; }
+.ex-demo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ex-demo-peak { opacity: 0; }
+.ex-demo-peak.playing { animation: ex-demo-fade 3s ease-in-out infinite; }
+@keyframes ex-demo-fade {
+  0%, 35% { opacity: 0; }
+  50%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ex-demo-peak.playing { animation: none; }
+}
+.ex-howto ol, .ex-howto ul { margin: 0.4rem 0 1rem; padding-left: 1.3rem; }
+.ex-howto li { margin-bottom: 0.4rem; line-height: 1.45; }

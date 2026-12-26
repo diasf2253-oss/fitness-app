@@ -164,6 +164,11 @@ class Exercise(SyncMixin, Base):
     equipment: Mapped[Optional[str]] = mapped_column(String(100))
     is_custom: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     notes: Mapped[Optional[str]] = mapped_column(Text)
+    # RepDB id: locates the drawings + steps under the frontend's
+    # /exercise-media/. NULL = no picture (every custom exercise).
+    media_slug: Mapped[Optional[str]] = mapped_column(String(100))
+    # strength | olympic | stretching | cardio | plyometrics; NULL = unknown
+    category: Mapped[Optional[str]] = mapped_column(String(20))
 
     # Relationships (back-populated for convenience)
     routine_exercises: Mapped[list["RoutineExercise"]] = relationship(

@@ -325,3 +325,7 @@ but issues and ideas are welcome. Please report vulnerabilities privately — se
 ## License
 
 [MIT](LICENSE) © 2026 Felipe Dias
+
+Exercise data by [RepDB (repdb.co)](https://repdb.co). Its drawings and texts are downloaded at build time under [RepDB's own terms](https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md); they are not part of this repository or its MIT license.
+
+The exercise clips are original animations, based on exercise data by [MoveKit](https://movekit.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

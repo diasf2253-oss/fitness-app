@@ -166,6 +166,8 @@ def seed():
         # migration backfilled it, but on a fresh database migrations run
         # *before* this seed — so tag on insert, and repair any shared-library
         # exercise still untagged (idempotent; custom exercises are left alone).
+        # Only this list's own exercises: import_exercises leaves stretches,
+        # cardio etc. untagged on purpose, to keep them out of Ranks.
         existing_names = {e.name for e in db.query(Exercise.name).all()}
         new_exercises = []
         for ex_data in EXERCISES:
@@ -183,7 +185,8 @@ def seed():
             print("Exercises already seeded — skipping")
 
         untagged = db.query(Exercise).filter(
-            Exercise.user_id.is_(None), Exercise.primary_muscle_group.is_(None)
+            Exercise.user_id.is_(None), Exercise.primary_muscle_group.is_(None),
+            Exercise.name.in_([e["name"] for e in EXERCISES]),
         ).all()
         now = datetime.utcnow()
         tagged = 0

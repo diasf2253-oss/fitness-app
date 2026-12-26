@@ -467,6 +467,13 @@
     "other": "Sonstiges",
     "smith": "Multipresse"
   },
+  "exerciseCategories": {
+    "strength": "Kraft",
+    "olympic": "Olympisches Heben",
+    "stretching": "Dehnen",
+    "cardio": "Cardio",
+    "plyometrics": "Sprünge"
+  },
   "ranks": {
     "tiers": {
       "wood": "Holz",
@@ -640,7 +647,20 @@
     "primaryMuscle": "Hauptmuskel",
     "equipment": "Ausrüstung",
     "namePlaceholder": "z. B. Multipresse-Drücken",
-    "createAdd": "Erstellen & hinzufügen"
+    "createAdd": "Erstellen & hinzufügen",
+    "allEquipment": "Alle Geräte",
+    "allCategories": "Alle Arten",
+    "showMore": "Mehr anzeigen (noch {count})"
+  },
+  "exMedia": {
+    "clipCredit": "Eigene Animationen, basierend auf Übungsdaten von {link} ({license})",
+    "closest": "Ähnlichste Übung: Der Clip kann leicht abweichen.",
+    "open": "So geht {name}",
+    "alt": "Darstellung: {name}",
+    "steps": "So geht’s",
+    "tips": "Tipps",
+    "noSteps": "Die Anleitung konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "credit": "Übungsdaten von {link}"
   },
   "dashboard": {
     "greeting": {
