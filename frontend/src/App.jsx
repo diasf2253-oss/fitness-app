@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState, Suspense, lazy } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { apiFetch } from './lib/api'
 import { AuthProvider, useAuth } from './auth/auth'
@@ -97,6 +97,9 @@ function LogRedirect() {
   return <Navigate to={`/calendar${useLocation().search}`} replace />
 }
 
+// Staging-only trial page; loaded on its own so nobody else downloads it
+const ScanTrial = lazy(() => import('./pages/ScanTrial'))
+
 /** Everything shown once the account is confirmed active. */
 function AuthedApp({ user }) {
   // First-run gate: show the onboarding wizard only when settings say the
@@ -184,6 +187,7 @@ function AuthedApp({ user }) {
             <Route path="/diet/goal"      element={<DietGoal />} />
 
             <Route path="/settings"       element={<Settings />} />
+            <Route path="/scan-trial"     element={<Suspense fallback={null}><ScanTrial /></Suspense>} />
             <Route path="/admin"          element={isAdmin ? <Admin /> : <Navigate to={home} replace />} />
             <Route path="/log"            element={<LogRedirect />} />
             <Route path="*"               element={<Navigate to={home} replace />} />

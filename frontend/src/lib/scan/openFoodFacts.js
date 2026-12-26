@@ -1,0 +1,37 @@
+/**
+ * Open Food Facts: packaged food by barcode, straight from the phone (their
+ * limit is per person). One product at a time and always labelled as theirs:
+ * the licence (ODbL) asks for credit, and that we don't blend it into our own
+ * food files. Only the barcode is sent.
+ */
+import { parseDecimal } from '../num'
+
+const FIELDS = 'code,product_name,brands,serving_size,nutrition_data_per,nutriments'
+
+const num = v => (v === undefined || v === null || v === '' ? null : parseDecimal(String(v)))
+
+/** Their answer -> our per-100 g numbers. Missing stays null: unknown is not zero. */
+export function fromProduct(p) {
+  const n = p.nutriments || {}
+  const kj = num(n['energy-kj_100g']) ?? num(n.energy_100g)
+  const sodium = num(n.sodium_100g)
+  return {
+    name: (p.product_name || '').trim() || null,
+    brand: (p.brands || '').split(',')[0].trim() || null,
+    serving: p.serving_size || null,
+    kcal: num(n['energy-kcal_100g']) ?? (kj === null ? null : Math.round(kj / 4.184)),
+    protein_g: num(n.proteins_100g), carbs_g: num(n.carbohydrates_100g), sugar_g: num(n.sugars_100g),
+    fat_g: num(n.fat_100g), sat_fat_g: num(n['saturated-fat_100g']), fiber_g: num(n.fiber_100g),
+    sodium_mg: sodium === null ? null : Math.round(sodium * 1000),
+  }
+}
+
+/** The product, or null when they don't have it. Throws when they can't be reached. */
+export async function lookupBarcode(code) {
+  const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`)
+  if (res.status === 404) return null
+  if (res.status === 429) throw new Error('Too many lookups, wait a minute')
+  if (!res.ok) throw new Error(`Open Food Facts answered ${res.status}`)
+  const body = await res.json()
+  return body.status === 1 && body.product ? fromProduct(body.product) : null
+}

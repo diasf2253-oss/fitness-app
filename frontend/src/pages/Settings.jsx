@@ -27,6 +27,8 @@ import { isMuted, setMuted, subscribeMuted } from '../lib/audio'
 import { isHapticsOn, setHapticsOn, subscribeHaptics, tick } from '../lib/haptics'
 import { restAlertStatus, subscribeRestAlerts, enableRestAlerts, disableRestAlerts } from '../lib/push'
 import { confirmAction } from '../components/ui/ConfirmSheet'
+import { Link } from 'react-router-dom'
+import { useStaging } from '../components/StagingBadge'
 import { useTour } from '../components/onboarding/Tour'
 import { LANGUAGES } from '../i18n'
 import { ExerciseCredits } from '../components/training/ExerciseMedia'
@@ -292,6 +294,17 @@ function AreasSection({ s, save, savedAt }) {
   )
 }
 
+/** Staging only, temporary: the scanner trial (pages/ScanTrial.jsx). */
+function CameraTrialRow() {
+  if (!useStaging()) return null
+  return (
+    <Link to="/scan-trial" className="set-row set-row-button">
+      <span className="set-row-label">Camera trial (staging)</span>
+      <Chevron />
+    </Link>
+  )
+}
+
 /** Replays the "how the app works" tour from the intro. */
 function TourRow() {
   const { startTour } = useTour()
@@ -498,6 +511,7 @@ function PreferencesSection({ s, save, savedAt }) {
           value={gap} onChange={e => setGap(e.target.value)} onBlur={commitGap} />
       </Row>
       <TourRow />
+      <CameraTrialRow />
     </Section>
   )
 }

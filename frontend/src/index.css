@@ -705,6 +705,23 @@ button.area-option[aria-current="true"]:hover {
 }
 .segmented button[aria-pressed="true"] { background: var(--color-primary); border-color: transparent; color: var(--color-on-primary); }
 
+/* ---- Camera scanner ---- */
+
+.scan-view { position: relative; aspect-ratio: 4 / 5; border-radius: var(--radius-lg); overflow: hidden; background: var(--color-bg); }
+.scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-frame {
+  position: absolute; inset: 0; margin: auto;
+  border: 2px solid var(--color-primary); border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--color-bg) 55%, transparent);
+}
+.scan-photo {
+  position: relative; display: grid; place-items: center; min-height: 44px; margin: 0;
+  border: 1px solid var(--color-border-str); border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  color: var(--color-text); font-weight: 600;
+}
+.scan-photo input { position: absolute; inset: 0; opacity: 0; min-height: 0; }
+
 /* ---- Main content area (above the floating nav) ---- */
 
 .main-content {
