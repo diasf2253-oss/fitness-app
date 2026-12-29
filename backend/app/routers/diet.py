@@ -5,6 +5,9 @@ POST /api/diet/recalc  — re-run the weekly adaptation now (ignores the
                          once-per-week guard; handy after correcting weights)
 GET/PUT /api/diet/log/{date} — meal tracking: ticked meals + off-plan food
                          (services/diet/meal_log.py); writes that day's nutrition.
+GET /api/diet/diary/{date} — the food diary's day; POST /api/diet/diary,
+                         PUT/DELETE /api/diet/diary/{id}, GET /api/diet/recent
+                         (services/diet/diary.py).
 POST /api/diet/plan/generate — a preset day for the meal planner, sized to this
                          user's targets (services/diet/meal_plan.py). Saving the
                          plan goes through PUT /api/settings (diet_plan).
@@ -24,16 +27,16 @@ from sqlalchemy.orm import Session as DBSession
 from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import Activity, NutritionDay, User, WeightLog
-from app.core.errors import AppError
+from app.core.errors import AppError, not_found
 from app.schemas import (
-    ActivityOut, DietGenerateIn, DietGenerateOut, DietLogIn, DietLogOut, DietOut,
-    EnergySummary, NutrientStatus,
+    ActivityOut, DiaryOut, DietGenerateIn, DietGenerateOut, DietLogIn, DietLogOut, DietOut,
+    EnergySummary, FoodEntryIn, FoodEntryOut, FoodEntryPatch, NutrientStatus,
 )
-from app.services.diet import meal_log, meal_plan
+from app.services.diet import diary, meal_log, meal_plan
 from app.services.diet import calorie_adapt
 from app.services.diet.activity_burn import activity_kcal
 from app.services.diet.calorie_adapt import carbs_from_target
-from app.services.diet.nutrition_rda import build_breakdown
+from app.services.diet.nutrition_rda import build_breakdown, canonical_micros
 from app.services.diet.weight_trend import iso_week_start, weekly_averages
 from app.services.user_settings import (
     effective_targets, fat_minimum_for, get_or_create_settings, trend_weight_for,
@@ -111,14 +114,9 @@ def build_diet(db: DBSession, user_id: int, *, force_recalc: bool = False) -> Di
     sums: dict[str, float] = {}
     counts: dict[str, int] = {}
     for n in recent_nut:
-        for k, v in (n.micros or {}).items():
-            if v is None:
-                continue
-            try:
-                sums[k] = sums.get(k, 0.0) + float(v)
-                counts[k] = counts.get(k, 0) + 1
-            except (TypeError, ValueError):
-                continue
+        for k, v in canonical_micros(n.micros).items():
+            sums[k] = sums.get(k, 0.0) + v
+            counts[k] = counts.get(k, 0) + 1
     avg_micros = {k: sums[k] / counts[k] for k in sums}
     nutrients = [NutrientStatus(**row) for row in build_breakdown(avg_micros, settings.sex)]
 
@@ -260,3 +258,46 @@ def write_log(
     if missing:
         raise AppError(422, "unknown_food", f"Unknown food ({missing})", food=missing)
     return meal_log.save_log(db, settings, day, body.template_id, body.eaten, items)
+
+
+# ---- food diary ----
+
+@router.get("/diary/{day}", response_model=DiaryOut)
+def read_diary(day: date, db: DBSession = Depends(get_db), current_user: User = Depends(require_auth)):
+    return {
+        "date": day,
+        "entries": diary.entries_for(db, current_user.id, day),
+        "nutrition": diary.nutrition_row(db, current_user.id, day),
+    }
+
+
+@router.get("/recent", response_model=list[FoodEntryOut])
+def recent_foods(db: DBSession = Depends(get_db), current_user: User = Depends(require_auth)):
+    return diary.recent_foods(db, current_user.id)
+
+
+@router.post("/diary", response_model=FoodEntryOut, status_code=201)
+def add_food(body: FoodEntryIn, db: DBSession = Depends(get_db), current_user: User = Depends(require_auth)):
+    if body.date > date.today() + timedelta(days=1):
+        raise AppError(422, "invalid", "Food can't be logged for a future day", fields=["date"])
+    return diary.add_entry(db, get_or_create_settings(db, current_user.id), body)
+
+
+def _entry(db: DBSession, user: User, entry_id: str):
+    entry = diary.find_entry(db, user.id, entry_id)
+    if entry is None:
+        raise not_found("food_entry")
+    return entry
+
+
+@router.put("/diary/{entry_id}", response_model=FoodEntryOut)
+def change_food(
+    entry_id: str, body: FoodEntryPatch,
+    db: DBSession = Depends(get_db), current_user: User = Depends(require_auth),
+):
+    return diary.change_entry(db, get_or_create_settings(db, current_user.id), _entry(db, current_user, entry_id), body)
+
+
+@router.delete("/diary/{entry_id}", status_code=204)
+def delete_food(entry_id: str, db: DBSession = Depends(get_db), current_user: User = Depends(require_auth)):
+    diary.delete_entry(db, get_or_create_settings(db, current_user.id), _entry(db, current_user, entry_id))

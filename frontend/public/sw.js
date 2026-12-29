@@ -21,10 +21,11 @@
 // Must load before the fetch handler below (it answers /exercise-videos/ itself).
 importScripts('/sw-exercise-videos.js')
 
-const VERSION = 'tracker-1.0.23'
+const VERSION = 'tracker-1.0.24'
 
 // Exercise drawings + steps (public/exercise-media/, ~20 MB in all) are cached
 // as they are seen, in their own cache so a release doesn't throw them away.
+// The food databases (public/foods/) share it: their names carry a version.
 // Bump the number when REPDB_COMMIT changes in scripts/fetch-exercise-media.mjs.
 const MEDIA_CACHE = 'exercise-media-1'
 
@@ -79,7 +80,7 @@ self.addEventListener('fetch', (event) => {
 
   // Exercise media: cache-first in its own cache. A missing file is answered
   // with the app's HTML page (SPA fallback), so check the type before keeping.
-  if (url.origin === self.location.origin && url.pathname.startsWith('/exercise-media/')) {
+  if (url.origin === self.location.origin && /^\/(exercise-media|foods)\//.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(MEDIA_CACHE)
       const hit = await cache.match(event.request)

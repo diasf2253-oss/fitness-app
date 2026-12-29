@@ -38,7 +38,7 @@ export const AREAS = {
     tabs: [
       { to: '/diet', label: 'areas.tabs.today', icon: 'today' },
       { to: '/diet/plan', label: 'areas.tabs.plan', icon: 'plan' },
-      { to: '/diet/nutrients', label: 'areas.tabs.nutrients', icon: 'nutrients' },
+      { to: '/diet/overview', label: 'areas.tabs.overview', icon: 'nutrients' },
       { to: '/diet/goal', label: 'areas.tabs.goal', icon: 'goal' },
     ],
     more: [],

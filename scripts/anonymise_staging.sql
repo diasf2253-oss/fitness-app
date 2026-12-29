@@ -30,7 +30,7 @@
 -- Plain SQL UPDATEs deliberately bypass the ORM's onupdate, so updated_at
 -- keeps its production values and sync/merge behaviour stays realistic.
 -- Needs Postgres 13+ (gen_random_uuid() is built in from 13) and the schema
--- at migration d3f5a7b9c1e2 or later (supabase_uid, nullable password_hash) —
+-- at migration d8f0b2c4e6a1 or later (food_entry) —
 -- copy_database runs `alembic upgrade head` first.
 
 BEGIN;
@@ -55,6 +55,11 @@ SET calories  = round((n.calories  * j.f)::numeric, 0),
     fat_g     = round((n.fat_g     * j.f)::numeric, 1)
 FROM (SELECT id, 0.95 + random() * 0.1 AS f FROM nutrition_day) j
 WHERE n.id = j.id;
+
+-- Food diary: names typed by the user go; amounts get the same jitter.
+UPDATE food_entry
+SET name  = CASE WHEN source IN ('quick', 'custom') THEN 'Food scrubbed for staging' ELSE name END,
+    grams = round((grams * (0.95 + random() * 0.1))::numeric, 1);
 
 -- Free text: scrub, don't NULL where the column is NOT NULL.
 UPDATE session      SET notes = NULL WHERE notes IS NOT NULL;

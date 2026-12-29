@@ -944,12 +944,8 @@
     },
     "track": {
       "title": "What did you eat?",
-      "day": "Day",
       "off": "Meal tracking is off in Settings: ticks are kept but don't count towards the day's nutrition.",
-      "offPlan": "Off-plan",
-      "addOffPlan": "+ Off-plan food",
-      "eaten": "{kcal} / {target} kcal · {p} g protein",
-      "offPlanShort": "today"
+      "offPlan": "Off-plan"
     },
     "proteinAria": "Protein, grams per kg of bodyweight",
     "goalLede": "Your calorie target nudges itself each week from how your weight is really moving.",
@@ -957,7 +953,6 @@
       "kcalLeft": "kcal left",
       "kcalOver": "kcal over",
       "proteinLeft": "protein left",
-      "empty": "Nothing logged yet today.",
       "makePlan": "Or follow a meal plan ›",
       "calories": "Calories",
       "protein": "Protein",
@@ -1391,7 +1386,8 @@
       "tracker": "Tracker",
       "split": "Split",
       "activity": "Activity",
-      "plan_item": "Plan item"
+      "plan_item": "Plan item",
+      "food_entry": "Food"
     },
     "fields": {
       "goal_kg_per_week": "weekly goal",
@@ -1409,7 +1405,10 @@
       "calories": "calories",
       "duration_min": "duration",
       "language": "language",
-      "rest_seconds": "rest time"
+      "rest_seconds": "rest time",
+      "grams": "weight",
+      "nutrients": "nutrition values",
+      "date": "date"
     },
     "fat_below_minimum": "Fat can't go below {min} g a day.",
     "unknown_food": "This plan uses a food that doesn't exist ({food})."
@@ -1496,8 +1495,82 @@
       "today": "Today",
       "calendar": "Calendar",
       "plan": "Plan",
-      "nutrients": "Nutrients",
+      "overview": "Overview",
       "goal": "Goal"
     }
+  },
+  "diary": {
+    "addFood": "Add food",
+    "addTo": "Add to {meal}",
+    "add": "Add",
+    "change": "Change",
+    "howMuch": "How much?",
+    "grams": "Weight (g)",
+    "mealLabel": "Meal",
+    "meal": {
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "dinner": "Dinner",
+      "snack": "Snack"
+    },
+    "search": "Search foods",
+    "recent": "Recent",
+    "scanTitle": "Scan barcode",
+    "quick": "Just numbers",
+    "ownFood": "My own food",
+    "quickName": "Quick entry",
+    "whatOptional": "What was it? (optional)",
+    "typedTotal": "Earlier total",
+    "serving": "1 serving",
+    "loadingFoods": "Loading more foods…",
+    "offlineFoods": "The full food list couldn't load. Connect once and it stays on this device.",
+    "noResults": "Nothing found. Try fewer words, or add your own food.",
+    "nothing": "Nothing logged on this day.",
+    "fromApple": "This total is from Apple Health. Food you add here replaces it.",
+    "day": "Day",
+    "dayBefore": "Day before",
+    "dayAfter": "Next day",
+    "inDiary": "This day's nutrition comes from your food diary.",
+    "openDiary": "See what you ate",
+    "credits": "Food data:",
+    "abridged": "abridged",
+    "scan": {
+      "aim": "Hold the barcode inside the frame",
+      "photo": "Take a photo instead",
+      "looking": "Looking it up…",
+      "unknown": "Barcode {code} isn't in the database.",
+      "noNumbers": "{food} is listed, but without its calories.",
+      "addYourself": "You can add it with “My own food”.",
+      "offline": "Couldn't reach Open Food Facts. Check your connection and scan again.",
+      "failed": "The barcode reader isn't loading. Still trying…",
+      "notInPhoto": "No barcode found in that photo.",
+      "notAllowed": "The camera isn't allowed. Allow it, or take a photo.",
+      "noCamera": "The camera didn't open. Take a photo instead.",
+      "photoFailed": "That photo couldn't be read. Try again."
+    },
+    "overview": {
+      "view": "Period",
+      "day": "One day",
+      "week": "7-day average",
+      "eaten": "Everything you ate",
+      "macros": "Calories and macros",
+      "tap": "Tap a row to see every food behind it.",
+      "known": "Known for {known} of {of} foods",
+      "unknown": "not listed",
+      "empty": "Nothing logged on this day. Add food on Today.",
+      "totalOnly": "{kcal} kcal · {p} g protein · {c} g carbs · {f} g fat",
+      "noFoods": "This day only has a total, so there are no foods to show."
+    },
+    "nutrient": {
+      "kcal": "Calories",
+      "protein_g": "Protein",
+      "carbs_g": "Carbs",
+      "fat_g": "Fat",
+      "fiber_g": "Fibre",
+      "sugar_g": "Sugar",
+      "sat_fat_g": "Saturated fat",
+      "sodium_mg": "Sodium"
+    },
+    "per100": "kcal per 100 g"
   }
 }

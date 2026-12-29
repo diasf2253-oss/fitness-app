@@ -469,6 +469,30 @@ class NutritionDay(UpdatedAtMixin, Base):
     source: Mapped[str] = mapped_column(String(50), default="manual")
 
 
+class FoodEntry(SyncMixin, Base):
+    """The food diary: one food eaten on one day (services/diet/diary.py).
+    `nutrients` is a copy of the food's values per 100 g, keys with their unit
+    ({"kcal": 389, "iron_mg": 4.7}); a missing key means unknown, not zero."""
+    __tablename__ = "food_entry"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    meal: Mapped[str] = mapped_column(String(20), nullable=False)   # breakfast | lunch | dinner | snack
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    grams: Mapped[float] = mapped_column(Float, nullable=False)
+    # library | custom | usda | bls | taco | off (Open Food Facts) | quick
+    # (just numbers) | typed (a day total entered before the diary was used)
+    source: Mapped[str] = mapped_column(String(20), nullable=False)
+    source_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    nutrients: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    # Kept as a marker so the delete reaches the user's other devices
+    deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
 # ---------------------------------------------------------------------------
 # Trackers (Phase 6) — the generic "track anything" system.
 # A tracker is anything with a name and a kind; one log per day each.

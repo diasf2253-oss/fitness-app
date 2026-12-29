@@ -4,12 +4,12 @@
  * quick-log sheet is the fast lane; this is the full form.
  */
 import React, { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { apiFetch } from '../../lib/api'
 import { ErrorBox } from '../ui/States'
 import { parseDecimal } from '../../lib/num'
 import { useT } from '../../i18n/I18nProvider'
 import { useAreas } from '../../areas/AreasContext'
-import { todayIso } from '../../local/api/util'
 import { HEALTH_DATA_CHANGED } from '../training/QuickLog'
 
 /**
@@ -74,10 +74,32 @@ function useRequired() {
  * One day's calories and macros, typed in by hand (Calendar and Diet · Today).
  * `pickDay` adds a date field, for when there's no Calendar to correct a past day on.
  */
-export function NutritionLog({ date: givenDate, pickDay = false }) {
+/** A day with logged foods or ticked meals is changed there: its total follows from the foods. */
+function DayFood({ date }) {
+  const { t } = useT()
+  const [logged, setLogged] = useState(null)
+  useEffect(() => {
+    let live = true
+    const load = () => Promise.all([apiFetch(`/api/diet/diary/${date}`), apiFetch(`/api/diet/log/${date}`)])
+      .then(([d, log]) => { if (live) setLogged(d.entries.length > 0 || (log.tracking && log.items.length > 0)) }).catch(() => { if (live) setLogged(false) })
+    load()
+    window.addEventListener(HEALTH_DATA_CHANGED, load)
+    return () => { live = false; window.removeEventListener(HEALTH_DATA_CHANGED, load) }
+  }, [date])
+  if (logged === null) return null
+  if (!logged) return <NutritionLog date={date} />
+  return (
+    <div className="card">
+      <h3 style={{ marginTop: 0 }}>{t('log.nutrition')}</h3>
+      <p className="muted">{t('diary.inDiary')}</p>
+      <Link to={`/diet/overview?date=${date}`}>{t('diary.openDiary')}</Link>
+    </div>
+  )
+}
+
+function NutritionLog({ date }) {
   const { t } = useT()
   const required = useRequired()
-  const [date, setDate] = useState(givenDate)
   const [calories, setCalories] = useState('')
   const [protein, setProtein] = useState('')
   const [carbs, setCarbs] = useState('')
@@ -96,10 +118,6 @@ export function NutritionLog({ date: givenDate, pickDay = false }) {
         }),
       })}
     >
-      {pickDay && (
-        <input type="date" aria-label={t('quickLog.day')} value={date} max={todayIso()}
-          onChange={e => e.target.value && setDate(e.target.value)} />
-      )}
       <div className="form-row">
         <Field label={t('log.caloriesKcal')}>
           <input type="number" inputMode="numeric" placeholder="2400"
@@ -216,7 +234,7 @@ export default function DayLog({ date }) {
         </div>
       </LogCard>
 
-      {areas.includes('diet') && <NutritionLog date={date} />}
+      {areas.includes('diet') && <DayFood date={date} />}
     </>
   )
 }

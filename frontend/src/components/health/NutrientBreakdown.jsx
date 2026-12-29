@@ -10,7 +10,7 @@ import { useT } from '../../i18n/I18nProvider'
 
 // Calm-palette mapping of the four RDA bands.
 // Legend text: nutrients.status.<band> in the message files.
-const STATUS = {
+export const STATUS = {
   low:          { color: 'var(--color-danger)' },
   slightly_low: { color: 'var(--color-warning)' },
   meets:        { color: 'var(--color-success)' },

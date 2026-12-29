@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState, Suspense, lazy } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { apiFetch } from './lib/api'
 import { AuthProvider, useAuth } from './auth/auth'
@@ -18,7 +18,7 @@ import Generator from './pages/Generator'
 import Report from './pages/Report'
 import DietToday from './pages/diet/DietToday'
 import DietPlan from './pages/diet/DietPlan'
-import DietNutrients from './pages/diet/DietNutrients'
+import DietOverview from './pages/diet/DietOverview'
 import DietGoal from './pages/diet/DietGoal'
 // Coach page killed per workbook H9 (grade D) — code kept at pages/Coach.jsx
 import Login from './pages/Login'
@@ -96,6 +96,9 @@ function ScrollToTop() {
 function LogRedirect() {
   return <Navigate to={`/calendar${useLocation().search}`} replace />
 }
+
+// Staging-only trial page; loaded on its own so nobody else downloads it
+const ScanTrial = lazy(() => import('./pages/ScanTrial'))
 
 /** Everything shown once the account is confirmed active. */
 function AuthedApp({ user }) {
@@ -180,10 +183,12 @@ function AuthedApp({ user }) {
 
             <Route path="/diet"           element={<DietToday />} />
             <Route path="/diet/plan"      element={<DietPlan />} />
-            <Route path="/diet/nutrients" element={<DietNutrients />} />
+            <Route path="/diet/overview"  element={<DietOverview />} />
+            <Route path="/diet/nutrients" element={<Navigate to="/diet/overview" replace />} />
             <Route path="/diet/goal"      element={<DietGoal />} />
 
             <Route path="/settings"       element={<Settings />} />
+            <Route path="/scan-trial"     element={<Suspense fallback={null}><ScanTrial /></Suspense>} />
             <Route path="/admin"          element={isAdmin ? <Admin /> : <Navigate to={home} replace />} />
             <Route path="/log"            element={<LogRedirect />} />
             <Route path="*"               element={<Navigate to={home} replace />} />

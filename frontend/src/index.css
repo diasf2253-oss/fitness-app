@@ -705,6 +705,23 @@ button.area-option[aria-current="true"]:hover {
 }
 .segmented button[aria-pressed="true"] { background: var(--color-primary); border-color: transparent; color: var(--color-on-primary); }
 
+/* ---- Camera scanner ---- */
+
+.scan-view { position: relative; aspect-ratio: 4 / 5; border-radius: var(--radius-lg); overflow: hidden; background: var(--color-bg); }
+.scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-frame {
+  position: absolute; inset: 0; margin: auto;
+  border: 2px solid var(--color-primary); border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--color-bg) 55%, transparent);
+}
+.scan-photo {
+  position: relative; display: grid; place-items: center; min-height: 44px; margin: 0;
+  border: 1px solid var(--color-border-str); border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  color: var(--color-text); font-weight: 600;
+}
+.scan-photo input { position: absolute; inset: 0; opacity: 0; min-height: 0; }
+
 /* ---- Main content area (above the floating nav) ---- */
 
 .main-content {
@@ -2018,3 +2035,40 @@ button.icon-btn svg { width: 16px; height: 16px; }
 }
 .ex-howto ol, .ex-howto ul { margin: 0.4rem 0 1rem; padding-left: 1.3rem; }
 .ex-howto li { margin-bottom: 0.4rem; line-height: 1.45; }
+
+/* ---- Food diary ---- */
+
+.day-nav { display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin-bottom: 1rem; }
+.day-nav-date { position: relative; min-width: 9rem; min-height: 44px; margin: 0; display: grid; place-items: center; color: var(--color-text); font-size: var(--text-base); font-weight: 600; }
+.day-nav-date input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; }
+.day-nav .icon-btn:disabled { opacity: 0.35; }
+.diary-add { width: 100%; }
+.diary-meal { margin-top: 1rem; }
+.diary-meal-head { display: flex; align-items: center; gap: 0.75rem; min-height: 40px; }
+.diary-meal-head h3 { flex: 1; margin: 0; font-size: var(--text-base); }
+button.food-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+  width: 100%; min-height: 44px; margin-top: 0.35rem; padding: 0.5rem 0.8rem;
+  border-radius: var(--radius); text-align: left; font-weight: 500;
+}
+.food-row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.food-row > :last-child { flex: 0 0 auto; font-size: var(--text-sm); }
+.add-ways { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.7rem 0; }
+.add-ways button { flex: 1 1 auto; padding: 0.5rem 0.7rem; font-size: var(--text-sm); }
+.portion-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+.portion-chips button { min-height: 38px; padding: 0.35rem 0.75rem; font-size: var(--text-sm); }
+button.sheet-back { min-height: 38px; padding: 0.3rem 0.9rem; margin-bottom: 0.8rem; font-size: var(--text-sm); }
+.sheet-heading { margin: 0.9rem 0 0.3rem; font-size: var(--text-sm); color: var(--color-muted); font-weight: 600; }
+
+/* Overview: a nutrient and the foods it came from */
+.source-row { border-bottom: 1px solid var(--color-border); padding: 0.65rem 0; }
+.source-row:last-child { border-bottom: 0; padding-bottom: 0; }
+button.source-toggle { display: grid; gap: 0.35rem; width: 100%; min-height: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; color: inherit; text-align: left; font-weight: 400; }
+.source-head { display: flex; justify-content: space-between; gap: 0.75rem; }
+.source-from { font-size: var(--text-sm); overflow-wrap: anywhere; }
+.source-hint { font-size: var(--text-sm); margin: 0 0 0.2rem; }
+.source-list { list-style: none; margin: 0.3rem 0 0; padding: 0; }
+.source-list li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.3rem 0; font-size: var(--text-sm); }
+.source-list li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.source-list li > :last-child { flex: 0 0 auto; }
+.per-100 { margin: 0; font-size: var(--text-sm); text-align: right; }

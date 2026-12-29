@@ -28,6 +28,7 @@
  * that keeps references intact.
  */
 import { db, getMeta, setMeta } from './db'
+import { clearEmptiedDays } from './api/diary'
 import { writeBlocked } from './weights'
 import { apiUrl } from '../lib/env'
 import { getAccessToken } from '../lib/supabase'
@@ -41,7 +42,7 @@ export const SYNC_COMPLETE_EVENT = 'local-sync-complete'
 // Bump when SYNC_TABLES widens: a device that last synced under a narrower
 // scope must do one full pull (since=null) to backfill the new tables —
 // its incremental cursor predates them.
-const SYNC_SCOPE_VERSION = 4
+const SYNC_SCOPE_VERSION = 5
 
 // table name -> { key, health } (health tables get source-precedence checks)
 const SYNC_TABLES = {
@@ -61,6 +62,7 @@ const SYNC_TABLES = {
   steps_log: { key: 'date', health: true },
   sleep_log: { key: 'date', health: true },
   nutrition_day: { key: 'date', health: true },
+  food_entry: { key: 'uuid' },
   settings: { key: 'singleton' },
 }
 
@@ -194,6 +196,7 @@ async function pullSince(since) {
   for (const name of Object.keys(SYNC_TABLES)) {   // parents before children
     if (body.tables[name]) applied += await applyTable(name, body.tables[name])
   }
+  if (body.tables.food_entry) await clearEmptiedDays(body.tables.food_entry)
   return { applied, serverTime: body.server_time }
 }
 

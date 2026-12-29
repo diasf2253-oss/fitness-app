@@ -13,8 +13,8 @@ import { LocalApiError, addDays, notFound, round, todayIso } from './util'
 import { DERIVED_SOURCES } from '../weights'
 import { effectiveTargets, trendExcludedSources, trendWeight } from '../goalTargets'
 import { isStagingBuild } from '../../lib/env'
-import { fatMinimumG, foodIndex, generate, totals } from '../mealPlan'
-import { upsertByDate } from './health'
+import { fatMinimumG, foodIndex, generate } from '../mealPlan'
+import { keepOldTicks, refreshDay } from './diary'
 
 const LOOKBACK_DAYS = 35
 const MICRO_AVG_DAYS = 7
@@ -175,6 +175,18 @@ function splitKey(key) {
   return [key, '']
 }
 
+/** Apple Health's keys end in _ug, the food files' in _mcg: one name per
+ *  nutrient, or one would overwrite the other. Unreadable values are left out. */
+export function canonicalMicros(micros) {
+  const out = {}
+  for (const [k, v] of Object.entries(micros || {})) {
+    if (v == null || !Number.isFinite(Number(v))) continue
+    const key = k.endsWith('_ug') ? `${k.slice(0, -3)}_mcg` : k
+    out[key] = (out[key] || 0) + Number(v)
+  }
+  return out
+}
+
 export function buildBreakdown(avgMicros, sex) {
   const female = (sex || 'male').toLowerCase().startsWith('f')
   const intakeMg = {}
@@ -215,7 +227,7 @@ const DEFAULTS = {
   calorie_floor: 1800, calorie_ceiling: null, last_adapted_week: null,
 }
 
-async function getSettings() {
+export async function getSettings() {
   const s = await db.settings.get(1)
   // A brand-new install (no row at all) starts on the defaults, ratios included.
   if (!s) return { ...DEFAULTS, goal_pct_per_week: -0.5, protein_g_per_kg: 2.0, id: 1 }
@@ -274,11 +286,8 @@ async function buildDiet(forceRecalc = false) {
   const recentNut = nutrition.filter(n => n.micros && Object.keys(n.micros).length).slice(-MICRO_AVG_DAYS)
   const sums = {}, counts = {}
   for (const n of recentNut) {
-    for (const [k, v] of Object.entries(n.micros || {})) {
-      if (v == null) continue
-      const num = Number(v)
-      if (!Number.isFinite(num)) continue
-      sums[k] = (sums[k] || 0) + num
+    for (const [k, v] of Object.entries(canonicalMicros(n.micros))) {
+      sums[k] = (sums[k] || 0) + v
       counts[k] = (counts[k] || 0) + 1
     }
   }
@@ -385,7 +394,6 @@ async function generatePlan(body = {}) {
 // ---------------------------------------------------------------------------
 
 export const MEAL_LOG_DAYS = 62
-const roundHalfUp = x => Math.floor(x + 0.5)
 
 function inWindow(dayIso) {
   const today = todayIso()
@@ -411,26 +419,12 @@ async function saveMealLog(dayIso, body = {}) {
   const hadItems = !!(log[dayIso]?.items?.length)
   log[dayIso] = { template_id: body.template_id ?? null, eaten: [...new Set(body.eaten || [])].sort((a, b) => a - b), items }
   const cutoff = addDays(todayIso(), -MEAL_LOG_DAYS)
+  if (trackingOn(s)) for (const [d, v] of Object.entries(log)) if (d < cutoff) await keepOldTicks(s, d, v.items)
   const kept = Object.fromEntries(Object.entries(log).filter(([d]) => d >= cutoff))
   const row = { ...(await db.settings.get(1)), id: 1, meal_log: kept, updated_at: nowIso(), _dirty: 1 }
   await db.settings.put(row)
 
-  if (trackingOn(s)) {
-    if (items.length) {
-      const t = totals(items, foods)
-      const micros = {}
-      for (const [k, v] of Object.entries(t.micros)) micros[k] = roundHalfUp(v * 1000) / 1000
-      micros.fiber_g = t.fiber_g
-      await upsertByDate('nutrition_day', dayIso, {
-        calories: t.kcal, protein_g: t.protein_g, carbs_g: t.carbs_g, fat_g: t.fat_g, micros,
-      }, 'manual')
-    } else if (hadItems) {
-      const existing = await db.nutrition_day.get(dayIso)
-      // Everything unticked: drop the plan's own manual row. (Deletes don't sync yet — no
-      // tombstones — so another device keeps its copy until it is next ticked there.)
-      if (existing && existing.source === 'manual') await db.nutrition_day.delete(dayIso)
-    }
-  }
+  if (trackingOn(s) && (items.length || hadItems)) await refreshDay({ ...s, meal_log: kept }, dayIso)
   return presentLog({ ...s, meal_log: kept }, dayIso)
 }
 

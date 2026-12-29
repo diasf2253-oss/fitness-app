@@ -944,12 +944,8 @@
     },
     "track": {
       "title": "O que você comeu?",
-      "day": "Dia",
       "off": "O registro de refeições está desligado nas Configurações: as marcações ficam salvas, mas não contam na nutrição do dia.",
-      "offPlan": "Fora do plano",
-      "addOffPlan": "+ Alimento fora do plano",
-      "eaten": "{kcal} / {target} kcal · {p} g de proteína",
-      "offPlanShort": "hoje"
+      "offPlan": "Fora do plano"
     },
     "proteinAria": "Proteína, gramas por kg de peso corporal",
     "goalLede": "Sua meta de calorias se ajusta toda semana conforme o seu peso realmente muda.",
@@ -957,7 +953,6 @@
       "kcalLeft": "kcal restantes",
       "kcalOver": "kcal acima",
       "proteinLeft": "proteína restante",
-      "empty": "Nada registrado hoje ainda.",
       "makePlan": "Ou siga um plano alimentar ›",
       "calories": "Calorias",
       "protein": "Proteína",
@@ -1391,7 +1386,8 @@
       "tracker": "Rastreador",
       "split": "Divisão",
       "activity": "Atividade",
-      "plan_item": "Item do plano"
+      "plan_item": "Item do plano",
+      "food_entry": "Alimento"
     },
     "fields": {
       "goal_kg_per_week": "objetivo semanal",
@@ -1409,7 +1405,10 @@
       "calories": "calorias",
       "duration_min": "duração",
       "language": "idioma",
-      "rest_seconds": "descanso"
+      "rest_seconds": "descanso",
+      "grams": "peso",
+      "nutrients": "valores nutricionais",
+      "date": "data"
     },
     "fat_below_minimum": "A gordura não pode ficar abaixo de {min} g por dia.",
     "unknown_food": "Este plano usa um alimento que não existe ({food})."
@@ -1496,8 +1495,82 @@
       "today": "Hoje",
       "calendar": "Calendário",
       "plan": "Plano",
-      "nutrients": "Nutrientes",
+      "overview": "Resumo",
       "goal": "Meta"
     }
+  },
+  "diary": {
+    "addFood": "Adicionar alimento",
+    "addTo": "Adicionar a {meal}",
+    "add": "Adicionar",
+    "change": "Alterar",
+    "howMuch": "Quanto?",
+    "grams": "Peso (g)",
+    "mealLabel": "Refeição",
+    "meal": {
+      "breakfast": "Café",
+      "lunch": "Almoço",
+      "dinner": "Jantar",
+      "snack": "Lanche"
+    },
+    "search": "Buscar alimentos",
+    "recent": "Recentes",
+    "scanTitle": "Ler código de barras",
+    "quick": "Só os números",
+    "ownFood": "Meu alimento",
+    "quickName": "Registro rápido",
+    "whatOptional": "O que era? (opcional)",
+    "typedTotal": "Total anterior",
+    "serving": "1 porção",
+    "loadingFoods": "Carregando mais alimentos…",
+    "offlineFoods": "A lista completa não carregou. Conecte-se uma vez e ela fica neste aparelho.",
+    "noResults": "Nada encontrado. Tente menos palavras ou crie seu alimento.",
+    "nothing": "Nada registrado neste dia.",
+    "fromApple": "Este total vem do Apple Health. O que você adicionar aqui o substitui.",
+    "day": "Dia",
+    "dayBefore": "Dia anterior",
+    "dayAfter": "Próximo dia",
+    "inDiary": "A nutrição deste dia vem do seu diário alimentar.",
+    "openDiary": "Ver o que você comeu",
+    "credits": "Dados dos alimentos:",
+    "abridged": "resumido",
+    "scan": {
+      "aim": "Mantenha o código dentro da moldura",
+      "photo": "Tirar uma foto",
+      "looking": "Procurando…",
+      "unknown": "O código {code} não está no banco de dados.",
+      "noNumbers": "{food} está na lista, mas sem as calorias.",
+      "addYourself": "Você pode criá-lo em “Meu alimento”.",
+      "offline": "Não foi possível acessar o Open Food Facts. Verifique a conexão e tente de novo.",
+      "failed": "O leitor não está carregando. Tentando de novo…",
+      "notInPhoto": "Nenhum código encontrado na foto.",
+      "notAllowed": "A câmera não está permitida. Permita o acesso ou tire uma foto.",
+      "noCamera": "A câmera não abriu. Tire uma foto.",
+      "photoFailed": "Não foi possível ler a foto. Tente de novo."
+    },
+    "overview": {
+      "view": "Período",
+      "day": "Um dia",
+      "week": "Média de 7 dias",
+      "eaten": "Tudo o que você comeu",
+      "macros": "Calorias e macros",
+      "tap": "Toque em uma linha para ver todos os alimentos.",
+      "known": "Conhecido para {known} de {of} alimentos",
+      "unknown": "não informado",
+      "empty": "Nada registrado neste dia. Adicione alimentos em Hoje.",
+      "totalOnly": "{kcal} kcal · {p} g de proteína · {c} g de carboidratos · {f} g de gordura",
+      "noFoods": "Este dia só tem um total, então não há alimentos para mostrar."
+    },
+    "nutrient": {
+      "kcal": "Calorias",
+      "protein_g": "Proteína",
+      "carbs_g": "Carboidratos",
+      "fat_g": "Gordura",
+      "fiber_g": "Fibras",
+      "sugar_g": "Açúcar",
+      "sat_fat_g": "Gordura saturada",
+      "sodium_mg": "Sódio"
+    },
+    "per100": "kcal por 100 g"
   }
 }
