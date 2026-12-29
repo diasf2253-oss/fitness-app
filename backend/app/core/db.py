@@ -6,6 +6,7 @@ regular request handlers share the same setup. Switching to Postgres later
 only requires changing DATABASE_URL in .env.
 """
 from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.core.config import settings
@@ -61,3 +62,30 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def get_or_create_user_row(db, model, user_id: int):
+    """
+    The one `model` row belonging to this user, created with defaults if absent
+    (for tables with a unique user_id: settings, streak_state). The caller commits.
+
+    A new account's first page load sends several requests at once, so two can
+    both find no row and both insert one; the database refuses the second. The
+    insert therefore runs in a savepoint (a transaction inside the transaction):
+    if it is refused, only the insert is undone, the session's other pending
+    changes stay, and we use the row the other request made.
+    """
+    query = db.query(model).filter(model.user_id == user_id)
+    row = query.first()
+    if row:
+        return row
+    try:
+        with db.begin_nested():
+            row = model(user_id=user_id)
+            db.add(row)
+        return row
+    except IntegrityError:
+        row = query.first()
+        if not row:   # refused for some other reason (e.g. no such user)
+            raise
+        return row

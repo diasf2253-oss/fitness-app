@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session as DBSession
 
 from pydantic import ValidationError
 
+from app.core.db import get_or_create_user_row
 from app.models import AppSettings, WeightLog
 from app.services.diet import goal_targets
 from app.services.diet.meal_plan import fat_minimum_g
@@ -39,8 +40,7 @@ def get_or_create_settings(db: DBSession, user_id: int) -> AppSettings:
     """Fetch this user's settings row, creating it with defaults if absent."""
     row = db.query(AppSettings).filter(AppSettings.user_id == user_id).first()
     if not row:
-        row = AppSettings(user_id=user_id)
-        db.add(row)
+        row = get_or_create_user_row(db, AppSettings, user_id)
         db.commit()
         db.refresh(row)
     return row
