@@ -22,6 +22,7 @@ from datetime import date
 
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.db import get_or_create_user_row
 from app.models import Activity, Session, SessionExercise, Set, StepsLog, StreakState
 from app.schemas import StreakOut
 from app.services.user_settings import get_or_create_settings
@@ -120,10 +121,7 @@ def streak_snapshot(db: DBSession, user_id: int) -> StreakOut:
     settings = get_or_create_settings(db, user_id)
     result = compute_streak(_active_dates(db, user_id), settings.streak_rest_gap)
 
-    state = db.query(StreakState).filter(StreakState.user_id == user_id).first()
-    if not state:
-        state = StreakState(user_id=user_id)
-        db.add(state)
+    state = get_or_create_user_row(db, StreakState, user_id)
     state.current_streak = result.current
     state.longest_streak = max(state.longest_streak or 0, result.longest)
     state.last_workout_date = result.last_workout_date
