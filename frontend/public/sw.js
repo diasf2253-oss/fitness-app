@@ -3,7 +3,8 @@
  *
  * Makes the installed PWA open and run with no server reachable. The key is
  * PRE-caching the app's code at install time: we fetch index.html, parse out
- * its hashed JS/CSS URLs, and cache them all up front. (The previous version
+ * its hashed JS/CSS URLs, add every page's own file (/precache.json, written by
+ * the build), and cache them all up front. (The previous version
  * only cached '/', so with the server off the page loaded but its JavaScript
  * bundle was missing → "load failed".) In local-first mode the data comes
  * from IndexedDB, so with the shell + code cached the app is fully standalone.
@@ -21,17 +22,35 @@
 // Must load before the fetch handler below (it answers /exercise-videos/ itself).
 importScripts('/sw-exercise-videos.js')
 
-const VERSION = 'tracker-1.0.24'
+const VERSION = 'tracker-1.0.26'
 
-// Exercise drawings + steps (public/exercise-media/, ~20 MB in all) are cached
+// How-to steps of the exercises (public/exercise-media/) are cached
 // as they are seen, in their own cache so a release doesn't throw them away.
 // The food databases (public/foods/) share it: their names carry a version.
 // Bump the number when REPDB_COMMIT changes in scripts/fetch-exercise-media.mjs.
-const MEDIA_CACHE = 'exercise-media-1'
+const MEDIA_CACHE = 'exercise-media-2'
+
+// The font (Inter, from Google): kept so text looks the same offline. This
+// address must be the one in index.html.
+const FONT_CACHE = 'fonts-1'
+const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap'
+const FONT_HOSTS = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com']
+
+// The style sheet lists one file per alphabet; our languages need the Latin ones.
+async function saveFont() {
+  const cache = await caches.open(FONT_CACHE)
+  const res = await fetch(FONT_CSS)
+  if (!res.ok) return
+  const css = await res.clone().text()
+  await cache.put(FONT_CSS, res)
+  const files = [...css.matchAll(/\/\* latin(?:-ext)? \*\/[^}]*?url\((https:[^)]+)\)/g)].map((m) => m[1])
+  await cache.addAll([...new Set(files)])
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION)
+    const font = saveFont().catch(() => { /* saved on a later visit instead */ })
     try {
       // Precache the shell + every hashed asset it references, so ONE online
       // visit makes the whole app launchable offline.
@@ -43,9 +62,13 @@ self.addEventListener('install', (event) => {
         urls.add(m[1])
       }
       await cache.addAll([...urls])
+      // The pages are files of their own (the build lists them, vite.config.js)
+      const list = await (await fetch('/precache.json', { cache: 'reload' })).json()
+      await cache.addAll(list.filter((u) => !urls.has(u)))
     } catch (e) {
       // Best-effort: the fetch handler still cache-fills on later online visits.
     }
+    await font
     await self.skipWaiting()
   })())
 })
@@ -53,7 +76,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys()
-    await Promise.all(keys.filter((k) => k !== VERSION && k !== MEDIA_CACHE && k !== EXERCISE_VIDEO_CACHE).map((k) => caches.delete(k)))
+    await Promise.all(keys.filter((k) => k !== VERSION && ![MEDIA_CACHE, FONT_CACHE, EXERCISE_VIDEO_CACHE].includes(k)).map((k) => caches.delete(k)))
     await self.clients.claim()
   })())
 })
@@ -91,6 +114,22 @@ self.addEventListener('fetch', (event) => {
         event.waitUntil(cache.put(event.request, resp.clone()))
       }
       return resp
+    })())
+    return
+  }
+
+  // The font: the saved copy first; the style sheet is refreshed behind it.
+  if (FONT_HOSTS.includes(url.origin)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(FONT_CACHE)
+      const hit = await cache.match(event.request, { ignoreVary: true })
+      const fresh = () => fetch(event.request).then(async (resp) => {
+        if (resp.ok) await cache.put(event.request, resp.clone())
+        return resp
+      })
+      if (!hit) return fresh()
+      if (url.origin === FONT_HOSTS[0]) event.waitUntil(fresh().catch(() => {}))
+      return hit
     })())
     return
   }

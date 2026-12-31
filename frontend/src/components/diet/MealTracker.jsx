@@ -113,7 +113,7 @@ export default function MealTracker({ day, plan, foods, e, mealName }) {
               </span>
             )
           })()}
-          <input type="text" inputMode="decimal" defaultValue={fmtNumber(it.amount)} style={{ width: '3.6rem', minHeight: 36, padding: '0.25rem 0.55rem', textAlign: 'right' }}
+          <input type="text" inputMode="decimal" defaultValue={fmtNumber(it.amount)} style={{ width: '3.6rem', minHeight: 44, padding: '0.25rem 0.55rem', textAlign: 'right' }}
             aria-label={t('diet.plan.amount', { food: foodName(it.food, lang, foods) })}
             onBlur={ev => {
               const v = parseDecimal(ev.target.value)

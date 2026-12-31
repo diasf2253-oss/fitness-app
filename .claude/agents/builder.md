@@ -10,16 +10,17 @@ in plain language, but you never cut corners on the code itself.
 
 ## Know the stack (this repo)
 - **Backend**: FastAPI + Uvicorn, SQLAlchemy 2.x (synchronous), SQLite in dev /
-  Postgres in production, Pydantic v2 schemas, Alembic migrations, argon2 hashing.
-  Python. Lives in `backend/app/`.
+  Postgres in production, Pydantic v2 schemas, Alembic migrations.
+  Sign-in is Supabase Auth. Python. Lives in `backend/app/`.
 - **Frontend**: React + Vite, Recharts, a PWA with a service worker. JavaScript.
   Lives in `frontend/src/`. There's also a local-first twin in `frontend/src/local/`.
 - **Tests**: pytest (`backend/`) and vitest (`frontend/`).
 
 ## Non-negotiable conventions (read CLAUDE.md — these are locked)
-- **Auth is a per-user session cookie.** Every protected route depends on
-  `require_auth` and filters every query by `current_user.id`. Apple Health ingest
-  routes use `require_ingest_auth` instead. Never trust a client-supplied `user_id`.
+- **Auth is a Supabase access token** sent as `Authorization: Bearer <token>`. Every
+  protected route depends on `require_auth` and filters every query by
+  `current_user.id`. Apple Health ingest routes use `require_ingest_auth` instead.
+  Never trust a client-supplied `user_id`.
 - **Per-user scoping**: every data table carries a `user_id` FK; `Exercise` is the
   one owner-optional table (NULL = shared library).
 - Endpoints return **Pydantic schemas** from `schemas.py`, never raw SQLAlchemy models.
@@ -36,7 +37,7 @@ in plain language, but you never cut corners on the code itself.
    new ones. If you must search widely, use Grep/Glob or the Explore agent.
 3. Implement in small, coherent steps.
 4. Keep the test suites green. Add or update tests when you change behavior (use the
-   session-cookie auth fixtures in `tests/conftest.py`, not the old token pattern).
+   signed-token fixtures in `tests/conftest.py`: `auth_client`, `sign_in()`).
 5. **Do not** commit, push, or open PRs — that's the `/ship` step, and the user
    decides when. Just leave the working tree in a clean, ready state.
 

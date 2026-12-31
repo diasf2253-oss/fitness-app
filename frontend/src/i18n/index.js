@@ -21,8 +21,6 @@
  */
 import { cloneElement, isValidElement } from 'react'
 import en from './en.json'
-import ptBR from './pt-BR.json'
-import de from './de.json'
 
 export const DEFAULT_LANGUAGE = 'en'
 /** Allowed languages, in picker order. `label` is each language's own name. */
@@ -31,12 +29,24 @@ export const LANGUAGES = [
   { code: 'pt-BR', label: 'Português (Brasil)' },
   { code: 'de', label: 'Deutsch' },
 ]
-export const MESSAGES = { en, 'pt-BR': ptBR, de }
+/** Loaded so far. English is always there (it is the fallback); the others are
+ *  files of their own, fetched when first needed. */
+export const MESSAGES = { en }
+const FILES = {
+  'pt-BR': () => import('./pt-BR.json'),
+  de: () => import('./de.json'),
+}
+
+/** Make a language's texts available. Rejects when its file can't be fetched. */
+export async function loadLanguage(code) {
+  const lang = normalizeLanguage(code)
+  if (!MESSAGES[lang]) MESSAGES[lang] = (await FILES[lang]()).default
+}
 const STORAGE_KEY = 'language'
 
 /** A known language code, or English for anything else (including NULL). */
 export function normalizeLanguage(code) {
-  return Object.prototype.hasOwnProperty.call(MESSAGES, code) ? code : DEFAULT_LANGUAGE
+  return LANGUAGES.some(l => l.code === code) ? code : DEFAULT_LANGUAGE
 }
 
 /** The language last used on this device (English if none / storage blocked). */
@@ -91,7 +101,7 @@ export function interpolate(text, vars) {
 /** Translate `key` into `lang`. */
 export function translate(lang, key, vars) {
   lang = normalizeLanguage(lang)
-  let value = lookup(MESSAGES[lang], key)
+  let value = lookup(MESSAGES[lang], key)   // undefined while its file loads
   if (value === undefined && lang !== DEFAULT_LANGUAGE) value = lookup(MESSAGES[DEFAULT_LANGUAGE], key)
   if (value === undefined) return key
   if (value !== null && typeof value === 'object') {
@@ -181,3 +191,5 @@ export function formatDate(lang, value, options = { month: 'short', day: 'numeri
 export const fmtNumber = (value, options) => formatNumber(current, value, options)
 export const fmtFixed = (value, digits) => formatFixed(current, value, digits)
 export const fmtDate = (value, options) => formatDate(current, value, options)
+/** "82.5 kg × 5" (how the API writes a set) with this language's decimals. */
+export const localSet = set => String(set ?? '').replace(/^\d+(\.\d+)?/, n => fmtNumber(n))

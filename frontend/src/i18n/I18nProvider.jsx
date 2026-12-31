@@ -9,10 +9,10 @@
  * a value that came *from* the account — it updates the screen and device
  * copy without saving it back.
  */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { apiFetch } from '../lib/api'
 import {
-  DEFAULT_LANGUAGE, formatDate, formatFixed, formatNumber, normalizeLanguage, readDeviceLanguage,
+  DEFAULT_LANGUAGE, MESSAGES, formatDate, formatFixed, formatNumber, loadLanguage, normalizeLanguage, readDeviceLanguage,
   setCurrentLanguage, translate, translateTerm, writeDeviceLanguage,
 } from './index'
 
@@ -35,6 +35,7 @@ const I18nContext = createContext(makeValue(DEFAULT_LANGUAGE, async () => true, 
 
 export function I18nProvider({ children }) {
   const [lang, setLang] = useState(readDeviceLanguage)
+  const wanted = useRef(lang)   // a later choice wins over one still loading
 
   // Keep plain (non-React) helpers and the page's lang attribute in step.
   setCurrentLanguage(lang)
@@ -43,7 +44,11 @@ export function I18nProvider({ children }) {
   const adoptLanguage = useCallback((code) => {
     const next = normalizeLanguage(code)
     writeDeviceLanguage(next)
-    setLang(next)
+    wanted.current = next
+    if (MESSAGES[next]) return setLang(next)
+    // Its texts first. If they can't be fetched (offline), English shows until
+    // the next start; dates and numbers already follow the choice.
+    loadLanguage(next).catch(() => {}).then(() => { if (wanted.current === next) setLang(next) })
   }, [])
 
   const setLanguage = useCallback(async (code) => {

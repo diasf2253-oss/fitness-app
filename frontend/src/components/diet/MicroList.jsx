@@ -39,6 +39,7 @@ export default function MicroList({ micros }) {
   return (
     <div>
       <button
+        className="tap" aria-expanded={open}
         onClick={() => setOpen(o => !o)}
         style={{
           background: 'transparent', boxShadow: 'none', color: 'var(--color-muted)',

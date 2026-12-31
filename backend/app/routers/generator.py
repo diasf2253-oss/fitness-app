@@ -34,6 +34,7 @@ def _exercises_by_group(db: DBSession, user_id: int) -> dict[str, list]:
     out: dict[str, list] = {}
     rows = db.query(Exercise).filter(
         Exercise.primary_muscle_group.isnot(None),
+        Exercise.is_archived.is_(False),   # deleted by the user, kept for its history
         # Core library + the user's own, not all ~700 (see CORE_EXERCISES).
         or_(
             and_(Exercise.user_id.is_(None), Exercise.name.in_(CORE_EXERCISES)),

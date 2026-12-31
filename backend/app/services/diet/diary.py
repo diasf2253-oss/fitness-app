@@ -26,6 +26,7 @@ from datetime import date, timedelta
 
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import local_today
 from app.models import AppSettings, FoodEntry, NutritionDay
 from app.schemas import FoodEntryIn, FoodEntryPatch, NutritionDayCreate
 from app.services.diet.meal_plan import food_index, round_half_up, totals
@@ -64,18 +65,22 @@ def _ticked(settings: AppSettings, day: date) -> list[dict]:
 
 
 def day_total(day: date, ticked: list[dict], entries: list[FoodEntry], foods: dict) -> NutritionDayCreate:
-    t = totals([it for it in ticked if it["food"] in foods], foods)
+    known = [it for it in ticked if it["food"] in foods]
+    t = totals(known, foods)
     micros = dict(t["micros"])
-    macros = {k: t[k] for k in MACROS}
+    # A macro no food of the day says anything about stays None: a day logged
+    # with calories only has unknown protein, not 0 g.
+    macros = {k: t[k] if known or k == "kcal" else None for k in MACROS}
     for e in entries:
         for k, v in _amounts(e).items():
             if k in macros:
-                macros[k] += v
+                macros[k] = (macros[k] or 0.0) + v
             else:
                 micros[k] = micros.get(k, 0.0) + v
-    macros = {k: round_half_up(v * 10) / 10 for k, v in macros.items()}
+    macros = {k: None if v is None else round_half_up(v * 10) / 10 for k, v in macros.items()}
     micros = {k: round_half_up(v * 1000) / 1000 for k, v in micros.items()}
-    micros["fiber_g"] = macros["fiber_g"]
+    if macros["fiber_g"] is not None:
+        micros["fiber_g"] = macros["fiber_g"]
     return NutritionDayCreate(
         date=day, calories=macros["kcal"], protein_g=macros["protein_g"], carbs_g=macros["carbs_g"],
         fat_g=macros["fat_g"], micros=micros, source="manual",
@@ -99,8 +104,9 @@ def _own_entry(db: DBSession, user_id: int, day: date, kind: str, **fields) -> N
 
 
 def _row_values(row) -> dict:
-    return {**(row.micros or {}), "kcal": row.calories, "protein_g": row.protein_g,
-            "carbs_g": row.carbs_g, "fat_g": row.fat_g}
+    values = {**(row.micros or {}), "kcal": row.calories, "protein_g": row.protein_g,
+              "carbs_g": row.carbs_g, "fat_g": row.fat_g}
+    return {k: v for k, v in values.items() if v is not None}
 
 
 def _empty_day(db: DBSession, user_id: int, day: date) -> None:
@@ -114,8 +120,8 @@ def _empty_day(db: DBSession, user_id: int, day: date) -> None:
         db.delete(row)
         return
     micros = dict(old.nutrients)
-    row.calories, row.protein_g = micros.pop("kcal"), micros.pop("protein_g")
-    row.carbs_g, row.fat_g = micros.pop("carbs_g"), micros.pop("fat_g")
+    row.calories, row.protein_g = micros.pop("kcal"), micros.pop("protein_g", None)
+    row.carbs_g, row.fat_g = micros.pop("carbs_g", None), micros.pop("fat_g", None)
     row.micros, row.source = micros, old.source_id
 
 
@@ -198,7 +204,7 @@ def recent_foods(db: DBSession, user_id: int) -> list[FoodEntry]:
         db.query(FoodEntry)
         .filter(FoodEntry.user_id == user_id, FoodEntry.deleted.is_(False),
                 FoodEntry.source.notin_(("quick", "typed")),
-                FoodEntry.date >= date.today() - timedelta(days=RECENT_DAYS))
+                FoodEntry.date >= local_today() - timedelta(days=RECENT_DAYS))
         .order_by(FoodEntry.created_at.desc()).all()
     )
     seen: dict[tuple, FoodEntry] = {}

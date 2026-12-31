@@ -1,0 +1,18 @@
+{
+  "_about": "Shared by tests/test_exercise_ranks.py and frontend/src/local/api/ranks.test.js. Bench: benchmark 1.25 x bodyweight 80 = score 1.0 at 100 kg.",
+  "cases": [
+    {"title": "a small new best gains LP into the next division", "in": {"name": "Barbell Bench Press", "group": "Chest", "equipment": "barbell", "previous_1rm": 100, "session_1rm": 101}, "out": {"ranked": true, "reason": null, "tier": "Gold", "division": "I", "lp": 11, "first_rank": false, "lp_gained": 22, "new_best": true, "percent_of_best": 101}},
+    {"title": "a promotion counts the whole ladder", "in": {"name": "Barbell Bench Press", "group": "Chest", "equipment": "barbell", "previous_1rm": 100, "session_1rm": 106}, "out": {"ranked": true, "tier": "Platinum", "division": "III", "lp": 15, "lp_gained": 126, "new_best": true, "percent_of_best": 106}},
+    {"title": "below the best: no LP, and the percentage", "in": {"name": "Barbell Bench Press", "group": "Chest", "equipment": "barbell", "previous_1rm": 100, "session_1rm": 96.9}, "out": {"ranked": true, "lp_gained": 0, "new_best": false, "percent_of_best": 96}},
+    {"title": "matching the best is 100 percent", "in": {"name": "Barbell Bench Press", "group": "Chest", "equipment": "barbell", "previous_1rm": 100, "session_1rm": 100}, "out": {"lp_gained": 0, "new_best": false, "percent_of_best": 100}},
+    {"title": "nothing ticked yet keeps the old rank", "in": {"name": "Barbell Bench Press", "group": "Chest", "equipment": "barbell", "previous_1rm": 100, "session_1rm": null}, "out": {"ranked": true, "tier": "Gold", "division": "II", "lp": 89, "lp_gained": 0, "new_best": false, "percent_of_best": null}},
+    {"title": "first time ever: a starting rank, not a gain", "in": {"name": "Barbell Bench Press", "group": "Chest", "equipment": "barbell", "previous_1rm": null, "session_1rm": 100}, "out": {"ranked": true, "first_rank": true, "lp_gained": null, "new_best": false, "percent_of_best": null}},
+    {"title": "never done", "in": {"name": "Barbell Bench Press", "group": "Chest", "equipment": "barbell", "previous_1rm": null, "session_1rm": null}, "out": {"ranked": false, "reason": "no_sets", "tier": null}},
+    {"title": "no weigh-in", "in": {"name": "Barbell Bench Press", "group": "Chest", "equipment": "barbell", "bodyweight": null, "previous_1rm": null, "session_1rm": 100}, "out": {"ranked": false, "reason": "no_bodyweight", "lp_gained": null}},
+    {"title": "imported bodyweight move", "in": {"name": "Push-Up", "group": "Chest", "equipment": "bodyweight", "media_slug": "push-up", "previous_1rm": 10, "session_1rm": 20}, "out": {"ranked": false, "reason": "bodyweight", "lp_gained": null, "new_best": true, "percent_of_best": 200}},
+    {"title": "imported band move", "in": {"name": "Banded Squat", "group": "Quads", "equipment": "band", "media_slug": "banded-squat", "previous_1rm": null, "session_1rm": null}, "out": {"ranked": false, "reason": "band"}},
+    {"title": "pull-up without added weight", "in": {"name": "Pull-Up", "group": "Back", "equipment": "bodyweight", "media_slug": "pull-up", "previous_1rm": null, "session_1rm": null}, "out": {"ranked": false, "reason": "added_weight"}},
+    {"title": "pull-up with added weight ranks", "in": {"name": "Pull-Up", "group": "Back", "equipment": "bodyweight", "media_slug": "pull-up", "previous_1rm": null, "session_1rm": 30}, "out": {"ranked": true, "reason": null, "first_rank": true}},
+    {"title": "stretch, cardio or forearms", "in": {"name": "Barbell Wrist Curl", "group": null, "equipment": "barbell", "media_slug": "barbell-wrist-curl", "previous_1rm": null, "session_1rm": 30}, "out": {"ranked": false, "reason": "no_muscle_group"}}
+  ]
+}

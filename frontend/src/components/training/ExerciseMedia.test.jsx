@@ -1,14 +1,13 @@
 // @vitest-environment jsdom
 import React from 'react'
-import { readFileSync } from 'node:fs'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ExerciseHowTo, ExerciseThumb, ExerciseCredits } from './ExerciseMedia'
 
 const squat = { name: 'Barbell Squat', media_slug: 'squat' }
-const dog = { name: 'Downward Dog', media_slug: 'downward-dog' }   // no clip: shows the drawing
+const dog = { name: 'Downward Dog', media_slug: 'downward-dog' }   // no clip
 const answer = info => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => info })))
-const INFO = { animated: true, steps: { en: ['Go down'], de: ['Runter'] }, tips: { en: ['Chest up'], de: [] } }
+const INFO = { steps: { en: ['Go down'], de: ['Runter'] }, tips: { en: ['Chest up'], de: [] } }
 
 beforeEach(() => {
   Element.prototype.animate = () => ({ cancel() {}, set onfinish(f) { f() } })   // jsdom has no Web Animations
@@ -25,10 +24,12 @@ describe('ExerciseThumb', () => {
     expect(await screen.findByText('Go down')).toBeTruthy()
     expect(screen.getByRole('dialog', { name: 'Barbell Squat' })).toBeTruthy()
   })
-  it('shows the clip\'s first frame, or the drawing without a clip', () => {
-    const src = ex => render(<ExerciseThumb exercise={ex} />).container.querySelector('img').getAttribute('src')
-    expect(src(squat)).toBe('/exercise-videos/barbell-squat-thumb.webp')
-    expect(src(dog)).toBe('/exercise-media/downward-dog.webp')
+  it('shows the clip\'s first frame, or a plain icon that still opens the steps', () => {
+    const show = ex => render(<ExerciseThumb exercise={ex} />).container
+    expect(show(squat).querySelector('img').getAttribute('src')).toBe('/exercise-videos/barbell-squat-thumb.webp')
+    const plain = show(dog)
+    expect(plain.querySelector('img')).toBeNull()
+    expect(plain.querySelector('button svg')).toBeTruthy()
   })
   it('is a plain placeholder for a custom exercise', () => {
     const { container } = render(<ExerciseThumb exercise={{ name: 'Mine', media_slug: null }} />)
@@ -53,32 +54,16 @@ describe('ExerciseHowTo', () => {
     const { container } = render(<ExerciseHowTo exercise={squat} />)
     await screen.findByText('Go down')
     expect(container.querySelector('video').getAttribute('src')).toBe('/exercise-videos/barbell-squat.mp4')
-    expect(container.querySelector('.ex-demo-peak')).toBeNull()
   })
-  it('starts the loop only once the second pose has loaded', async () => {
+  it('shows only the steps when there is no clip', async () => {
     const { container } = render(<ExerciseHowTo exercise={dog} />)
     await screen.findByText('Go down')
-    const peak = container.querySelector('.ex-demo-peak')
-    expect(peak.getAttribute('src')).toBe('/exercise-media/downward-dog-peak.webp')
-    expect(peak.classList.contains('playing')).toBe(false)
-    fireEvent.load(peak)
-    expect(peak.classList.contains('playing')).toBe(true)
+    expect(container.querySelector('img, video')).toBeNull()
   })
-  it('shows one still for a single-pose exercise', async () => {
-    answer({ ...INFO, animated: false })
-    const { container } = render(<ExerciseHowTo exercise={dog} />)
-    await screen.findByText('Go down')
-    expect(container.querySelectorAll('img')).toHaveLength(1)
-  })
-  it('says so when the steps cannot be loaded, and keeps the drawing', async () => {
+  it('says so when the steps cannot be loaded', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
-    const { container } = render(<ExerciseHowTo exercise={dog} />)
+    render(<ExerciseHowTo exercise={dog} />)
     await waitFor(() => expect(screen.getByText(/couldn't be loaded/)).toBeTruthy())
-    expect(container.querySelector('img')).toBeTruthy()
-  })
-  it('holds still when the device asks for reduced motion', () => {
-    const css = readFileSync('src/index.css', 'utf8')
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.ex-demo-peak\.playing \{ animation: none; \}/)
   })
 })
 

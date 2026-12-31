@@ -17,12 +17,13 @@ Routes:
   GET /api/stats/volume/weekly         — weekly training volume (kg × reps)
 """
 from collections import defaultdict
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import day_start, local_day, local_today
 from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import Exercise, Session, SessionExercise, Set, User
@@ -114,7 +115,7 @@ def exercise_history(
         if session.id not in by_session:
             by_session[session.id] = {
                 "session_id": session.id,
-                "date": session.started_at.date().isoformat(),
+                "date": local_day(session.started_at).isoformat(),
                 "sets": [],
             }
         by_session[session.id]["sets"].append(s)
@@ -163,7 +164,7 @@ def weekly_volume(
     # Aggregate by ISO year-week string, e.g. "2025-W01"
     by_week: dict[str, float] = defaultdict(float)
     for started_at, weight, reps in rows:
-        iso = started_at.isocalendar()
+        iso = local_day(started_at).isocalendar()
         key = f"{iso.year}-W{iso.week:02d}"
         by_week[key] += weight * reps
 
@@ -200,10 +201,10 @@ def sets_per_week(
     """Completed WORKING sets (not warm-ups) per primary muscle group per ISO
     week (Monday start), for the last N weeks, against each muscle's target
     range. Only the exercise's primary muscle group counts."""
-    today = date.today()
+    today = local_today()
     current_week = iso_week_start(today)
     first_week = current_week - timedelta(weeks=weeks - 1)
-    since = datetime.combine(first_week, time.min)
+    since = day_start(first_week)
 
     rows = (
         db.query(Session.started_at, Exercise.primary_muscle_group)
@@ -223,7 +224,7 @@ def sets_per_week(
     for started_at, group in rows:
         if not group:
             continue
-        counts[(iso_week_start(started_at.date()), group)] += 1
+        counts[(iso_week_start(local_day(started_at)), group)] += 1
 
     week_starts = [first_week + timedelta(weeks=i) for i in range(weeks)]
     targets = _resolved_targets(db, current_user.id)

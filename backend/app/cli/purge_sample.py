@@ -13,7 +13,7 @@ alone. It also removes the fictional workouts written by
 `app.cli.seed_sample`: sessions whose notes start with "[sample]", with their
 exercises and sets. Every other table is untouched.
 
-Phones: sync has no tombstones, so a phone that already pulled these rows
+Phones: these bulk deletes leave no tombstones, so a phone that already pulled these rows
 keeps showing them after a purge until its on-device copy is rebuilt.
 
 Usage:

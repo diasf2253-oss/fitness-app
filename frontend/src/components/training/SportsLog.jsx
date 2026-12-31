@@ -52,10 +52,10 @@ export default function SportsLog() {
           <WidgetLabel>{t('diet.activity.days')}</WidgetLabel>
         </div>
         <form onSubmit={addActivity} className="row" style={{ gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
-          <select value={actType} onChange={ev => setActType(ev.target.value)} style={{ width: 'auto', flex: '1 1 110px' }}>
+          <select aria-label={t('diet.activity.type')} value={actType} onChange={ev => setActType(ev.target.value)} style={{ width: 'auto', flex: '1 1 110px' }}>
             {ACTIVITY_TYPES.map(a => <option key={a} value={a}>{activityName(a)}</option>)}
           </select>
-          <input type="date" value={actDate} onChange={ev => setActDate(ev.target.value)} style={{ width: 'auto', flex: '1 1 130px' }} />
+          <input type="date" aria-label={t('diary.day')} value={actDate} onChange={ev => setActDate(ev.target.value)} style={{ width: 'auto', flex: '1 1 130px' }} />
           <input type="number" inputMode="numeric" min="1" value={actDur} onChange={ev => setActDur(ev.target.value)} aria-label={t('diet.activity.duration')} style={{ width: 'auto', flex: '1 1 70px' }} />
           <button type="submit" disabled={addingAct} style={{ flex: '0 0 auto' }}>{addingAct ? '…' : t('diet.activity.add')}</button>
         </form>
@@ -70,7 +70,7 @@ export default function SportsLog() {
               </div>
               <span className="tnum muted" style={{ fontSize: '0.82rem', marginRight: 10 }}>~{fmtNumber(a.calories_est)} kcal</span>
               <button className="secondary" onClick={() => delActivity(a.id)} aria-label={t('diet.activity.delete')}
-                style={{ minWidth: 32, minHeight: 32, padding: 0, borderRadius: '50%', fontSize: '1rem' }}>×</button>
+                style={{ minWidth: 44, padding: 0, borderRadius: '50%', fontSize: '1rem' }}>×</button>
             </div>
           ))
         )}

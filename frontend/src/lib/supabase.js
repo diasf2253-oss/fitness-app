@@ -17,7 +17,9 @@
  *   VITE_SUPABASE_PUBLISHABLE_KEY  the project's publishable (or legacy anon) key
  * Missing ⇒ `supabase` is null and the app shows a "login isn't set up" screen.
  */
-import { createClient } from '@supabase/supabase-js'
+// Only its sign-in part: the app never uses Supabase's database, storage or
+// realtime clients, and the whole package is several times the size.
+import { AuthClient } from '@supabase/auth-js'
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '')
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || ''
@@ -47,17 +49,24 @@ export const landing = readLandingFragment(
   typeof window === 'undefined' ? '' : window.location.hash,
 )
 
+/** Where the session is saved: the name supabase-js uses, so nobody who was
+ *  signed in before is signed out. Never change it. */
+export const sessionKey = url => `sb-${new URL(url).hostname.split('.')[0]}-auth-token`
+
 export const supabase = supabaseConfigured
-  ? createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: {
+  ? {
+      auth: new AuthClient({
+        url: `${SUPABASE_URL}/auth/v1`,
+        headers: { Authorization: `Bearer ${SUPABASE_KEY}`, apikey: SUPABASE_KEY },
+        storageKey: sessionKey(SUPABASE_URL),
         persistSession: true,      // stay signed in across launches of the phone app
         autoRefreshToken: true,    // renew the ~1-hour access token before it lapses
         detectSessionInUrl: true,  // finish Google / email-link sign-ins that land here
         // The default today, pinned on purpose: the admin's password-reset
         // links (made server-side) only work with the implicit flow.
         flowType: 'implicit',
-      },
-    })
+      }),
+    }
   : null
 
 /** The current access token, or null when nobody is signed in. Renews an

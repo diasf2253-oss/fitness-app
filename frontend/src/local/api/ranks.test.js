@@ -3,10 +3,11 @@
  * backend/tests/test_ranks.py one-for-one, so the JS ladder computes
  * exactly what the Python backend computes.
  */
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   COMMON_ANCHORS, STANDARDS, TIERS, computeRank, countsForRank, exerciseBenchmark,
-  isUnilateral, resolveConfig, tierLowers,
+  isUnilateral, resolveConfig, sessionRankEntry, tierLowers,
 } from './ranks'
 import { suggestMuscleGroup } from './muscles'
 
@@ -115,5 +116,14 @@ describe('countsForRank (mirrors exercise_library.counts_for_rank)', () => {
     expect(countsForRank(ex('Front Squat', 'barbell'))).toBe(true)
     expect(countsForRank(ex('Pull-Up', 'bodyweight'))).toBe(true)          // core library
     expect(countsForRank(ex('My Dip', 'bodyweight', null))).toBe(true)     // the user's own
+  })
+})
+
+describe('rank and LP of one workout (same cases as tests/test_exercise_ranks.py)', () => {
+  const { cases } = JSON.parse(readFileSync('../backend/tests/fixtures/session_rank_cases.json', 'utf8'))
+  it.each(cases)('$title', ({ in: input, out }) => {
+    const { previous_1rm: previous1rm, session_1rm: session1rm, ...rest } = input
+    const entry = sessionRankEntry({ bodyweight: 80, sex: 'male', cfg: resolveConfig(null), ...rest, previous1rm, session1rm })
+    expect(entry).toMatchObject(out)
   })
 })

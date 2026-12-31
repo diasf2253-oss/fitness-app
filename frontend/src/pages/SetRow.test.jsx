@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../lib/api', () => ({ apiFetch: vi.fn(() => Promise.resolve({})) }))
 
 import { apiFetch } from '../lib/api'
-import { SetRow } from './Workout'
+import { SetRow } from '../components/training/SetList'
 
 const SET = {
   id: 3, set_number: 1, weight_kg: 0, reps: 0, rpe: null, rir: null,

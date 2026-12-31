@@ -29,6 +29,22 @@ export function useExerciseRanks() {
   return ranks
 }
 
+/**
+ * A tier colour made readable as text: the dark ones (Wood, Bronze, Champion,
+ * Titan) are mixed with white until they stand out from a card. Emblems, borders and the
+ * body map keep the real colour.
+ */
+export function rankText(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return hex
+  const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+  const light = ([r, g, b]) => [r, g, b]
+    .map(v => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
+  let mixed = rgb
+  for (let w = 0.05; light(mixed) < 0.35 && w < 1; w += 0.05) mixed = rgb.map(v => Math.round(v + (255 - v) * w))
+  return `#${mixed.map(v => v.toString(16).padStart(2, '0')).join('')}`
+}
+
 /** Left-edge accent for an exercise card, tinted by rank (muted when unranked). */
 export function rankAccent(rank) {
   return { borderLeft: `4px solid ${rank?.color || 'var(--color-border)'}` }
@@ -42,7 +58,7 @@ export function RankBadge({ rank, style }) {
     <span
       className="badge"
       title={`${term('ranks.tiers', rank.tier)} ${rank.division} · ${rank.lp} LP`}
-      style={{ background: 'transparent', color: rank.color, borderColor: rank.color, ...style }}
+      style={{ background: 'transparent', color: rankText(rank.color), borderColor: rank.color, ...style }}
     >
       {term('ranks.tiers', rank.tier)} {rank.division}
     </span>

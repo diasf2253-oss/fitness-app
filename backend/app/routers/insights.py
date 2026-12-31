@@ -11,11 +11,12 @@ days; splits need ≥ MIN_SPLIT_N days on each side; constant series have
 no defined r and are skipped. The UI repeats the caveat that correlation
 is not causation.
 """
-from datetime import date, datetime, time, timedelta
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import day_start, local_day, local_today
 from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import NutritionDay, SleepLog, StepsLog, User, WeightLog
@@ -38,6 +39,7 @@ from app.services.insights import (
     period_metrics,
     tracker_map,
 )
+from app.services.user_settings import uncounted_weight_sources
 
 router = APIRouter(prefix="/api/insights", tags=["insights"])
 
@@ -52,7 +54,7 @@ def weekly_review(
     db: DBSession = Depends(get_db),
     current_user: User = Depends(require_auth),
 ):
-    today = date.today()
+    today = local_today()
     return WeeklyReviewOut(
         current=period_metrics(db, today - timedelta(days=6), today, current_user.id),
         previous=period_metrics(db, today - timedelta(days=13), today - timedelta(days=7), current_user.id),
@@ -68,7 +70,7 @@ def correlations(
     db: DBSession = Depends(get_db),
     current_user: User = Depends(require_auth),
 ):
-    today = date.today()
+    today = local_today()
     start = today - timedelta(days=WINDOW_DAYS - 1)
     user_id = current_user.id
 
@@ -77,9 +79,11 @@ def correlations(
     sleep_h = {r.date: round(r.asleep_minutes / 60, 2) for r in
                db.query(SleepLog).filter(SleepLog.user_id == user_id, SleepLog.date.between(start, today)).all()}
     calories = {r.date: r.calories for r in
-                db.query(NutritionDay).filter(NutritionDay.user_id == user_id, NutritionDay.date.between(start, today)).all()}
+                db.query(NutritionDay).filter(NutritionDay.user_id == user_id, NutritionDay.date >= start,
+                                                      NutritionDay.date < today).all()}
     weight = {r.date: r.weight_kg for r in
-              db.query(WeightLog).filter(WeightLog.user_id == user_id, WeightLog.date.between(start, today)).all()}
+              db.query(WeightLog).filter(WeightLog.user_id == user_id, WeightLog.date.between(start, today),
+                                                 WeightLog.source.notin_(uncounted_weight_sources())).all()}
 
     # Volume is zero-filled across the window: "did I train, and how much"
     # is the question, so rest days count as 0 rather than missing.
@@ -135,9 +139,9 @@ def correlations(
     # day with a session — volume can be zero (bodyweight work) and the
     # day still counts as trained.
     training_days = {
-        row.started_at.date()
+        local_day(row.started_at)
         for row in db.query(WorkoutSession.started_at)
-        .filter(WorkoutSession.user_id == user_id, WorkoutSession.started_at >= datetime.combine(start, time.min))
+        .filter(WorkoutSession.user_id == user_id, WorkoutSession.started_at >= day_start(start))
         .all()
     }
     splits: list[TrainingSplit] = []

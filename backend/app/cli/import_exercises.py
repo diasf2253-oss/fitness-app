@@ -122,12 +122,12 @@ def import_library(db, rows: list[LibraryExercise]) -> dict:
         db.add(row)
         touched.append(row)
         report["added"] += 1
-    # Phones ask for "rows newer than my last sync", but these rows only become
+    # Phones ask for "rows stored since my last sync", but these rows only become
     # visible at commit. A phone syncing in between would save a later cursor
     # and never see them, so date them a minute ahead: the next sync gets them.
     stamp = datetime.utcnow() + timedelta(minutes=1)
     for row in touched:
-        row.updated_at = stamp
+        row.updated_at = row.synced_at = stamp
     db.flush()
     return report
 

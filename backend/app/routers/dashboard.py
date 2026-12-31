@@ -13,11 +13,12 @@ GET /api/dashboard
 Training numbers reuse the Phase 1 stats logic (stats.session_summary)
 rather than reimplementing volume/PR math here.
 """
-from datetime import date, datetime, time, timedelta
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import day_start, local_day, local_today
 from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import NutritionDay, SleepLog, StepsLog, User, WeightLog
@@ -74,7 +75,7 @@ def get_dashboard(
     db: DBSession = Depends(get_db),
     current_user: User = Depends(require_auth),
 ):
-    today = date.today()
+    today = local_today()
     user_id = current_user.id
 
     # ---- Weight: 90-day series. Real weigh-ins show as-is; untracked days
@@ -137,7 +138,7 @@ def get_dashboard(
         date=today,
         logged=nut_row is not None,
         calories=nut_row.calories if nut_row else 0.0,
-        protein_g=nut_row.protein_g if nut_row else 0.0,
+        protein_g=nut_row.protein_g if nut_row else 0.0,   # None = unknown
         carbs_g=nut_row.carbs_g if nut_row else 0.0,
         fat_g=nut_row.fat_g if nut_row else 0.0,
         micros=(nut_row.micros or {}) if nut_row else {},
@@ -152,7 +153,7 @@ def get_dashboard(
     )
 
     # ---- Training: reuse Phase 1 session summaries for the last 7 days ----
-    week_start = datetime.combine(today - timedelta(days=6), time.min)
+    week_start = day_start(today - timedelta(days=6))
     week_sessions = (
         db.query(WorkoutSession)
         .filter(WorkoutSession.user_id == user_id, WorkoutSession.started_at >= week_start)
@@ -166,7 +167,7 @@ def get_dashboard(
         summary = session_summary(db, ws, current_user.id)
         week_volume += summary.total_volume_kg
         for pr in summary.prs_hit:
-            recent_prs.append(RecentPR(**pr.model_dump(), date=ws.started_at.date()))
+            recent_prs.append(RecentPR(**pr.model_dump(), date=local_day(ws.started_at)))
 
     training = DashboardTraining(
         week_volume_kg=round(week_volume, 1),

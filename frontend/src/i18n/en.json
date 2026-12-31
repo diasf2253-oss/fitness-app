@@ -247,6 +247,22 @@
     "areas": {
       "footer": "Switching an area off only hides it. Nothing is deleted, and you can switch it back on any time.",
       "last": "At least one area stays on"
+    },
+    "sync": {
+      "title": "Sync",
+      "allSent": "Everything on this device is saved online",
+      "unsent": {
+        "one": "{count} change not saved online yet",
+        "other": "{count} changes not saved online yet"
+      },
+      "last": "Last sync: {when}",
+      "never": "Not synced yet",
+      "now": "Sync now",
+      "busy": "Syncing…",
+      "refused": {
+        "one": "The server refused {count} entry. It stays on this device and is tried again.",
+        "other": "The server refused {count} entries. They stay on this device and are tried again."
+      }
     }
   },
   "units": {
@@ -486,7 +502,15 @@
       "titan": "Titan",
       "olympian": "Olympian"
     },
-    "unranked": "Unranked"
+    "unranked": "Unranked",
+    "reason": {
+      "bodyweight": "Bodyweight exercise: not ranked",
+      "band": "Band exercise: not ranked",
+      "added_weight": "Ranks once you add weight",
+      "no_muscle_group": "Not a ranked type of exercise",
+      "no_bodyweight": "Log your bodyweight to get a rank",
+      "no_sets": "Finish a weighted set to get a rank"
+    }
   },
   "nutrients": {
     "vitamin_a": "Vitamin A",
@@ -633,7 +657,13 @@
     "complete": "Rest complete",
     "nextSet": "Time to start your next set.",
     "pause": "Pause timer",
-    "resume": "Resume timer"
+    "resume": "Resume timer",
+    "rest": "Rest",
+    "paused": "Paused",
+    "pauseShort": "Pause",
+    "resumeShort": "Resume",
+    "skip": "Skip",
+    "dismiss": "Close"
   },
   "picker": {
     "newTitle": "New exercise",
@@ -786,7 +816,8 @@
       "empty": "No sessions logged in the last 14 days.",
       "line": "{date} · {n} min",
       "delete": "Delete session",
-      "note": "Burn is an estimate (METs). It doesn’t move your target directly — the weekly trend already captures it, so adding it on top would double-count."
+      "note": "Burn is an estimate (METs). It doesn’t move your target directly — the weekly trend already captures it, so adding it on top would double-count.",
+      "type": "Type of sport"
     },
     "fatMin": "At least {n} g",
     "plan": {
@@ -983,7 +1014,9 @@
       "workouts": "Workouts",
       "sports": "Sports",
       "muscles": "Muscles"
-    }
+    },
+    "older": "Show older workouts",
+    "editSets": "Edit sets"
   },
   "sets": {
     "warmup": "Warm-up",
@@ -1043,7 +1076,14 @@
       "title": "Finish this workout?",
       "message": "It will be saved to your history.",
       "confirm": "Finish workout",
-      "button": "Finish"
+      "button": "Finish",
+      "untickedTitle": {
+        "one": "{count} set isn't ticked",
+        "other": "{count} sets aren't ticked"
+      },
+      "untickedMessage": "You typed in the reps but didn't tick them off. Unticked sets don't count for volume, records or ranks.",
+      "tickAndFinish": "Tick them and finish",
+      "leaveOut": "Finish without them"
     },
     "discard": {
       "title": "Discard this workout?",
@@ -1069,7 +1109,12 @@
       "repsAria": "Reps",
       "markIncomplete": "Mark set incomplete",
       "markComplete": "Mark set complete",
-      "delete": "Delete set"
+      "delete": "Delete set",
+      "needReps": "Enter the reps first, then tick the set.",
+      "deleted": "Deleted {set}",
+      "undo": "Undo",
+      "isWarmup": "Set {n}, warm-up. Tap to make it a working set.",
+      "isWorking": "Set {n}. Tap to make it a warm-up."
     },
     "summary": {
       "title": "Workout {em}",
@@ -1081,6 +1126,15 @@
       "prev": "prev {value}",
       "noPrs": "No new records this session — showing up is the win.",
       "viewHistory": "View history"
+    },
+    "lp": {
+      "now": "{n} LP",
+      "gain": "+{n} LP",
+      "first": "First rank",
+      "newBest": "New best",
+      "percent": "{n}% of your best",
+      "total": "LP gained",
+      "why": "LP rises when a set beats your best ever for that exercise."
     }
   },
   "prsLong": {
@@ -1093,23 +1147,21 @@
     "deleteConfirm": "Delete routine",
     "deleteSplitTitle": "Delete the split \"{name}\"?",
     "deleteSplitMessage": {
-      "one": "Its {count} day is kept — it just becomes ungrouped.",
-      "other": "Its {count} days are kept — they just become ungrouped."
+      "one": "Its {count} day is kept: it just isn't in a split any more.",
+      "other": "Its {count} days are kept: they just aren't in a split any more."
     },
     "deleteSplitConfirm": "Delete split",
-    "splits": "Splits",
     "exercises": "Exercises",
     "newSplit": "+ New split",
-    "noSplits": "No splits yet. Create one — or start from a ready-made split.",
+    "noSplits": "No routines yet. Create one, or start from a ready-made split.",
     "days": {
       "one": "{count} day",
       "other": "{count} days"
     },
     "open": "Open",
     "deleteSplitAria": "Delete split {name}",
-    "ungrouped": "Ungrouped",
-    "ungroupedNote": "Routines that aren’t in a split yet.",
-    "backSplits": "‹ Splits",
+    "ungrouped": "Not in a split",
+    "backSplits": "‹ Routines",
     "newRoutine": "+ New routine",
     "noRoutines": "No routines in this split yet. Create one to get started.",
     "exerciseCount": {
@@ -1138,7 +1190,14 @@
     "setReps": "Set {n} reps",
     "setRir": "Set {n} RIR",
     "removeSet": "Remove set {n}",
-    "save": "Save routine"
+    "save": "Save routine",
+    "title": "Routines",
+    "openWorkoutTitle": "\"{name}\" is still open",
+    "openWorkoutMessage": "Only one workout can run at a time.",
+    "openWorkoutContinue": "Continue the open workout",
+    "openWorkoutFinish": "Finish it and start {name}",
+    "rest": "Rest in seconds (empty = your default, {n} s)",
+    "restAria": "Rest after a set of {name}, in seconds"
   },
   "exercises": {
     "title": "Exercise library",
@@ -1154,7 +1213,8 @@
     "newTitle": "New custom exercise",
     "name": "Name",
     "notes": "Notes (optional)",
-    "create": "Create exercise"
+    "create": "Create exercise",
+    "deletedName": "Deleted exercise"
   },
   "exDetail": {
     "prsTitle": "Personal records",
@@ -1460,7 +1520,8 @@
     "status": {
       "under": "under",
       "over": "over"
-    }
+    },
+    "proteinUnknown": "- Protein: not known for any logged day"
   },
   "goalFmt": {
     "pct": "{pct}% a week",
@@ -1572,5 +1633,10 @@
       "sodium_mg": "Sodium"
     },
     "per100": "kcal per 100 g"
+  },
+  "crash": {
+    "title": "This screen ran into a problem",
+    "message": "Your data is safe. Reloading usually fixes it.",
+    "reload": "Reload"
   }
 }

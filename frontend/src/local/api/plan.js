@@ -3,7 +3,7 @@
  * (Coach *proposals* stay online-only; checking off and hand-editing the
  * plan works fully offline.)
  */
-import { db, newUuid, nowIso } from '../db'
+import { db, newUuid, nowIso, removeRows } from '../db'
 import { LocalApiError, notFound } from './util'
 
 const PLAN_CATEGORIES = ['workout', 'study', 'task', 'meal', 'other']
@@ -65,7 +65,7 @@ export const planRoutes = [
     handler: async (m) => {
       const item = await db.plan_item.get(m[1])
       if (!item) throw notFound('Plan item')
-      await db.plan_item.delete(m[1])
+      await removeRows('plan_item', [m[1]])
       return null
     },
   },

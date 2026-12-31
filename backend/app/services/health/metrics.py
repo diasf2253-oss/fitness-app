@@ -149,7 +149,7 @@ def upsert_nutrition_partial(
     created = row is None
     if created:
         row = NutritionDay(
-            user_id=user_id, date=day, calories=0.0, protein_g=0.0, carbs_g=0.0, fat_g=0.0,
+            user_id=user_id, date=day, calories=0.0,
             source=source,
         )
         db.add(row)

@@ -7,6 +7,7 @@ import { db, newUuid, nowIso } from '../db'
 import { MUSCLE_GROUPS, resolvedVolumeTargets } from './muscles'
 import { CORE_EXERCISES } from './coreExercises'
 import { LocalApiError } from './util'
+import { removeRoutine } from './workout'
 
 const stamp = (row) => ({ ...row, updated_at: nowIso(), _dirty: 1 })
 
@@ -176,7 +177,7 @@ async function settingsRow() {
 export async function exercisesByGroup() {
   const out = {}
   for (const ex of await db.exercise.toArray()) {
-    if (!ex.primary_muscle_group) continue
+    if (!ex.primary_muscle_group || ex.is_archived) continue
     if (!ex.is_custom && !CORE_EXERCISES.has(ex.name)) continue
     ;(out[ex.primary_muscle_group] ||= []).push({ id: ex.uuid, name: ex.name })
   }
@@ -227,9 +228,7 @@ async function apply(body) {
   const old = (await db.routine.toArray()).filter(r => r.source === 'generated')
   const replaced = old.length
   for (const r of old) {
-    const res = await db.routine_exercise.where('routine_uuid').equals(r.uuid).toArray()
-    for (const re of res) await db.routine_exercise.delete(re.uuid)
-    await db.routine.delete(r.uuid)
+    await removeRoutine(r.uuid)
   }
 
   const created = []

@@ -4,6 +4,9 @@ import { useT } from '../../i18n/I18nProvider'
 import { apiFetch } from '../../lib/api'
 import { HEALTH_DATA_CHANGED } from '../training/QuickLog'
 
+/** Whole grams, or a dash when the food logged that day didn't say. */
+const grams = v => (v == null ? '–' : Math.round(v))
+
 /** Everything recorded on one day, minus the areas that are switched off. */
 export default function DayDetail({ date, children }) {
   const { t, fmtNumber, fmtDate } = useT()
@@ -70,8 +73,8 @@ export default function DayDetail({ date, children }) {
           {nutrition && (
             <Row label={t('day.intake')}>
               {t('day.macros', {
-                kcal: fmtNumber(Math.round(nutrition.calories)), p: Math.round(nutrition.protein_g),
-                c: Math.round(nutrition.carbs_g), f: Math.round(nutrition.fat_g),
+                kcal: fmtNumber(Math.round(nutrition.calories)), p: grams(nutrition.protein_g),
+                c: grams(nutrition.carbs_g), f: grams(nutrition.fat_g),
               })}
             </Row>
           )}

@@ -31,10 +31,21 @@ const ocrFiles = {
   },
 }
 
+// Every code file of the build, for the service worker (public/sw.js) to save
+// at install: the pages are loaded one by one, and must all work offline.
+const precacheList = {
+  name: 'precache-list',
+  generateBundle(_options, bundle) {
+    const files = Object.keys(bundle).filter(f => /^assets\/.*\.(js|css|woff2)$/.test(f)).map(f => `/${f}`)
+    this.emitFile({ type: 'asset', fileName: 'precache.json', source: JSON.stringify(files) })
+  },
+}
+
 // Proxy /api calls to the FastAPI backend during development.
 // In production, you'd configure your reverse proxy (nginx, etc.) instead.
 export default defineConfig({
-  plugins: [react(), ocrFiles],
+  plugins: [react(), ocrFiles, precacheList],
+  test: { setupFiles: './src/testSetup.js' },
   server: {
     host: true, // bind to 0.0.0.0 so phone on same WiFi can reach the dev server
     // PORT lets a harness (e.g. Claude Code's preview) assign a free port

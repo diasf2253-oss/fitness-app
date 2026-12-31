@@ -1,12 +1,13 @@
 /**
  * How an exercise is done: our own animated clip where there is one
- * (ExerciseVideo.jsx), otherwise RepDB's drawing (https://repdb.co), plus
- * RepDB's how-to steps.
+ * (ExerciseVideo.jsx), plus RepDB's how-to steps (https://repdb.co). An
+ * exercise without a clip shows a plain icon in lists and just the steps in
+ * its sheet: RepDB's own drawings are not used (owner's ruling, Dec 2026 —
+ * their light-blue style clashed with the clips).
  *
- * RepDB's files live in /exercise-media/, downloaded at build time by
+ * The steps live in /exercise-media/, downloaded at build time by
  * scripts/fetch-exercise-media.mjs and found through `exercise.media_slug`.
- * Custom exercises have none, and any file can be missing offline: everything
- * here falls back to a quiet placeholder.
+ * Custom exercises have none, and any file can be missing offline.
  *
  * Both RepDB and MoveKit (names and muscles behind the clips) ask for a visible
  * credit — keep <ExerciseCredits /> on screen in the library and in Settings.
@@ -17,7 +18,7 @@ import ExerciseVideo from './ExerciseVideo'
 import { videoFor } from '../../lib/exerciseVideos'
 import { useT } from '../../i18n/I18nProvider'
 
-const mediaUrl = (slug, suffix) => `/exercise-media/${encodeURIComponent(slug)}${suffix}`
+const stepsUrl = slug => `/exercise-media/${encodeURIComponent(slug)}.json`
 
 function Placeholder() {
   return (
@@ -28,7 +29,7 @@ function Placeholder() {
 }
 
 /**
- * Small still: the clip's first frame, or the drawing. Tapping it opens the how-to sheet; `decorative` makes
+ * Small still: the clip's first frame, or a plain icon. Tapping it opens the how-to sheet; `decorative` makes
  * it a plain picture, for use inside something that is already a button.
  */
 export function ExerciseThumb({ exercise, decorative = false }) {
@@ -39,8 +40,8 @@ export function ExerciseThumb({ exercise, decorative = false }) {
   useEffect(() => setFailed(false), [slug])
 
   const clip = videoFor(slug)
-  const picture = slug && !failed
-    ? <img src={clip ? `/exercise-videos/${clip}-thumb.webp` : mediaUrl(slug, '.webp')} alt="" width="48" height="48" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+  const picture = clip && !failed
+    ? <img src={`/exercise-videos/${clip}-thumb.webp`} alt="" width="48" height="48" loading="lazy" decoding="async" onError={() => setFailed(true)} />
     : <Placeholder />
   if (decorative || !slug) return <span className="ex-thumb">{picture}</span>
   return (
@@ -57,29 +58,7 @@ export function ExerciseThumb({ exercise, decorative = false }) {
   )
 }
 
-/** Large drawing. With two poses it fades between them (CSS, and still when
- *  the device asks for reduced motion). */
-export function ExerciseDemo({ exercise, animated }) {
-  const { t } = useT()
-  const [failed, setFailed] = useState(false)
-  const [peakReady, setPeakReady] = useState(false)
-  const slug = exercise.media_slug
-  if (failed) return null
-  return (
-    <div className="ex-demo">
-      <img src={mediaUrl(slug, '.webp')} alt={t('exMedia.alt', { name: exercise.name })} width="512" height="512" onError={() => setFailed(true)} />
-      {animated && (
-        <img
-          src={mediaUrl(slug, '-peak.webp')} alt="" width="512" height="512"
-          className={peakReady ? 'ex-demo-peak playing' : 'ex-demo-peak'}
-          onLoad={() => setPeakReady(true)}
-        />
-      )}
-    </div>
-  )
-}
-
-/** Clip or drawing + steps + tips for one library exercise. */
+/** Clip + steps + tips for one library exercise. */
 export function ExerciseHowTo({ exercise }) {
   const { t, lang } = useT()
   const [info, setInfo] = useState(null)
@@ -90,7 +69,7 @@ export function ExerciseHowTo({ exercise }) {
     let live = true
     setInfo(null)
     setFailed(false)
-    fetch(mediaUrl(slug, '.json'))
+    fetch(stepsUrl(slug))
       .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() })
       .then(data => { if (live) setInfo(data) })
       .catch(() => { if (live) setFailed(true) })
@@ -102,9 +81,7 @@ export function ExerciseHowTo({ exercise }) {
   const tips = info?.tips[lang] || info?.tips.en || []
   return (
     <div className="ex-howto">
-      <ExerciseVideo exercise={exercise}>
-        <ExerciseDemo key={slug} exercise={exercise} animated={!!info?.animated} />
-      </ExerciseVideo>
+      <ExerciseVideo exercise={exercise} />
       {failed && <p className="muted">{t('exMedia.noSteps')}</p>}
       {steps.length > 0 && (
         <>
@@ -122,7 +99,7 @@ export function ExerciseHowTo({ exercise }) {
   )
 }
 
-/** The credits both licences require: RepDB's drawings and steps, and
+/** The credits both licences require: RepDB's steps, and
  *  MoveKit's exercise data (CC BY 4.0), which our clips were made from. */
 export function ExerciseCredits() {
   const { t } = useT()

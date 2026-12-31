@@ -63,11 +63,11 @@ export default function SetsPerMuscle() {
       </div>
 
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-        <button className="secondary" disabled={wkIdx === 0} onClick={() => setWkIdx(i => i - 1)} aria-label={t('insights.sets.prev')} style={{ minWidth: 36, padding: '0.3rem 0.6rem' }}>‹</button>
+        <button className="secondary" disabled={wkIdx === 0} onClick={() => setWkIdx(i => i - 1)} aria-label={t('insights.sets.prev')} style={{ minWidth: 44, padding: '0.3rem 0.6rem' }}>‹</button>
         <span className="muted tnum" style={{ fontSize: '0.82rem' }}>
           {t('insights.sets.week', { date: fmtWeekCommencing(week.week_start) })}{week.is_current ? t('insights.sets.thisWeek') : ''}
         </span>
-        <button className="secondary" disabled={wkIdx === data.weeks.length - 1} onClick={() => setWkIdx(i => i + 1)} aria-label={t('insights.sets.next')} style={{ minWidth: 36, padding: '0.3rem 0.6rem' }}>›</button>
+        <button className="secondary" disabled={wkIdx === data.weeks.length - 1} onClick={() => setWkIdx(i => i + 1)} aria-label={t('insights.sets.next')} style={{ minWidth: 44, padding: '0.3rem 0.6rem' }}>›</button>
       </div>
 
       {groups.map(m => {

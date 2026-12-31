@@ -5,6 +5,8 @@ import App from './App'
 import './index.css'
 import { isLocalFirst } from './local/mode'
 import { syncShared } from './local/sync'
+import { loadLanguage, readDeviceLanguage } from './i18n'
+import ErrorBoundary from './components/ui/ErrorBoundary'
 import { installUnlockListeners, preload } from './lib/audio'
 
 // Link-based onboarding via URL params, then strip them so they aren't left
@@ -32,13 +34,28 @@ import { installUnlockListeners, preload } from './lib/audio'
   }
 })()
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </React.StrictMode>
-)
+// A page's file can be gone after an update (its name changes with every
+// release): loading the app again gets the current ones. Once, not in a loop.
+window.addEventListener('vite:preloadError', () => {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('reloaded_at') || 0) < 60000) return
+    sessionStorage.setItem('reloaded_at', String(Date.now()))
+  } catch { return }   // can't remember it: don't risk a loop
+  window.location.reload()
+})
+
+// This device's language first, or the first screen would flash in English
+loadLanguage(readDeviceLanguage()).catch(() => {}).then(() => {
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </ErrorBoundary>
+    </React.StrictMode>
+  )
+})
 
 // Register the service worker (versioned offline app shell) — makes the
 // installed PWA open and work with no server reachable. PRODUCTION BUILDS

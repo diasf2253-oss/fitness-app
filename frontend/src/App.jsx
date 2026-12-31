@@ -4,32 +4,15 @@ import { apiFetch } from './lib/api'
 import { AuthProvider, useAuth } from './auth/auth'
 import { ConfirmHost } from './components/ui/ConfirmSheet'
 import { QuickLogHost } from './components/training/QuickLog'
-import HealthToday from './pages/HealthToday'
-import Calendar from './pages/Calendar'
-import Workout from './pages/Workout'
-import Routines from './pages/Routines'
-import Exercises from './pages/Exercises'
-import History from './pages/History'
-import ExerciseDetail from './pages/ExerciseDetail'
-import Settings from './pages/Settings'
-import Insights from './pages/Insights'
-import Ranks from './pages/Ranks'
-import Generator from './pages/Generator'
-import Report from './pages/Report'
-import DietToday from './pages/diet/DietToday'
-import DietPlan from './pages/diet/DietPlan'
-import DietOverview from './pages/diet/DietOverview'
-import DietGoal from './pages/diet/DietGoal'
 // Coach page killed per workbook H9 (grade D) — code kept at pages/Coach.jsx
 import Login from './pages/Login'
 import Join from './pages/Join'
 import FinishJoin from './pages/FinishJoin'
 import SetNewPassword from './pages/SetNewPassword'
 import AccountStatus from './pages/AccountStatus'
-import Admin from './pages/Admin'
-import Onboarding from './components/Onboarding'
 import Tour, { TourContext } from './components/onboarding/Tour'
 import { TOUR_DONE_PAYLOAD, shouldShowTour } from './components/onboarding/tourLogic'
+import ErrorBoundary from './components/ui/ErrorBoundary'
 import StagingBadge from './components/StagingBadge'
 import { Loading } from './components/ui/States'
 import { isLocalFirst } from './local/mode'
@@ -97,8 +80,42 @@ function LogRedirect() {
   return <Navigate to={`/calendar${useLocation().search}`} replace />
 }
 
-// Staging-only trial page; loaded on its own so nobody else downloads it
-const ScanTrial = lazy(() => import('./pages/ScanTrial'))
+/**
+ * Each page is its own file, so the app opens without waiting for all of them.
+ * Once it is up and idle, the rest is fetched too (preloadPages): changing
+ * page stays instant. Offline, the service worker has them all (public/sw.js).
+ */
+const pages = []
+function page(load) {
+  pages.push(load)
+  return lazy(load)
+}
+const HealthToday = page(() => import('./pages/HealthToday'))
+const Calendar = page(() => import('./pages/Calendar'))
+const Insights = page(() => import('./pages/Insights'))
+const Report = page(() => import('./pages/Report'))
+const Workout = page(() => import('./pages/Workout'))
+const Routines = page(() => import('./pages/Routines'))
+const History = page(() => import('./pages/History'))
+const Ranks = page(() => import('./pages/Ranks'))
+const Generator = page(() => import('./pages/Generator'))
+const Exercises = page(() => import('./pages/Exercises'))
+const ExerciseDetail = page(() => import('./pages/ExerciseDetail'))
+const DietToday = page(() => import('./pages/diet/DietToday'))
+const DietPlan = page(() => import('./pages/diet/DietPlan'))
+const DietOverview = page(() => import('./pages/diet/DietOverview'))
+const DietGoal = page(() => import('./pages/diet/DietGoal'))
+const Settings = page(() => import('./pages/Settings'))
+// Rarely or never needed: not fetched ahead
+const Onboarding = lazy(() => import('./components/Onboarding'))
+const Admin = lazy(() => import('./pages/Admin'))
+const ScanTrial = lazy(() => import('./pages/ScanTrial'))   // staging only
+
+function preloadPages() {
+  const start = () => pages.forEach(load => load().catch(() => {}))   // retried when opened
+  if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 5000 })
+  else setTimeout(start, 1500)
+}
 
 /** Everything shown once the account is confirmed active. */
 function AuthedApp({ user }) {
@@ -112,6 +129,8 @@ function AuthedApp({ user }) {
   const { adoptLanguage, setLanguage } = useT()
   const { areas, known, area, setAreas } = useAreas()
   const { pathname } = useLocation()
+
+  useEffect(preloadPages, [])
 
   useEffect(() => {
     apiFetch('/api/settings')
@@ -145,7 +164,9 @@ function AuthedApp({ user }) {
       <>
         <StagingBadge />
         {/* The intro saves tour_seen: false, so the tour follows it. */}
-        <Onboarding onDone={on => { if (on) setAreas(on); setOnboarded(true); setTouring(true) }} />
+        <Suspense fallback={<Loading />}>
+          <Onboarding onDone={on => { if (on) setAreas(on); setOnboarded(true); setTouring(true) }} />
+        </Suspense>
       </>
     )
   }
@@ -167,6 +188,9 @@ function AuthedApp({ user }) {
         <TopBar area={area} />
         <HealthSyncBanner />
         {pageArea && !areas.includes(pageArea) ? <Navigate to={home} replace /> : (
+          // One page crashing leaves the navigation usable; another page clears it
+          <ErrorBoundary key={pathname}>
+          <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/health"         element={<HealthToday />} />
             <Route path="/calendar"       element={<Calendar />} />
@@ -188,11 +212,13 @@ function AuthedApp({ user }) {
             <Route path="/diet/goal"      element={<DietGoal />} />
 
             <Route path="/settings"       element={<Settings />} />
-            <Route path="/scan-trial"     element={<Suspense fallback={null}><ScanTrial /></Suspense>} />
+            <Route path="/scan-trial"     element={<ScanTrial />} />
             <Route path="/admin"          element={isAdmin ? <Admin /> : <Navigate to={home} replace />} />
             <Route path="/log"            element={<LogRedirect />} />
             <Route path="*"               element={<Navigate to={home} replace />} />
           </Routes>
+          </Suspense>
+          </ErrorBoundary>
         )}
       </div>
 

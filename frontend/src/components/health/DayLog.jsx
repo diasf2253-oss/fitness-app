@@ -70,6 +70,27 @@ function useRequired() {
   }
 }
 
+/** What is already saved for the day (/api/day), or null while loading. */
+function useSavedDay(date) {
+  const [saved, setSaved] = useState(null)
+  useEffect(() => {
+    let live = true
+    setSaved(null)
+    apiFetch(`/api/day/${date}`).then(d => { if (live) setSaved(d || {}) }).catch(() => { if (live) setSaved({}) })
+    return () => { live = false }
+  }, [date])
+  return saved
+}
+
+/** A text field that shows the saved value until something is typed. */
+function usePrefilled(saved, date) {
+  const [typed, setTyped] = useState({ date, value: null })
+  const value = typed.date === date ? typed.value : null
+  return [value ?? (saved == null ? '' : String(saved)), v => setTyped({ date, value: v })]
+}
+
+const hours = minutes => (minutes == null ? null : Math.round(minutes / 60 * 100) / 100)
+
 /**
  * One day's calories and macros, typed in by hand (Calendar and Diet · Today).
  * `pickDay` adds a date field, for when there's no Calendar to correct a past day on.
@@ -100,10 +121,11 @@ function DayFood({ date }) {
 function NutritionLog({ date }) {
   const { t } = useT()
   const required = useRequired()
-  const [calories, setCalories] = useState('')
-  const [protein, setProtein] = useState('')
-  const [carbs, setCarbs] = useState('')
-  const [fat, setFat] = useState('')
+  const saved = useSavedDay(date)?.nutrition
+  const [calories, setCalories] = usePrefilled(saved?.calories, date)
+  const [protein, setProtein] = usePrefilled(saved?.protein_g, date)
+  const [carbs, setCarbs] = usePrefilled(saved?.carbs_g, date)
+  const [fat, setFat] = usePrefilled(saved?.fat_g, date)
   return (
     <LogCard
       title={t('log.nutrition')}
@@ -112,29 +134,30 @@ function NutritionLog({ date }) {
         body: JSON.stringify({
           date,
           calories: required(calories, 'calories'),
-          protein_g: required(protein, 'protein'),
-          carbs_g: required(carbs, 'carbs'),
-          fat_g: required(fat, 'fat'),
+          // Left empty = unknown, which is saved as unknown, not as 0
+          protein_g: parseDecimal(protein),
+          carbs_g: parseDecimal(carbs),
+          fat_g: parseDecimal(fat),
         }),
       })}
     >
       <div className="form-row">
         <Field label={t('log.caloriesKcal')}>
-          <input type="number" inputMode="numeric" placeholder="2400"
+          <input type="text" inputMode="decimal" placeholder="2400"
             value={calories} onChange={e => setCalories(e.target.value)} />
         </Field>
         <Field label={t('log.proteinG')}>
-          <input type="number" inputMode="numeric" placeholder="180"
+          <input type="text" inputMode="decimal" placeholder="180"
             value={protein} onChange={e => setProtein(e.target.value)} />
         </Field>
       </div>
       <div className="form-row">
         <Field label={t('log.carbsG')}>
-          <input type="number" inputMode="numeric" placeholder="250"
+          <input type="text" inputMode="decimal" placeholder="250"
             value={carbs} onChange={e => setCarbs(e.target.value)} />
         </Field>
         <Field label={t('log.fatG')}>
-          <input type="number" inputMode="numeric" placeholder="80"
+          <input type="text" inputMode="decimal" placeholder="80"
             value={fat} onChange={e => setFat(e.target.value)} />
         </Field>
       </div>
@@ -148,9 +171,10 @@ export default function DayLog({ date }) {
   const required = useRequired()
   const [weight, setWeight] = useState('')
   const [weightEstimated, setWeightEstimated] = useState(false)
-  const [steps, setSteps] = useState('')
-  const [asleepH, setAsleepH] = useState('')
-  const [inBedH, setInBedH] = useState('')
+  const saved = useSavedDay(date)
+  const [steps, setSteps] = usePrefilled(saved?.steps, date)
+  const [asleepH, setAsleepH] = usePrefilled(hours(saved?.sleep?.asleep_minutes), date)
+  const [inBedH, setInBedH] = usePrefilled(hours(saved?.sleep?.in_bed_minutes), date)
 
   // Prefill the weight field with the day's real reading, or — for a day
   // never tracked — an interpolated estimate flagged as such. Refetches when

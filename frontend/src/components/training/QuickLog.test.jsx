@@ -24,10 +24,11 @@ beforeEach(() => {
   estimate = { weight_kg: 81.4, estimated: false }
   apiFetch.mockReset()
   apiFetch.mockImplementation(path =>
-    path.startsWith('/api/health/weight/estimate') ? Promise.resolve(estimate) : Promise.resolve({}))
+    Promise.resolve(path.startsWith('/api/health/weight/estimate') ? estimate : path.startsWith('/api/day/') ? day : {}))
 })
 afterEach(cleanup)
 
+const day = {}   // what /api/day answers
 const renderForm = (props = {}) =>
   render(<MemoryRouter><QuickLogForm onDone={() => {}} {...props} /></MemoryRouter>)
 
@@ -78,9 +79,27 @@ describe('QuickLogForm', () => {
     expect(posts()[0]).toEqual(['/api/health/steps', { date: localIso(-1), steps: 10432 }])
   })
 
+  it('sleep starts empty, and an untouched night is never saved', async () => {
+    renderForm({ initialMetric: 'sleep' })
+    fireEvent.click(screen.getByRole('button', { name: 'Save sleep' }))
+    expect(screen.getByRole('alert').textContent).toBeTruthy()
+    expect(posts()).toHaveLength(0)
+  })
+
+  it('shows the steps and sleep already saved for the day', async () => {
+    Object.assign(day, { steps: 8123, sleep: { asleep_minutes: 425 } })
+    renderForm({ initialMetric: 'sleep' })
+    await waitFor(() => expect(screen.getByLabelText('Hours asleep').value).toBe('7'))
+    expect(screen.getByLabelText('Minutes asleep').value).toBe('05')
+    fireEvent.click(screen.getByRole('tab', { name: 'Steps' }))
+    expect(screen.getByLabelText('Steps').value).toBe('8123')
+    for (const k of Object.keys(day)) delete day[k]
+  })
+
   it('sleep 7 h 30 m posts 450 minutes', async () => {
     renderForm({ initialMetric: 'sleep' })
-    fireEvent.click(screen.getByRole('button', { name: 'Save sleep' }))   // defaults 7h 30m
+    fireEvent.click(screen.getByLabelText(/Increase sleep/))   // from empty: a usual night
+    fireEvent.click(screen.getByRole('button', { name: 'Save sleep' }))
     await waitFor(() => expect(posts()).toHaveLength(1))
     expect(posts()[0]).toEqual(['/api/health/sleep', { date: localIso(0), asleep_minutes: 450, in_bed_minutes: 450 }])
   })

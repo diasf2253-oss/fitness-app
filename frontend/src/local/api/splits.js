@@ -6,7 +6,7 @@
  * ungrouped. Deleting a split detaches its routines rather than deleting them
  * — training history must never disappear with a bit of organisation.
  */
-import { db, newUuid, nowIso } from '../db'
+import { db, newUuid, nowIso, removeRows } from '../db'
 import { LocalApiError, notFound } from './util'
 
 const stamp = (row) => ({ ...row, updated_at: nowIso(), _dirty: 1 })
@@ -68,7 +68,7 @@ async function buildFromTemplate(split, key) {
       await db.routine_exercise.put(stamp({
         uuid: newUuid(), routine_uuid: routine.uuid, exercise_uuid: ex.uuid,
         position, target_sets: sets, target_rep_low: 8, target_rep_high: 12,
-        rest_seconds: 120, target_rir: null, planned_sets: null,
+        rest_seconds: null, target_rir: null, planned_sets: null,
       }))
       position += 1
     }
@@ -116,7 +116,7 @@ async function deleteSplit(uuid) {
   for (const r of routines) {
     await db.routine.put(stamp({ ...r, split_uuid: null }))
   }
-  await db.split.delete(uuid)
+  await removeRows('split', [uuid])
   return null
 }
 

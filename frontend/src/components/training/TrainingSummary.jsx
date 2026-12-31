@@ -42,7 +42,7 @@ export default function TrainingSummary() {
                 <span style={{ fontSize: '0.9rem' }}>{pr.exercise_name}</span>
                 <span className="muted" style={{ fontSize: '0.75rem', marginLeft: 6 }}>{term('prs', pr.kind)}</span>
               </div>
-              <span className="text-success tnum" style={{ fontWeight: 600, fontSize: '0.9rem' }}>{pr.value}</span>
+              <span className="text-success tnum" style={{ fontWeight: 600, fontSize: '0.9rem' }}>{fmtNumber(pr.value)}</span>
             </div>
           ))}
         </>

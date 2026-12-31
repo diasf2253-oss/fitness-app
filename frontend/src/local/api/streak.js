@@ -8,7 +8,7 @@
  * it), so `longest` is the longest chain in history under the current gap.
  */
 import { db } from '../db'
-import { todayIso } from './util'
+import { localDay, todayIso } from './util'
 
 const DEFAULT_REST_GAP = 1
 
@@ -31,7 +31,7 @@ async function workoutDates() {
     ses.filter(se => workingSeUuids.has(se.uuid)).map(se => se.session_uuid)
   )
   for (const s of await db.session.toArray()) {
-    if (workingSessionUuids.has(s.uuid)) days.add(s.started_at.slice(0, 10))
+    if (workingSessionUuids.has(s.uuid)) days.add(localDay(s.started_at))
   }
   return days
 }

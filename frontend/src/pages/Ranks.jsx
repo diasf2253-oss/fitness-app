@@ -14,6 +14,8 @@ import { IMG_W, IMG_H, MUSCLE_SHAPES } from '../data/muscleShapes'
 import { detectRankUp } from '../lib/rankSignature'
 import { playRankUp } from '../lib/audio'
 import { useT } from '../i18n/I18nProvider'
+import { localSet } from '../i18n'
+import { rankText } from '../components/training/RankBadge'
 
 // Persisted promotion score — compared on each Ranks load to fire the rank-up
 // cue exactly when the ladder actually climbs (device-local; not synced data).
@@ -81,11 +83,11 @@ function TierBadge({ color, tier, division, lp }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: 4, padding: '0.15rem 0.6rem 0.15rem 0.3rem',
-      borderRadius: 999, background: `${color}22`, border: `1px solid ${color}`, color,
+      borderRadius: 999, background: `${color}22`, border: `1px solid ${color}`, color: rankText(color),
       fontSize: '0.8rem', fontWeight: 600,
     }}>
       <RankEmblem tier={tier} division={division} color={color} size={22} />
-      {term('ranks.tiers', tier)} {division}{lp != null && <span style={{ opacity: 0.85, fontWeight: 400 }}>{t('ranksPage.lp', { n: lp })}</span>}
+      {term('ranks.tiers', tier)} {division}{lp != null && <span style={{ fontWeight: 400 }}>{t('ranksPage.lp', { n: lp })}</span>}
     </span>
   )
 }
@@ -117,7 +119,7 @@ function BodyPartCard({ bp, needBodyweight }) {
   }
   return (
     <>
-      <div className="rank-card-title" style={{ color: bp.color }}>
+      <div className="rank-card-title" style={{ color: rankText(bp.color) }}>
         {term('ranks.tiers', bp.tier)} {bp.division} {t('ranksPage.lp', { n: bp.lp })}
       </div>
       <div className="rank-card-sub">{term('muscles', bp.muscle)} · {t('ranksPage.avgAcross', { count: bp.n_exercises })}</div>
@@ -155,7 +157,7 @@ function OverallCard({ overall, bodyParts, needBodyweight }) {
   const unranked = bodyParts.filter(b => !b.ranked && b.tracked !== false).length
   return (
     <>
-      <div className="rank-card-title" style={{ color: overall.color }}>
+      <div className="rank-card-title" style={{ color: rankText(overall.color) }}>
         {term('ranks.tiers', overall.tier)} {overall.division} {t('ranksPage.lp', { n: overall.lp })}
       </div>
       <div className="rank-card-sub">{t('ranksPage.average', { count: overall.n })}</div>
@@ -166,7 +168,7 @@ function OverallCard({ overall, bodyParts, needBodyweight }) {
           <li key={p.muscle}>
             <RankEmblem tier={p.tier} division={p.division} color={p.color} size={22} />
             <span>{term('muscles', p.muscle)}</span>
-            <span style={{ color: p.color, fontWeight: 600 }}>{term('ranks.tiers', p.tier)} {p.division}</span>
+            <span style={{ color: rankText(p.color), fontWeight: 600 }}>{term('ranks.tiers', p.tier)} {p.division}</span>
           </li>
         ))}
       </ul>
@@ -222,7 +224,7 @@ export default function Ranks() {
 
       {data && (
         <>
-          {data.note && <p className="muted" style={{ marginBottom: '1rem' }}>{data.note.startsWith('Log your bodyweight') ? t('ranksPage.needBodyweight') : data.note}</p>}
+          {data.note && overall && <p className="muted" style={{ marginBottom: '1rem' }}>{data.note.startsWith('Log your bodyweight') ? t('ranksPage.needBodyweight') : data.note}</p>}
 
           {/* Overall rank hero */}
           <div className="card rank-hero" style={overall ? { '--rank-color': overall.color } : undefined}>
@@ -232,13 +234,13 @@ export default function Ranks() {
             </RankSpotlight>
             <div>
               <WidgetLabel>{t('ranksPage.overall')}</WidgetLabel>
-              <div className="rank-hero-title" style={{ color: overall?.color }}>
+              <div className="rank-hero-title" style={{ color: rankText(overall?.color) }}>
                 {overall ? `${term('ranks.tiers', overall.tier)} ${overall.division}` : t('ranks.unranked')}
               </div>
               <p className="muted" style={{ fontSize: '0.8rem' }}>
                 {overall
                   ? t('ranksPage.average', { count: overall.n })
-                  : t('ranksPage.firstRank')}
+                  : t(data.bodyweight ? 'ranksPage.firstRank' : 'ranksPage.needBodyweight')}
               </p>
             </div>
           </div>
@@ -323,7 +325,7 @@ export default function Ranks() {
                       {bp.exercises.map(ex => (
                         <div key={ex.exercise_name} className="row" style={{ alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                           <span style={{ flex: 1, fontSize: '0.85rem' }}>{ex.exercise_name}</span>
-                          <span className="muted tnum" style={{ fontSize: '0.75rem' }}>{t('ranksPage.e1rmLine', { n: fmtNumber(ex.best_1rm), set: ex.best_set })}</span>
+                          <span className="muted tnum" style={{ fontSize: '0.75rem' }}>{t('ranksPage.e1rmLine', { n: fmtNumber(ex.best_1rm), set: localSet(ex.best_set) })}</span>
                           <TierBadge color={ex.color} tier={ex.tier} division={ex.division} lp={ex.lp} />
                         </div>
                       ))}

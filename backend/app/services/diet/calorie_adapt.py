@@ -66,9 +66,10 @@ def estimate_maintenance(
 ) -> float | None:
     """Rough maintenance (kcal/day) from intake minus the weight-trend energy,
     used ONLY as the adaptive ceiling — never to set the target. Returns None
-    when data is too thin or the fit is implausible."""
+    when data is too thin or the fit is implausible. Today's intake never
+    counts: the day isn't over."""
     start = today - timedelta(days=_MAINTENANCE_WINDOW)
-    intakes = [k for d, k in intake_by_date.items() if start <= d <= today and k and k > 0]
+    intakes = [k for d, k in intake_by_date.items() if start <= d < today and k and k > 0]
     if len(intakes) < _MAINTENANCE_MIN_POINTS:
         return None
     pts = [((d - start).days, kg) for d, kg in weight_by_date.items() if start <= d <= today]

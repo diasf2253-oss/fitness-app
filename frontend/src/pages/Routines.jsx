@@ -24,8 +24,8 @@ export default function Routines() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [editing, setEditing] = useState(null)   // routine being edited, or 'new'
-  // Which split is open. null = the split chooser; 'ungrouped' = the bucket of
-  // routines that belong to no split (e.g. generated ones).
+  // Which split is open. null = the first level: the splits, then the routines
+  // that belong to none (e.g. generated ones).
   const [openSplit, setOpenSplit] = useState(null)
   const [creatingSplit, setCreatingSplit] = useState(false)
   const navigate = useNavigate()
@@ -70,6 +70,21 @@ export default function Routines() {
   // Start a workout from a routine: create a session, then go to /workout
   async function startWorkout(routine) {
     try {
+      // One workout at a time: a second open one would hide the first
+      const open = await apiFetch('/api/sessions/active')
+      if (open) {
+        const answer = await confirmAction({
+          title: t('routines.openWorkoutTitle', { name: open.name }),
+          message: t('routines.openWorkoutMessage'),
+          confirmLabel: t('routines.openWorkoutContinue'),
+          altLabel: t('routines.openWorkoutFinish', { name: routine.name }),
+        })
+        if (!answer) return
+        if (answer !== 'alt') return navigate('/workout', { state: { sessionId: open.id } })
+        await apiFetch(`/api/sessions/${open.id}`, {
+          method: 'PATCH', body: JSON.stringify({ ended_at: endOf(open) }),
+        })
+      }
       const session = await apiFetch('/api/sessions', {
         method: 'POST',
         body: JSON.stringify({ name: routine.name, routine_id: routine.id }),
@@ -84,7 +99,7 @@ export default function Routines() {
     return (
       <RoutineEditor
         routine={editing === 'new' ? null : editing}
-        splitId={openSplit && openSplit !== 'ungrouped' ? openSplit.id : null}
+        splitId={openSplit?.id ?? null}
         onSaved={() => { setEditing(null); load() }}
         onCancel={() => setEditing(null)}
       />
@@ -92,21 +107,25 @@ export default function Routines() {
   }
 
   const ungrouped = routines.filter(r => r.split_id == null)
+  const routineCard = r => (
+    <RoutineCard key={r.id} routine={r} onStart={() => startWorkout(r)} onEdit={() => setEditing(r)} onDelete={() => handleDelete(r.id)} />
+  )
 
   // ---- Level 1: choose a split -------------------------------------------
   if (!openSplit) {
     return (
       <div className="page">
         <div className="row">
-          <h1>{t('routines.splits')}</h1>
+          <h1>{t('routines.title')}</h1>
           <span className="spacer" />
           <Link to="/exercises"><button className="secondary">{t('routines.exercises')}</button></Link>
         </div>
 
-        <button onClick={() => setCreatingSplit(true)} style={{ width: '100%', marginBottom: '1rem' }}>
-          {t('routines.newSplit')}
-        </button>
-        <Link to="/generator"><button className="secondary" style={{ width: '100%', marginBottom: '1rem' }}>{t('nav.generator')}</button></Link>
+        <div className="row" style={{ gap: '0.5rem', margin: '0.75rem 0 1rem', flexWrap: 'wrap' }}>
+          <button className="secondary" onClick={() => setCreatingSplit(true)} style={{ flex: 1 }}>{t('routines.newSplit')}</button>
+          <button className="secondary" onClick={() => setEditing('new')} style={{ flex: 1 }}>{t('routines.newRoutine')}</button>
+          <button className="secondary" onClick={() => navigate('/generator')} style={{ flex: 1 }}>{t('nav.generator')}</button>
+        </div>
 
         <ErrorBox error={error} />
         {loading && <Loading />}
@@ -123,7 +142,7 @@ export default function Routines() {
                 <span className="badge">{t('routines.days', { count: sp.routine_count })}</span>
               </div>
               <div className="row" style={{ marginTop: '0.75rem', gap: '0.5rem' }}>
-                <button onClick={() => setOpenSplit(sp)} style={{ flex: 1 }}>{t('routines.open')}</button>
+                <button className="secondary" onClick={() => setOpenSplit(sp)} style={{ flex: 1 }}>{t('routines.open')}</button>
                 <button
                   className="danger" title={t('routines.deleteSplitConfirm')} aria-label={t('routines.deleteSplitAria', { name: sp.name })}
                   style={{ minWidth: 44, padding: '0.4rem 0.8rem' }}
@@ -133,20 +152,10 @@ export default function Routines() {
             </div>
           ))}
 
-          {ungrouped.length > 0 && (
-            <div className="card" style={{ margin: 0 }}>
-              <div className="row">
-                <h3 style={{ flex: 1, margin: 0 }}>{t('routines.ungrouped')}</h3>
-                <span className="badge">{t('routines.days', { count: ungrouped.length })}</span>
-              </div>
-              <p className="muted" style={{ fontSize: '0.8rem', marginTop: '0.4rem' }}>
-                {t('routines.ungroupedNote')}
-              </p>
-              <button onClick={() => setOpenSplit('ungrouped')} style={{ width: '100%', marginTop: '0.75rem' }}>
-                {t('routines.open')}
-              </button>
-            </div>
+          {ungrouped.length > 0 && splits.length > 0 && (
+            <h3 className="on-scene" style={{ margin: '0.5rem 0 0' }}>{t('routines.ungrouped')}</h3>
           )}
+          {ungrouped.map(routineCard)}
         </div>
 
         {creatingSplit && (
@@ -161,8 +170,7 @@ export default function Routines() {
   }
 
   // ---- Level 2: the days inside one split --------------------------------
-  const isUngrouped = openSplit === 'ungrouped'
-  const shown = isUngrouped ? ungrouped : routines.filter(r => r.split_id === openSplit.id)
+  const shown = routines.filter(r => r.split_id === openSplit.id)
 
   return (
     <div className="page">
@@ -171,9 +179,9 @@ export default function Routines() {
         <span className="spacer" />
         <Link to="/exercises"><button className="secondary">{t('routines.exercises')}</button></Link>
       </div>
-      <h1 style={{ marginTop: '0.75rem' }}>{isUngrouped ? t('routines.ungrouped') : openSplit.name}</h1>
+      <h1 style={{ marginTop: '0.75rem' }}>{openSplit.name}</h1>
 
-      <button onClick={() => setEditing('new')} style={{ width: '100%', margin: '1rem 0' }}>
+      <button className="secondary" onClick={() => setEditing('new')} style={{ width: '100%', margin: '1rem 0' }}>
         {t('routines.newRoutine')}
       </button>
 
@@ -185,24 +193,36 @@ export default function Routines() {
       )}
 
       <div className="col" style={{ gap: '0.75rem' }}>
-        {shown.map(r => (
-          <div key={r.id} className="card" style={{ margin: 0 }}>
-            <div className="row">
-              <h3 style={{ flex: 1, margin: 0 }}>{r.name}</h3>
-              <span className="badge">{t('routines.exerciseCount', { count: r.exercises.length })}</span>
-            </div>
-            {r.exercises.length > 0 && (
-              <p className="muted" style={{ fontSize: '0.8rem', marginTop: '0.4rem' }}>
-                {r.exercises.map(e => e.exercise.name).join(' · ')}
-              </p>
-            )}
-            <div className="row" style={{ marginTop: '0.75rem', gap: '0.5rem' }}>
-              <button onClick={() => startWorkout(r)} style={{ flex: 1 }}>{t('routines.start')}</button>
-              <button className="secondary" onClick={() => setEditing(r)}>{t('common.edit')}</button>
-              <button className="danger" onClick={() => handleDelete(r.id)} title={t('routines.deleteConfirm')} aria-label={t('routines.deleteConfirm')} style={{ minWidth: 44, padding: '0.4rem 0.8rem' }}>✕</button>
-            </div>
-          </div>
-        ))}
+        {shown.map(routineCard)}
+      </div>
+    </div>
+  )
+}
+
+/** When a forgotten workout ended: at its last ticked set, else now. (Its hours
+ *  lying open since then weren't training.) Naive UTC, like the server stores. */
+function endOf(session) {
+  const ticks = session.exercises.flatMap(se => se.sets.map(s => s.completed_at)).filter(Boolean).sort()
+  return (ticks.at(-1) ?? new Date().toISOString()).slice(0, 19)
+}
+
+function RoutineCard({ routine: r, onStart, onEdit, onDelete }) {
+  const { t } = useT()
+  return (
+    <div className="card" style={{ margin: 0 }}>
+      <div className="row">
+        <h3 style={{ flex: 1, margin: 0 }}>{r.name}</h3>
+        <span className="badge">{t('routines.exerciseCount', { count: r.exercises.length })}</span>
+      </div>
+      {r.exercises.length > 0 && (
+        <p className="muted" style={{ fontSize: '0.8rem', marginTop: '0.4rem' }}>
+          {r.exercises.map(e => e.exercise.name).join(' · ')}
+        </p>
+      )}
+      <div className="row" style={{ marginTop: '0.75rem', gap: '0.5rem' }}>
+        <button onClick={onStart} style={{ flex: 1 }}>{t('routines.start')}</button>
+        <button className="secondary" onClick={onEdit}>{t('common.edit')}</button>
+        <button className="danger" onClick={onDelete} title={t('routines.deleteConfirm')} aria-label={t('routines.deleteConfirm')} style={{ minWidth: 44, padding: '0.4rem 0.8rem' }}>✕</button>
       </div>
     </div>
   )
@@ -314,6 +334,10 @@ function RoutineEditor({ routine, splitId, onSaved, onCancel }) {
   const [replacingIdx, setReplacingIdx] = useState(null)
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [defaultRest, setDefaultRest] = useState(120)
+  useEffect(() => {
+    apiFetch('/api/settings').then(s => setDefaultRest(s.default_rest_seconds ?? 120)).catch(() => {})
+  }, [])
 
   /** One handler for both picker modes: replace the movement in place
    *  (keeping its position and targets) or append a new one. */
@@ -326,7 +350,7 @@ function RoutineEditor({ routine, splitId, onSaved, onCancel }) {
         target_sets: 3,
         target_rep_low: 8,
         target_rep_high: 12,
-        rest_seconds: 120,
+        rest_seconds: null,   // = the default rest from Settings
         target_rir: null,
         planned_sets: blankOrExisting(null, 3),
       }])
@@ -387,7 +411,7 @@ function RoutineEditor({ routine, splitId, onSaved, onCancel }) {
         position: idx,
         target_rep_low: Number(it.target_rep_low),
         target_rep_high: Number(it.target_rep_high),
-        rest_seconds: Number(it.rest_seconds),
+        rest_seconds: it.rest_seconds === '' || it.rest_seconds == null ? null : Number(it.rest_seconds),
         target_rir: it.target_rir === '' || it.target_rir == null ? null : Number(it.target_rir),
         // Blank cells stay null — a plan is guidance, not a logged lift.
         planned_sets: it.planned_sets.map(ps => ({
@@ -438,13 +462,13 @@ function RoutineEditor({ routine, splitId, onSaved, onCancel }) {
               <strong style={{ flex: '1 1 140px' }}>{idx + 1}. {it.exercise.name}</strong>
               <RankBadge rank={exerciseRanks[it.exercise.id]} style={{ marginRight: 4 }} />
               <button
-                className="secondary" style={{ minWidth: 40, padding: '0.3rem 0.5rem' }}
+                className="secondary" style={{ minWidth: 44, padding: '0.3rem 0.5rem' }}
                 title={t('routines.replaceHint')} aria-label={t('routines.replaceAria', { name: it.exercise.name })}
                 onClick={() => { setReplacingIdx(idx); setShowPicker(true) }}
               >⇄</button>
-              <button className="secondary" style={{ minWidth: 40, padding: '0.3rem 0.5rem' }} onClick={() => move(idx, -1)} disabled={idx === 0} aria-label={t('routines.moveUp')}>↑</button>
-              <button className="secondary" style={{ minWidth: 40, padding: '0.3rem 0.5rem' }} onClick={() => move(idx, 1)} disabled={idx === items.length - 1} aria-label={t('routines.moveDown')}>↓</button>
-              <button className="danger" style={{ minWidth: 40, padding: '0.3rem 0.5rem' }} onClick={() => removeItem(idx)} aria-label={t('routines.removeExercise', { name: it.exercise.name })}>✕</button>
+              <button className="secondary" style={{ minWidth: 44, padding: '0.3rem 0.5rem' }} onClick={() => move(idx, -1)} disabled={idx === 0} aria-label={t('routines.moveUp')}>↑</button>
+              <button className="secondary" style={{ minWidth: 44, padding: '0.3rem 0.5rem' }} onClick={() => move(idx, 1)} disabled={idx === items.length - 1} aria-label={t('routines.moveDown')}>↓</button>
+              <button className="danger" style={{ minWidth: 44, padding: '0.3rem 0.5rem' }} onClick={() => removeItem(idx)} aria-label={t('routines.removeExercise', { name: it.exercise.name })}>✕</button>
             </div>
             {/* Per-set plan — same columns as the workout's set rows */}
             <div className="row" style={{ fontSize: '0.7rem', color: 'var(--color-muted)', padding: '0 0.25rem', gap: '0.4rem', marginTop: '0.6rem' }}>
@@ -459,26 +483,26 @@ function RoutineEditor({ routine, splitId, onSaved, onCancel }) {
                 <div key={sIdx} className="row" style={{ gap: '0.4rem' }}>
                   <span style={{ width: 28, textAlign: 'center', fontSize: '0.85rem', color: 'var(--color-muted)' }}>{sIdx + 1}</span>
                   <input
-                    style={{ flex: 1, minHeight: 40, textAlign: 'center' }}
+                    style={{ flex: 1, minHeight: 44, textAlign: 'center' }}
                     type="text" inputMode="decimal" placeholder="–"
                     aria-label={t('routines.setWeight', { n: sIdx + 1 })}
                     value={ps.weight_kg} onChange={e => updateSet(idx, sIdx, 'weight_kg', e.target.value)}
                   />
                   <input
-                    style={{ flex: 1, minHeight: 40, textAlign: 'center' }}
+                    style={{ flex: 1, minHeight: 44, textAlign: 'center' }}
                     type="number" inputMode="numeric" placeholder="–"
                     aria-label={t('routines.setReps', { n: sIdx + 1 })}
                     value={ps.reps} onChange={e => updateSet(idx, sIdx, 'reps', e.target.value)}
                   />
                   <input
-                    style={{ width: 48, minHeight: 40, textAlign: 'center', padding: '0.3rem' }}
+                    style={{ width: 48, minHeight: 44, textAlign: 'center', padding: '0.3rem' }}
                     type="number" inputMode="numeric" placeholder="–"
                     aria-label={t('routines.setRir', { n: sIdx + 1 })}
                     value={ps.rir} onChange={e => updateSet(idx, sIdx, 'rir', e.target.value)}
                   />
                   <button
                     className="secondary" aria-label={t('routines.removeSet', { n: sIdx + 1 })}
-                    style={{ width: 30, minWidth: 30, height: 40, minHeight: 40, padding: 0,
+                    style={{ width: 44, minWidth: 44, height: 44, minHeight: 44, padding: 0, marginRight: -14,
                              background: 'transparent', border: 'none', boxShadow: 'none',
                              color: 'var(--color-muted)' }}
                     onClick={() => removeSet(idx, sIdx)}
@@ -490,6 +514,15 @@ function RoutineEditor({ routine, splitId, onSaved, onCancel }) {
               className="secondary" onClick={() => addSet(idx)}
               style={{ width: '100%', marginTop: '0.5rem', padding: '0.35rem' }}
             >{t('workout.addSet')}</button>
+            <label className="row" style={{ marginTop: '0.6rem', gap: '0.5rem', fontSize: '0.85rem' }}>
+              <span className="muted" style={{ flex: 1 }}>{t('routines.rest', { n: defaultRest })}</span>
+              <input
+                type="number" inputMode="numeric" min="0" max="3600" step="5" placeholder={String(defaultRest)}
+                aria-label={t('routines.restAria', { name: it.exercise.name })}
+                style={{ width: 84, minHeight: 44, textAlign: 'center' }}
+                value={it.rest_seconds ?? ''} onChange={e => updateItem(idx, 'rest_seconds', e.target.value)}
+              />
+            </label>
           </div>
         ))}
       </div>

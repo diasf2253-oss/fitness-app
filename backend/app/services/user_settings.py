@@ -90,6 +90,12 @@ def latest_real_weight(db: DBSession, user_id: int) -> float | None:
     return row.weight_kg if row else None
 
 
+def uncounted_weight_sources() -> tuple[str, ...]:
+    """Weigh-ins no calculation may use: ours, not the person's (see below)."""
+    from app.core.config import settings as app_config
+    return trend_excluded_sources(app_config.app_env)
+
+
 def trend_excluded_sources(app_env: str) -> tuple[str, ...]:
     """Weigh-in sources the trend weight ignores. Production: every derived
     source (sample, estimated) — invented data never sets a real target.
@@ -107,8 +113,7 @@ def trend_weight_for(db: DBSession, user_id: int) -> float | None:
     weigh-ins from a counted source (real only, except 'sample' on staging —
     see trend_excluded_sources), or None with none.
     Twin: local/api/diet.js trendWeightFor."""
-    from app.core.config import settings as app_config
-    excluded = trend_excluded_sources(app_config.app_env)
+    excluded = uncounted_weight_sources()
     real = (WeightLog.user_id == user_id, WeightLog.source.notin_(excluded))
     latest = db.query(WeightLog.date).filter(*real).order_by(WeightLog.date.desc()).first()
     if latest is None:

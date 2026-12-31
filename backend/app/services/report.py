@@ -9,10 +9,11 @@ missing Apple-Health-derived data.
 """
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import day_start, local_day, local_today
 from app.core.config import settings as app_config
 from app.models import (
     Exercise,
@@ -27,7 +28,9 @@ from app.services.diet.weight_trend import iso_week_start, weekly_averages
 from app.services.training.muscles import MUSCLE_GROUPS, resolved_volume_targets
 from app.services.training.stats import epley_1rm
 from app.services.training.streak import streak_snapshot
-from app.services.user_settings import effective_targets, get_or_create_settings, trend_weight_for
+from app.services.user_settings import (
+    effective_targets, get_or_create_settings, trend_weight_for, uncounted_weight_sources,
+)
 
 PERIOD_DAYS = {"weekly": 7, "biweekly": 14}
 
@@ -36,7 +39,7 @@ def _period_prs(db: DBSession, start: date, end: date, user_id: int) -> list[dic
     """Estimated-1RM PRs achieved in [start, end] — an in-period best that
     beats the best from before the period (a fresh lift with no history counts
     as a new PR)."""
-    end_dt = datetime.combine(end, time.max)
+    end_dt = day_start(end + timedelta(days=1))
     rows = (
         db.query(Session.started_at, Set.weight_kg, Set.reps, Exercise.id, Exercise.name)
         .join(SessionExercise, Session.id == SessionExercise.session_id)
@@ -45,7 +48,7 @@ def _period_prs(db: DBSession, start: date, end: date, user_id: int) -> list[dic
         .filter(
             Session.user_id == user_id,
             Set.is_completed == True, Set.is_warmup == False,   # noqa: E712
-            Set.reps > 0, Set.weight_kg > 0, Session.started_at <= end_dt,
+            Set.reps > 0, Set.weight_kg > 0, Session.started_at < end_dt,
         )
         .all()
     )
@@ -53,7 +56,7 @@ def _period_prs(db: DBSession, start: date, end: date, user_id: int) -> list[dic
     for started_at, weight, reps, exid, name in rows:
         rec = by_ex.setdefault(exid, {"name": name, "prior": 0.0, "in": 0.0, "set": None})
         e1rm = epley_1rm(weight, reps)
-        if started_at.date() < start:
+        if local_day(started_at) < start:
             rec["prior"] = max(rec["prior"], e1rm)
         elif e1rm > rec["in"]:
             rec["in"], rec["set"] = e1rm, (weight, reps)
@@ -77,7 +80,8 @@ def _bodyweight(db: DBSession, end: date, weeks_back: int, user_id: int) -> dict
     weekly-average function)."""
     since = end - timedelta(days=7 * (weeks_back + 2) + 7)
     rows = db.query(WeightLog).filter(
-        WeightLog.user_id == user_id, WeightLog.date >= since, WeightLog.date <= end
+        WeightLog.user_id == user_id, WeightLog.date >= since, WeightLog.date <= end,
+        WeightLog.source.notin_(uncounted_weight_sources()),
     ).all()
     weeks = weekly_averages({w.date: w.weight_kg for w in rows}, end)
     if len(weeks) < 2:
@@ -106,21 +110,26 @@ def goal_text(pct: float, kg: float) -> str:
 
 def _diet(db: DBSession, start: date, end: date, settings, user_id: int) -> dict | None:
     """Days within ±10% of the calorie target and ≥90% of the protein target,
-    over the days that actually have logged nutrition."""
+    over the days that actually have logged nutrition. `end` is today, which
+    isn't over yet, so it is left out. A day whose protein is unknown (calories
+    only) counts for the calories, not against the protein."""
     rows = db.query(NutritionDay).filter(
-        NutritionDay.user_id == user_id, NutritionDay.date >= start, NutritionDay.date <= end
+        NutritionDay.user_id == user_id, NutritionDay.date >= start, NutritionDay.date < end
     ).all()
     if not rows:
         return None
     cal_t = settings.calorie_target
     prot_t = effective_targets(settings, trend_weight_for(db, user_id))["protein_target_g"]
     cal_ok = sum(1 for n in rows if n.calories and abs(n.calories - cal_t) <= 0.10 * cal_t)
-    prot_ok = sum(1 for n in rows if n.protein_g and n.protein_g >= 0.90 * prot_t)
+    protein = [n.protein_g for n in rows if n.protein_g is not None]
+    prot_ok = sum(1 for g in protein if g >= 0.90 * prot_t)
     n = len(rows)
     return {
         "logged_days": n, "calorie_target": cal_t, "protein_target_g": prot_t,
         "calorie_on_target": cal_ok, "protein_on_target": prot_ok,
-        "calorie_pct": round(100 * cal_ok / n), "protein_pct": round(100 * prot_ok / n),
+        "calorie_pct": round(100 * cal_ok / n),
+        "protein_days": len(protein),
+        "protein_pct": round(100 * prot_ok / len(protein)) if protein else None,
     }
 
 
@@ -146,7 +155,7 @@ def _sleep(db: DBSession, start: date, end: date, days: int, user_id: int) -> di
 
 def _current_week_volume_flags(db: DBSession, settings, today: date, user_id: int) -> list[dict]:
     week_start = iso_week_start(today)
-    since = datetime.combine(week_start, time.min)
+    since = day_start(week_start)
     rows = (
         db.query(Exercise.primary_muscle_group)
         .join(SessionExercise, SessionExercise.exercise_id == Exercise.id)
@@ -181,7 +190,7 @@ def build_report(db: DBSession, user_id: int, period: str = "weekly") -> dict:
         raise ValueError(f"period must be one of {list(PERIOD_DAYS)}")
     days = PERIOD_DAYS[period]
     weeks_back = days // 7
-    today = date.today()
+    today = local_today()
     start = today - timedelta(days=days - 1)
 
     settings = get_or_create_settings(db, user_id)
@@ -251,7 +260,8 @@ def report_markdown(r: dict) -> str:
     if d:
         lines += [
             f"- Calories within target: **{d['calorie_pct']}%** ({d['calorie_on_target']}/{d['logged_days']} logged days)",
-            f"- Protein on target: **{d['protein_pct']}%** ({d['protein_on_target']}/{d['logged_days']})",
+            f"- Protein on target: **{d['protein_pct']}%** ({d['protein_on_target']}/{d['protein_days']})"
+            if d["protein_days"] else "- Protein: not known for any logged day",
         ]
     else:
         lines.append(NONE)

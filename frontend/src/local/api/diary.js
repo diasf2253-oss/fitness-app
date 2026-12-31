@@ -29,9 +29,12 @@ const tickedOn = (s, day) => (s.plan_tracking === false ? [] : allTicked(s, day)
 
 /** What was eaten that day, as a nutrition_day row's fields. */
 export function dayTotal(ticked, entries, foods) {
-  const t = totals(ticked.filter(it => foods[it.food]), foods)
+  const known = ticked.filter(it => foods[it.food])
+  const t = totals(known, foods)
   const micros = { ...t.micros }
-  const macros = Object.fromEntries(MACROS.map(k => [k, t[k]]))
+  // A macro no food of the day says anything about stays null: a day logged
+  // with calories only has unknown protein, not 0 g.
+  const macros = Object.fromEntries(MACROS.map(k => [k, known.length || k === 'kcal' ? t[k] : null]))
   for (const e of entries) {
     const f = (e.grams || 0) / 100
     for (const [k, v] of Object.entries(e.nutrients || {})) {
@@ -40,9 +43,9 @@ export function dayTotal(ticked, entries, foods) {
       else micros[k] = (micros[k] || 0) + v * f
     }
   }
-  for (const k of MACROS) macros[k] = roundHalfUp(macros[k] * 10) / 10
+  for (const k of MACROS) if (macros[k] !== null) macros[k] = roundHalfUp(macros[k] * 10) / 10
   for (const k of Object.keys(micros)) micros[k] = roundHalfUp(micros[k] * 1000) / 1000
-  micros.fiber_g = macros.fiber_g
+  if (macros.fiber_g !== null) micros.fiber_g = macros.fiber_g
   return { calories: macros.kcal, protein_g: macros.protein_g, carbs_g: macros.carbs_g, fat_g: macros.fat_g, micros }
 }
 
@@ -58,7 +61,9 @@ async function putOwnEntry(kind, day, fields) {
   await db.food_entry.put(newEntry({ ...(user && { uuid: `${kind}-${user}-${day}` }), date: day, meal: 'snack', grams: 100, ...fields }))
 }
 
-const rowValues = row => ({ ...row.micros, kcal: row.calories, protein_g: row.protein_g, carbs_g: row.carbs_g, fat_g: row.fat_g })
+const rowValues = row => Object.fromEntries(Object.entries(
+  { ...row.micros, kcal: row.calories, protein_g: row.protein_g, carbs_g: row.carbs_g, fat_g: row.fat_g },
+).filter(([, v]) => v != null))
 
 /** Nothing is logged any more: drop the diary's total, and put back the one it replaced. */
 async function emptyDay(day) {
@@ -67,7 +72,7 @@ async function emptyDay(day) {
   await db.nutrition_day.delete(day)
   const old = (await db.food_entry.where('date').equals(day).toArray()).find(e => e.source === 'replaced')
   if (!old) return
-  const { kcal, protein_g, carbs_g, fat_g, ...micros } = old.nutrients
+  const { kcal, protein_g = null, carbs_g = null, fat_g = null, ...micros } = old.nutrients
   await upsertByDate('nutrition_day', day, { calories: kcal, protein_g, carbs_g, fat_g, micros }, old.source_id)
 }
 

@@ -7,10 +7,11 @@ import { DERIVED_SOURCES, buildWeightSeries, realWeightPoints, resolvedWeightFor
 import { streakSnapshot } from './streak'
 import { weeklyAverages } from './weight_trend'
 import { dailyVolume, sessionSummary } from './workout'
-import { LocalApiError, addDays, pearson, round, todayIso } from './util'
+import { LocalApiError, addDays, localDay, pearson, round, todayIso } from './util'
 import { convertLegacyChanges, fatMinimumError, settingsSaveError } from '../settingsRules'
 import { fatMinimumFor, trendWeightFor } from './diet'
-import { effectiveTargets } from '../goalTargets'
+import { effectiveTargets, trendExcludedSources } from '../goalTargets'
+import { isStagingBuild } from '../../lib/env'
 
 const WINDOW_DAYS = 90
 const MIN_PAIR_N = 10
@@ -89,8 +90,9 @@ async function dashboard() {
   const nut = await db.nutrition_day.get(today)
   const nutrition_today = {
     date: today, logged: !!nut,
-    calories: nut?.calories ?? 0, protein_g: nut?.protein_g ?? 0,
-    carbs_g: nut?.carbs_g ?? 0, fat_g: nut?.fat_g ?? 0,
+    calories: nut?.calories ?? 0,
+    // null = something was logged, but this isn't known
+    ...Object.fromEntries(['protein_g', 'carbs_g', 'fat_g'].map(k => [k, nut ? nut[k] ?? null : 0])),
     micros: nut?.micros || {},
   }
 
@@ -103,7 +105,7 @@ async function dashboard() {
   // Training: last 7 days, reusing the session summary like the backend does
   const weekStart = addDays(today, -6)
   const weekSessions = (await db.session.toArray())
-    .filter(ws => ws.started_at.slice(0, 10) >= weekStart)
+    .filter(ws => localDay(ws.started_at) >= weekStart)
     .sort((a, b) => (a.started_at < b.started_at ? 1 : -1))
 
   let weekVolume = 0
@@ -112,7 +114,7 @@ async function dashboard() {
     const summary = await sessionSummary(ws.uuid)
     weekVolume += summary.total_volume_kg
     for (const pr of summary.prs_hit) {
-      recentPrs.push({ ...pr, date: ws.started_at.slice(0, 10) })
+      recentPrs.push({ ...pr, date: localDay(ws.started_at) })
     }
   }
 
@@ -143,7 +145,7 @@ async function monthCalendar(year, month) {
   })
 
   for (const s of await db.session.toArray()) {
-    const d = s.started_at.slice(0, 10)
+    const d = localDay(s.started_at)
     if (d >= first && d <= last) dayOf(d).sessions += 1
   }
   for (const r of dateInRange(await db.weight_log.toArray(), first, last)) {
@@ -165,7 +167,7 @@ async function monthCalendar(year, month) {
 async function dayDetail(day) {
   const sessions = []
   for (const ws of (await db.session.toArray())
-    .filter(s => s.started_at.slice(0, 10) === day)
+    .filter(s => localDay(s.started_at) === day)
     .sort((a, b) => (a.started_at < b.started_at ? -1 : 1))) {
     const summary = await sessionSummary(ws.uuid)
     sessions.push({
@@ -227,18 +229,25 @@ const strip = ({ _dirty, ...row }) => row
 // Insights — mirrors insights.py
 // ---------------------------------------------------------------------------
 
+/** Weigh-ins a calculation may use: the person's own, not our estimates. */
+async function countedWeights() {
+  const notCounted = trendExcludedSources(isStagingBuild())
+  return (await db.weight_log.toArray()).filter(w => !notCounted.includes(w.source))
+}
+
 async function periodMetrics(start, end) {
   const daysInPeriod = Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1
 
   const steps = dateInRange(await db.steps_log.toArray(), start, end).map(r => r.steps)
   const sleep = dateInRange(await db.sleep_log.toArray(), start, end).map(r => r.asleep_minutes)
-  const nut = dateInRange(await db.nutrition_day.toArray(), start, end)
-  const weights = dateInRange(await db.weight_log.toArray(), start, end)
+  // Finished days only: today's food log is still being filled in
+  const nut = dateInRange(await db.nutrition_day.toArray(), start, end).filter(r => r.date < todayIso())
+  const weights = dateInRange(await countedWeights(), start, end)
     .sort((a, b) => (a.date < b.date ? -1 : 1))
 
   const volumeByDay = await dailyVolume(start, end)
   const sessions = (await db.session.toArray())
-    .filter(s => { const d = s.started_at.slice(0, 10); return d >= start && d <= end })
+    .filter(s => { const d = localDay(s.started_at); return d >= start && d <= end })
 
   const scales = []
   const habits = []
@@ -262,7 +271,7 @@ async function periodMetrics(start, end) {
   const stepsAvg = avg(steps)
   const sleepAvg = avg(sleep)
   const calsAvg = avg(nut.map(r => r.calories))
-  const protAvg = avg(nut.map(r => r.protein_g))
+  const protAvg = avg(nut.map(r => r.protein_g).filter(g => g != null))
 
   return {
     date_from: start, date_to: end,
@@ -289,8 +298,8 @@ async function correlations() {
   const series = {
     'Steps': toMap(await db.steps_log.toArray(), r => r.steps),
     'Sleep (h)': toMap(await db.sleep_log.toArray(), r => round(r.asleep_minutes / 60, 2)),
-    'Calories': toMap(await db.nutrition_day.toArray(), r => r.calories),
-    'Weight (kg)': toMap(await db.weight_log.toArray(), r => r.weight_kg),
+    'Calories': toMap((await db.nutrition_day.toArray()).filter(r => r.date < today), r => r.calories),
+    'Weight (kg)': toMap(await countedWeights(), r => r.weight_kg),
   }
 
   // Volume is zero-filled: rest days count as 0 — mirrors insights.py
@@ -340,7 +349,7 @@ async function correlations() {
   // Scale trackers on training days vs rest days
   const trainingDays = new Set(
     (await db.session.toArray())
-      .map(s => s.started_at.slice(0, 10))
+      .map(s => localDay(s.started_at))
       .filter(d => d >= start)
   )
   const splits = []

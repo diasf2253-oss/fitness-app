@@ -12,6 +12,7 @@ Routes:
   DELETE /api/sessions/{id}                     — delete session
 
   POST   /api/sessions/{id}/exercises           — add exercise to session
+  PUT    /api/sessions/{id}/exercises/order     — reorder the exercises
   DELETE /api/sessions/{id}/exercises/{se_id}   — remove exercise
 
   POST   /api/sessions/{id}/exercises/{se_id}/sets        — add set
@@ -42,6 +43,7 @@ from app.models import (
 from app.schemas import (
     SessionCreate,
     SessionExerciseCreate,
+    SessionExerciseOrder,
     SessionExerciseOut,
     SessionOut,
     SessionSummary,
@@ -51,7 +53,7 @@ from app.schemas import (
     SetUpdate,
 )
 from app.services.training.routine_notes import consume_pending_notes
-from app.core.errors import not_found
+from app.core.errors import AppError, not_found
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
@@ -263,6 +265,26 @@ def add_exercise_to_session(
     db.commit()
     db.refresh(se)
     return se
+
+
+@router.put("/{session_id}/exercises/order", status_code=204)
+def reorder_session_exercises(
+    session_id: int,
+    body: SessionExerciseOrder,
+    db: DBSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Save a new exercise order for this workout only; its routine keeps its own."""
+    s = db.get(Session, session_id)
+    if not s or s.user_id != current_user.id:
+        raise not_found("session")
+    by_id = {se.id: se for se in s.exercises}
+    if len(body.order) != len(by_id) or set(body.order) != set(by_id):
+        # Built from an outdated screen: refuse rather than guess.
+        raise AppError(422, "invalid", "The order must list every exercise of the workout once", fields=["order"])
+    for position, se_id in enumerate(body.order):
+        by_id[se_id].position = position
+    db.commit()
 
 
 @router.delete("/{session_id}/exercises/{se_id}", status_code=204)

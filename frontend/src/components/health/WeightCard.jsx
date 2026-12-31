@@ -126,7 +126,7 @@ export default function WeightCard({ weight, onLog }) {
     // Pin the end labels inside the card so neither gets clipped
     const anchor = isNow ? 'end' : payload.value === firstDate ? 'start' : 'middle'
     return (
-      <text x={x} y={y + 12} textAnchor={anchor} fontSize={10}
+      <text x={x} y={y + 12} textAnchor={anchor} fontSize={11}
         fill={isNow ? SAGE : AXIS} fontWeight={isNow ? 700 : 500} letterSpacing="0.06em">
         {tickFormatter(payload.value)}
       </text>

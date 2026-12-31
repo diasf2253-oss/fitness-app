@@ -19,7 +19,7 @@
  * used to live here; it was removed from this page on purpose. The backend
  * ingest endpoints are untouched.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { apiFetch } from '../lib/api'
 import { friendlyAuthError, useAuth } from '../auth/auth'
 import { supabase } from '../lib/supabase'
@@ -40,6 +40,8 @@ import { CURRENCIES, currencyFor, foodIndex, foodName } from '../local/mealPlan'
 import { DIETARY_PREFS } from '../components/onboarding/introLogic'
 import { MAX_PROTEIN, MIN_PROTEIN, PROTEIN_STEP, proteinGrams } from '../local/goalTargets'
 import { proteinReadout } from '../lib/goalFormat'
+import { isLocalFirst } from '../local/mode'
+import { SYNC_COMPLETE_EVENT, syncShared, syncState } from '../local/sync'
 
 /* ------------------------------------------------------------------ */
 /* Building blocks                                                     */
@@ -244,6 +246,42 @@ function AccountSection() {
  * it on this device, and saves it on the account so other devices follow
  * (I18nProvider.setLanguage). Each option shows the language's own name.
  */
+/** What this device still has to send. Everything works offline, so a sync
+ *  that keeps failing would otherwise never be noticed. */
+function SyncSection() {
+  const { t, fmtDate } = useT()
+  const [state, setState] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    const read = () => syncState().then(s => { if (live) setState(s) }).catch(() => {})
+    read()
+    window.addEventListener(SYNC_COMPLETE_EVENT, read)
+    return () => { live = false; window.removeEventListener(SYNC_COMPLETE_EVENT, read) }
+  }, [])
+
+  async function syncAgain() {
+    setBusy(true)
+    await syncShared().catch(() => {})
+    setState(await syncState())
+    setBusy(false)
+  }
+
+  if (!state) return null
+  const { unsent, last } = state
+  return (
+    <Section title={t('settings.sync.title')} footer={last?.rejected ? t('settings.sync.refused', { count: last.rejected }) : null}>
+      <Row label={unsent ? t('settings.sync.unsent', { count: unsent }) : t('settings.sync.allSent')}
+        hint={last?.at ? t('settings.sync.last', {
+          when: fmtDate(last.at.replace(/Z?$/, 'Z'), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+        }) : t('settings.sync.never')}>
+        <button className="secondary" onClick={syncAgain} disabled={busy}>{t(busy ? 'settings.sync.busy' : 'settings.sync.now')}</button>
+      </Row>
+    </Section>
+  )
+}
+
 function LanguageSection() {
   const { t, lang, setLanguage } = useT()
   const [stamp, setStamp] = useState(0)
@@ -541,7 +579,7 @@ function DietSection({ s, save, savedAt }) {
     <Section title={t('settings.diet.title')} aside={<SavedTick show={flash} />} footer={t('settings.diet.footer')}>
       <div className="set-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '0.5rem' }}>
         <span className="set-row-label">{t('settings.diet.prefs')}</span>
-        <div className="row" style={{ gap: '0.35rem', flexWrap: 'wrap' }}>
+        <div className="row" style={{ gap: '0.8rem 0.5rem', flexWrap: 'wrap' }}>
           {DIETARY_PREFS.map(k => (
             <button key={k} type="button" className="range-chip" aria-pressed={prefs.includes(k)} onClick={() => togglePref(k)}
               style={prefs.includes(k) ? { borderColor: 'var(--color-primary)', background: 'color-mix(in srgb, var(--color-text) 14%, transparent)' } : null}>
@@ -731,11 +769,11 @@ function TrackersSection() {
           </span>
           <div className="set-row-control" style={{ gap: '0.4rem' }}>
             <span className="badge">{t(`settings.trackers.kindBadge.${tracker.kind}`)}</span>
-            <button className="secondary" style={{ minWidth: 76, padding: '0.3rem 0.6rem', minHeight: 36, fontSize: '0.75rem' }}
+            <button className="secondary" style={{ minWidth: 76, padding: '0.3rem 0.6rem', fontSize: '0.75rem' }}
               onClick={() => toggleArchive(tracker)}>
               {tracker.is_archived ? t('settings.trackers.restore') : t('settings.trackers.archive')}
             </button>
-            <button className="danger" style={{ minWidth: 40, padding: '0.3rem 0.5rem', minHeight: 36 }}
+            <button className="danger" style={{ minWidth: 44, padding: '0.3rem 0.5rem' }}
               onClick={() => remove(tracker)} title={t('settings.trackers.deleteHint')}
               aria-label={t('settings.trackers.deleteLabel', { name: tracker.name })}>
               ✕
@@ -787,6 +825,7 @@ export default function Settings() {
       <AccountSection />
       {s && <AreasSection s={s} save={save} savedAt={savedAt} />}
       <LanguageSection />
+      {isLocalFirst() && <SyncSection />}
 
       {error && <p className="set-error" role="alert">{error}</p>}
       {s && <ProfileSection s={s} save={save} savedAt={savedAt} />}

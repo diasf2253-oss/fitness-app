@@ -18,14 +18,16 @@ import { defaultMealNameKeys, foodIndex } from '../../local/mealPlan'
 import { useDiary } from './useDiary'
 import { hasPlan, useDiet } from './useDiet'
 
+/** `value` null = something was logged, but this isn't known. */
 function MacroBar({ label, value, target, over }) {
+  const { fmtNumber } = useT()
   const pct = target > 0 ? Math.min(100, (value / target) * 100) : 0
   return (
     <div style={{ marginBottom: '0.7rem' }}>
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
         <WidgetLabel>{label}</WidgetLabel>
         <span className="tnum" style={{ fontSize: '0.82rem' }}>
-          {Math.round(value)} <span className="muted">/ {target}</span>
+          {value == null ? '–' : fmtNumber(Math.round(value))} <span className="muted">/ {fmtNumber(target)}</span>
         </span>
       </div>
       <div className="progress-bar-wrap">
@@ -70,7 +72,7 @@ export default function DietToday() {
   const e = data?.energy
   const eaten = diary && { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, ...diary.nutrition }
   const left = eaten && e ? Math.round(e.calorie_target - eaten.calories) : null
-  const proteinLeft = eaten && e ? Math.max(0, Math.round(e.protein_target_g - eaten.protein_g)) : null
+  const proteinLeft = eaten && e && eaten.protein_g != null ? Math.max(0, Math.round(e.protein_target_g - eaten.protein_g)) : null
 
   /** Save a food of the user's own; true when it worked. */
   async function onNewFood(food) {
@@ -97,7 +99,7 @@ export default function DietToday() {
               <WidgetLabel>{t(left < 0 ? 'diet.today.kcalOver' : 'diet.today.kcalLeft')}</WidgetLabel>
             </div>
             <div>
-              <div className="stat-num" style={{ fontSize: '2.6rem' }}>{fmtNumber(proteinLeft)} g</div>
+              <div className="stat-num" style={{ fontSize: '2.6rem' }}>{proteinLeft == null ? '–' : `${fmtNumber(proteinLeft)} g`}</div>
               <WidgetLabel>{t('diet.today.proteinLeft')}</WidgetLabel>
             </div>
           </div>
@@ -105,7 +107,7 @@ export default function DietToday() {
           <MacroBar label={t('diet.today.protein')} value={eaten.protein_g} target={e.protein_target_g} />
           <MacroBar label={t('diet.today.fatCap')} value={eaten.fat_g} target={e.fat_target_g} over={eaten.fat_g > e.fat_target_g} />
           <p className="muted" style={{ fontSize: '0.8rem', margin: 0 }}>
-            {diary.nutrition ? t('diet.today.carbs', { n: Math.round(eaten.carbs_g) }) : t('diary.nothing')}
+            {diary.nutrition ? t('diet.today.carbs', { n: eaten.carbs_g == null ? '–' : Math.round(eaten.carbs_g) }) : t('diary.nothing')}
           </p>
           {diary.nutrition?.source === 'apple_health' && (
             <p className="muted" style={{ fontSize: '0.8rem', margin: '0.4rem 0 0' }}>{t('diary.fromApple')}</p>
@@ -117,7 +119,7 @@ export default function DietToday() {
       {settings && diary && <Diary day={day} entries={diary.entries} customFoods={settings.custom_foods} send={send} onNewFood={onNewFood} />}
       {settings && !follows && (
         <p style={{ textAlign: 'center' }}>
-          <Link className="on-scene" to="/diet/plan">{t('diet.today.makePlan')}</Link>
+          <Link className="on-scene tap" to="/diet/plan">{t('diet.today.makePlan')}</Link>
         </p>
       )}
     </div>

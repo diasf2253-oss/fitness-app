@@ -7,7 +7,7 @@ import { EXACT, SIMILAR, videoFor } from '../../lib/exerciseVideos'
 import ExerciseVideo from './ExerciseVideo'
 
 const squat = { name: 'Barbell Squat', media_slug: 'squat' }
-const show = (exercise = squat) => render(<ExerciseVideo exercise={exercise}><p>drawing</p></ExerciseVideo>)
+const show = (exercise = squat) => render(<ExerciseVideo exercise={exercise} />)
 let play
 
 beforeEach(() => {
@@ -24,12 +24,10 @@ describe('ExerciseVideo', () => {
     expect(video.getAttribute('src')).toBe('/exercise-videos/barbell-squat.mp4')
     expect(video.muted).toBe(true)
     expect(play).toHaveBeenCalled()
-    expect(screen.queryByText('drawing')).toBeNull()
   })
-  it('shows the drawing for an exercise without a clip', () => {
+  it('shows nothing for an exercise without a clip', () => {
     const { container } = show({ name: 'Mine', media_slug: null })
     expect(container.querySelector('video')).toBeNull()
-    expect(screen.getByText('drawing')).toBeTruthy()
   })
   it('says so when the clip is only the closest match', () => {
     show({ name: 'Squat Hold', media_slug: 'squat-hold' })
@@ -38,13 +36,12 @@ describe('ExerciseVideo', () => {
     show()
     expect(screen.queryByText(/Closest match/)).toBeNull()
   })
-  it('tries a broken clip once more, then shows the drawing', () => {
+  it('tries a broken clip once more, then gives up', () => {
     const { container } = show()
     fireEvent.error(container.querySelector('video'))
     expect(container.querySelector('video').getAttribute('src')).toMatch(/\?retry$/)
     fireEvent.error(container.querySelector('video'))
     expect(container.querySelector('video')).toBeNull()
-    expect(screen.getByText('drawing')).toBeTruthy()
   })
   it('waits for a tap when autoplay is blocked', async () => {
     play.mockImplementationOnce(() => Promise.reject(new DOMException('blocked', 'NotAllowedError')))

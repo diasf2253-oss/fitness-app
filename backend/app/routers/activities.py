@@ -4,11 +4,12 @@ GET    /api/activities?days=30   — recent activities, newest first
 POST   /api/activities           — log one
 DELETE /api/activities/{id}      — remove one
 """
-from datetime import date, timedelta
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import local_today
 from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import Activity, User, WeightLog
@@ -47,7 +48,7 @@ def list_activities(
     db: DBSession = Depends(get_db),
     current_user: User = Depends(require_auth),
 ):
-    since = date.today() - timedelta(days=days)
+    since = local_today() - timedelta(days=days)
     rows = (
         db.query(Activity)
         .filter(Activity.user_id == current_user.id, Activity.date >= since)
