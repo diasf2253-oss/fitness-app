@@ -6,7 +6,8 @@
  */
 import React, { useEffect, useState } from 'react'
 import { apiFetch } from '../lib/api'
-import { Loading, ErrorBox, EmptyNote, NoHealthDataNote } from '../components/ui/States'
+import { ErrorBox, EmptyNote, NoHealthDataNote } from '../components/ui/States'
+import Skeleton from '../components/loading/Skeleton'
 import PageHero from '../components/ui/PageHero'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import { localizedReportMarkdown } from '../lib/reportMarkdown'
@@ -87,7 +88,7 @@ export default function Report() {
       </div>
 
       <ErrorBox error={error} />
-      {loading && <Loading />}
+      {loading && <Skeleton kind="cards" />}
 
       {r && (
         <>

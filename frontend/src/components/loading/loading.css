@@ -1,0 +1,40 @@
+/*
+ * Placeholders (Skeleton) and SaveButton. The opening screen's own styles are
+ * in index.html: it has to show before this file has loaded.
+ * Only transform and opacity move.
+ */
+@keyframes load-fade { from { opacity: 0; } }
+@keyframes load-spin { to { transform: rotate(1turn); } }
+@keyframes load-pop { from { opacity: 0; transform: scale(0.4); } }
+
+/* ---- Placeholders ---- */
+/* Held back 200 ms: a page that loads quickly never shows them */
+.skel { animation: load-fade 0.2s ease 0.2s backwards; }
+.skel .card, .skel .list-group { box-shadow: none; }
+.bone { display: block; border-radius: 8px; background: color-mix(in srgb, var(--color-text) 13%, transparent); animation: bone 1.5s ease-in-out infinite alternate; }
+@keyframes bone { from { opacity: 1; } to { opacity: 0.45; } }
+.skel-bars { display: flex; align-items: flex-end; justify-content: space-between; gap: 3px; }
+.skel-bars .bone { flex: 1; border-radius: 99px; max-width: 8px; }
+
+/* The real page arriving: cards rise a little, one just after the other */
+.load-in > * { animation: load-in 0.34s var(--ease) backwards; }
+.load-in > :nth-child(2) { animation-delay: 0.04s; }
+.load-in > :nth-child(3) { animation-delay: 0.08s; }
+.load-in > :nth-child(n + 4) { animation-delay: 0.12s; }
+@keyframes load-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* ---- Save button ---- */
+button.save-button { position: relative; }
+button.save-button:not([data-state="idle"]):disabled { opacity: 1; cursor: default; }
+.save-button > span { display: block; transition: opacity 0.15s, transform 0.2s var(--ease); }
+.save-button > i { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; opacity: 0; }
+.save-button[data-state="saving"] > span { opacity: 0; transition-delay: 0.2s; }
+.save-button[data-state="done"] > span { opacity: 0; }
+.save-button[data-state="saving"] > .save-spin { opacity: 1; transition: opacity 0.15s 0.2s; border-radius: 50%; border: 2.5px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; animation: load-spin 0.7s linear infinite; }
+.save-button[data-state="done"] > .save-tick { opacity: 1; animation: load-pop 0.32s var(--ease); }
+
+/* Reduced motion: everything is still there, standing still */
+@media (prefers-reduced-motion: reduce) {
+  .skel, .bone, .load-in > * { animation: none !important; }
+  .save-button > .save-spin { animation: none !important; }
+}

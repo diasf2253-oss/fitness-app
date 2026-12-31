@@ -5,16 +5,18 @@
  * password?" has Supabase email a reset link that brings you back to the
  * app's SetNewPassword screen.
  */
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { friendlyAuthError } from '../auth/auth'
+import { friendlyAuthError, useAuth } from '../auth/auth'
 import AuthScreen, { GoogleButton, OrDivider } from '../auth/AuthScreen'
 import { ErrorBox } from '../components/ui/States'
+import { apiUrl } from '../lib/env'
 import { appRedirectUrl, landing, supabase } from '../lib/supabase'
 import { useT } from '../i18n/I18nProvider'
 
 export default function Login() {
   const { t } = useT()
+  const { setEntering } = useAuth()
   const [mode, setMode] = useState('signin')   // 'signin' | 'forgot'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -22,16 +24,27 @@ export default function Login() {
   const [error, setError] = useState(landing.error)
   const [resetSent, setResetSent] = useState(false)
 
+  // The server sleeps when nobody uses it and takes seconds to wake up: do
+  // that while the person is typing, not after they press Log in.
+  useEffect(() => { fetch(apiUrl('/api/ping')).catch(() => {}) }, [])
+
   async function signIn(e) {
     e.preventDefault()
+    document.activeElement?.blur()   // put the phone's keyboard away
     setBusy(true)
     setError(null)
-    const { error: err } = await supabase.auth.signInWithPassword({
-      email: email.trim().toLowerCase(),
-      password,
-    })
+    setEntering(true)                // the opening screen, at once
+    let err
+    try {
+      ({ error: err } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      }))
+    } catch (thrown) {
+      err = thrown
+    }
     setBusy(false)
-    if (err) setError(friendlyAuthError(err))
+    if (err) { setEntering(false); setError(friendlyAuthError(err)) }
     // On success AuthProvider hears SIGNED_IN and takes it from there.
   }
 

@@ -555,8 +555,13 @@
     "noSteps": "Ainda sem dados de passos.",
     "noSleep": "Ainda sem dados de sono.",
     "noWeightPeriod": "Ainda sem pesagens neste período.",
-    "noSleepPeriod": "Ainda sem dados de sono neste período.",
-    "firstSync": "Buscando seus dados…"
+    "noSleepPeriod": "Ainda sem dados de sono neste período."
+  },
+  "splash": {
+    "slow": "Ainda carregando. Sua conexão pode estar lenta.",
+    "connect": "Conectando",
+    "get": "Buscando seus dados",
+    "save": "Salvando neste aparelho"
   },
   "confirm": {
     "title": "Tem certeza?",
@@ -1024,7 +1029,6 @@
   },
   "log": {
     "back": "‹ Voltar",
-    "saved": "Salvo ✓",
     "required": "Digite {what} primeiro",
     "what": {
       "weight": "um peso",
@@ -1135,6 +1139,10 @@
       "percent": "{n}% do seu recorde",
       "total": "LP ganhos",
       "why": "O LP sobe quando uma série supera o seu recorde naquele exercício."
+    },
+    "rankUp": {
+      "title": "Subiu de rank",
+      "skip": "Pular"
     }
   },
   "prsLong": {

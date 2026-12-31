@@ -6,7 +6,8 @@
  */
 import React, { useEffect, useMemo, useState } from 'react'
 import { apiFetch } from '../lib/api'
-import { Loading, ErrorBox } from '../components/ui/States'
+import { ErrorBox } from '../components/ui/States'
+import Skeleton from '../components/loading/Skeleton'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import RankEmblem, { overallRank, nextDivision } from '../components/training/RankEmblem'
 import RankSpotlight, { LpBar, RankHover } from '../components/training/RankSpotlight'
@@ -220,7 +221,7 @@ export default function Ranks() {
         {t('ranksPage.lede')}
       </p>
       <ErrorBox error={error} />
-      {loading && <Loading />}
+      {loading && <Skeleton kind="cards" />}
 
       {data && (
         <>

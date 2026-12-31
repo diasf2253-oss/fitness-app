@@ -5,7 +5,8 @@
  * from here through the quick-log sheet, or for any day on the Calendar page.
  */
 import React from 'react'
-import { Loading, ErrorBox, NoHealthDataNote } from '../components/ui/States'
+import { ErrorBox, NoHealthDataNote } from '../components/ui/States'
+import Skeleton from '../components/loading/Skeleton'
 import WeightCard from '../components/health/WeightCard'
 import GoalBarCard from '../components/health/GoalBarCard'
 import CheckIn from '../components/health/CheckIn'
@@ -36,10 +37,10 @@ export default function HealthToday() {
       </p>
 
       <ErrorBox error={error} />
-      {loading && <Loading />}
+      {loading && <Skeleton kind="health" />}
 
       {data && (
-        <>
+        <div className="load-in">
           {/* ---- Sleep: fill an 8h bar each night ---- */}
           <GoalBarCard
             label={t('dashboard.sleep')}
@@ -72,7 +73,7 @@ export default function HealthToday() {
           />
 
           <CheckIn />
-        </>
+        </div>
       )}
     </div>
   )

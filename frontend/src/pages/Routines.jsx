@@ -12,7 +12,8 @@ import { apiFetch } from '../lib/api'
 import { parseDecimal } from '../lib/num'
 import ExercisePicker from '../components/training/ExercisePicker'
 import Modal from '../components/ui/Modal'
-import { Loading, ErrorBox, EmptyState, EmptyNote } from '../components/ui/States'
+import { ErrorBox, EmptyState, EmptyNote } from '../components/ui/States'
+import Skeleton from '../components/loading/Skeleton'
 import { RankBadge, rankAccent, useExerciseRanks } from '../components/training/RankBadge'
 import { confirmAction } from '../components/ui/ConfirmSheet'
 import { useT } from '../i18n/I18nProvider'
@@ -128,7 +129,7 @@ export default function Routines() {
         </div>
 
         <ErrorBox error={error} />
-        {loading && <Loading />}
+        {loading && <Skeleton kind="list" />}
 
         {!loading && splits.length === 0 && ungrouped.length === 0 && (
           <EmptyState>{t('routines.noSplits')}</EmptyState>
@@ -186,7 +187,7 @@ export default function Routines() {
       </button>
 
       <ErrorBox error={error} />
-      {loading && <Loading />}
+      {loading && <Skeleton kind="list" />}
 
       {!loading && shown.length === 0 && (
         <EmptyState>{t('routines.noRoutines')}</EmptyState>

@@ -3,7 +3,7 @@
  * Sync must never lose what a person did: changes made during an upload,
  * deletions, rows the server refused, and everything else when one push fails.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./db', () => import('./testDb'))
 vi.mock('../lib/supabase', () => ({ getAccessToken: () => 'token' }))
@@ -36,6 +36,32 @@ beforeEach(async () => {
 
 const set = (uuid, updated_at, more) => ({ uuid, session_exercise_uuid: 'se', updated_at, _dirty: 1, ...more })
 const dirty = async table => (await db[table].where('_dirty').equals(1).toArray()).map(r => r.uuid)
+
+describe('a slow server', () => {
+  const slowServer = () => {
+    vi.useFakeTimers()
+    const fast = fetch
+    vi.stubGlobal('fetch', (url, opts) => new Promise((resolve, reject) => {
+      opts.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+      setTimeout(() => resolve(fast(url, opts)), 6000)
+    }))
+  }
+  afterEach(() => { vi.useRealTimers() })
+
+  it('is waited for on a device that has nothing yet', async () => {
+    slowServer()
+    const done = syncNow()
+    await vi.advanceTimersByTimeAsync(20000)
+    expect((await done).reachable).toBe(true)
+  })
+  it('is left for later once the device has its own copy', async () => {
+    await setMeta('last_sync_at', '2026-12-30T12:00:00')
+    slowServer()
+    const done = syncNow()
+    await vi.advanceTimersByTimeAsync(20000)
+    expect((await done).reachable).toBe(false)
+  })
+})
 
 describe('push', () => {
   it('sends again what changed while the upload was running', async () => {

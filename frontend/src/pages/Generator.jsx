@@ -7,7 +7,9 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
-import { Loading, ErrorBox } from '../components/ui/States'
+import { ErrorBox } from '../components/ui/States'
+import { PageSkeleton } from '../components/loading/Skeleton'
+import SaveButton from '../components/loading/SaveButton'
 import PageHero from '../components/ui/PageHero'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import { confirmAction } from '../components/ui/ConfirmSheet'
@@ -84,9 +86,7 @@ function Review({ program, onSave, saving, savedMsg }) {
 
       <div className="card">
         {savedMsg && <p className="muted" style={{ marginBottom: '0.5rem' }}>{savedMsg}</p>}
-        <button onClick={onSave} disabled={saving} style={{ width: '100%' }}>
-          {saving ? t('common.saving') : t('generator.saveAs')}
-        </button>
+        <SaveButton onClick={onSave} busy={saving} style={{ width: '100%' }}>{t('generator.saveAs')}</SaveButton>
         <p className="muted" style={{ fontSize: '0.74rem', marginTop: '0.5rem' }}>
           {t('generator.replacesNote')}
         </p>
@@ -140,7 +140,7 @@ export default function Generator() {
     } catch (e) { setError(e.message); setSaving(false) }
   }
 
-  if (!options) return <div className="page"><Loading /></div>
+  if (!options) return <PageSkeleton />
 
   return (
     <div className="page">

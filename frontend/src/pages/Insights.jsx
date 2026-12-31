@@ -12,7 +12,8 @@ import {
   ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts'
 import { apiFetch } from '../lib/api'
-import { Loading, ErrorBox } from '../components/ui/States'
+import { ErrorBox } from '../components/ui/States'
+import Skeleton from '../components/loading/Skeleton'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import { useT } from '../i18n/I18nProvider'
 import { fmtNumber, t as tNow } from '../i18n'
@@ -122,7 +123,7 @@ export default function Insights() {
       </p>
 
       <ErrorBox error={error} />
-      {loading && <Loading />}
+      {loading && <Skeleton kind="cards" />}
 
       {/* ---- Weekly review ---- */}
       {weekly && (

@@ -15,6 +15,7 @@
  * src/local/mealPlan.js (twin of backend services/diet/meal_plan.py).
  */
 import React, { useMemo, useState } from 'react'
+import SaveButton from '../loading/SaveButton'
 import { apiFetch } from '../../lib/api'
 import { parseDecimal } from '../../lib/num'
 import Modal from '../ui/Modal'
@@ -127,9 +128,7 @@ export default function MealPlanner({ data, settings, onSettings }) {
             </p>
             <div className="row" style={{ justifyContent: 'flex-end', gap: '0.5rem' }}>
               <button className="secondary" onClick={() => setSetupMode(null)}>{t('common.back')}</button>
-              <button disabled={busy} onClick={() => start(setupMode, setupMeals)}>
-                {busy ? t('common.saving') : t('diet.plan.start')}
-              </button>
+              <SaveButton busy={busy} onClick={() => start(setupMode, setupMeals)}>{t('diet.plan.start')}</SaveButton>
             </div>
           </>
         )}
@@ -604,7 +603,7 @@ function TemplateSheet({ draft, plan, t, lang, onSave, onDelete, onClose }) {
       <div className="row" style={{ gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap', marginTop: '0.5rem' }}>
         {onDelete && <button className="secondary" onClick={onDelete} style={{ marginRight: 'auto' }}>{t('common.delete')}</button>}
         {preset && !draft.isNew && <button className="secondary" disabled={busy} onClick={() => run(true)}>{t('diet.plan.regenerate')}</button>}
-        <button disabled={busy} onClick={() => run(false)}>{busy ? t('common.saving') : t('common.save')}</button>
+        <SaveButton busy={busy} onClick={() => run(false)}>{t('common.save')}</SaveButton>
       </div>
     </Modal>
   )

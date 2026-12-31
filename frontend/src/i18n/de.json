@@ -555,8 +555,13 @@
     "noSteps": "Noch keine Schrittdaten.",
     "noSleep": "Noch keine Schlafdaten.",
     "noWeightPeriod": "Noch keine Gewichtsmessungen in diesem Zeitraum.",
-    "noSleepPeriod": "Noch keine Schlafdaten in diesem Zeitraum.",
-    "firstSync": "Deine Daten werden geladen…"
+    "noSleepPeriod": "Noch keine Schlafdaten in diesem Zeitraum."
+  },
+  "splash": {
+    "slow": "Lädt noch. Deine Verbindung ist vielleicht langsam.",
+    "connect": "Verbindung wird hergestellt",
+    "get": "Deine Daten werden geladen",
+    "save": "Wird auf diesem Gerät gespeichert"
   },
   "confirm": {
     "title": "Bist du sicher?",
@@ -1024,7 +1029,6 @@
   },
   "log": {
     "back": "‹ Zurück",
-    "saved": "Gespeichert ✓",
     "required": "Gib zuerst {what} ein",
     "what": {
       "weight": "ein Gewicht",
@@ -1135,6 +1139,10 @@
       "percent": "{n} % deiner Bestleistung",
       "total": "LP gewonnen",
       "why": "LP steigen, wenn ein Satz deine bisherige Bestleistung in dieser Übung übertrifft."
+    },
+    "rankUp": {
+      "title": "Rangaufstieg",
+      "skip": "Überspringen"
     }
   },
   "prsLong": {

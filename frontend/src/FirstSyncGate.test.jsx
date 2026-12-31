@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** FirstSyncGate — holds the app behind "Getting your data…" until the first sync settles. */
+/** FirstSyncGate — holds the opening screen until the first sync settles. */
 import { act, cleanup, render, screen } from '@testing-library/react'
 import React from 'react'
 import { MemoryRouter } from 'react-router-dom'
@@ -8,6 +8,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 let localFirst = true
 let release
 vi.mock('./local/mode', () => ({ isLocalFirst: () => localFirst }))
+const letGo = vi.fn()
+const holdSplash = vi.fn(() => letGo)
+vi.mock('./components/loading/splash', () => ({
+  SplashHold: () => { React.useEffect(holdSplash, []); return null },
+  settleSplash: () => {}, splashSteps: () => {},
+}))
 vi.mock('./local/sync', () => ({
   ensureFirstSync: vi.fn(() => new Promise(r => { release = r })),
 }))
@@ -22,12 +28,14 @@ const renderGate = () => render(
 )
 
 describe('<FirstSyncGate>', () => {
-  it('shows a loading line until the first sync settles, then the app', async () => {
+  it('keeps the opening screen until the first sync settles, then shows the app', async () => {
     renderGate()
-    expect(screen.getByText('Getting your data…')).toBeTruthy()
+    expect(holdSplash).toHaveBeenCalledTimes(1)
+    expect(letGo).not.toHaveBeenCalled()
     expect(screen.queryByText('the app')).toBeNull()
     expect(ensureFirstSync).toHaveBeenCalledWith(5)
     await act(async () => { release('synced') })
+    expect(letGo).toHaveBeenCalledTimes(1)
     expect(screen.getByText('the app')).toBeTruthy()
   })
 

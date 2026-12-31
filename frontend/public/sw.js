@@ -22,7 +22,10 @@
 // Must load before the fetch handler below (it answers /exercise-videos/ itself).
 importScripts('/sw-exercise-videos.js')
 
-const VERSION = 'tracker-1.0.26'
+const VERSION = 'tracker-1.0.29'
+
+// How long opening the app waits for the network before using the saved copy
+const SHELL_WAIT_MS = 1200
 
 // How-to steps of the exercises (public/exercise-media/) are cached
 // as they are seen, in their own cache so a release doesn't throw them away.
@@ -87,17 +90,21 @@ self.addEventListener('fetch', (event) => {
   // Data is never served from HTTP cache — the app handles offline itself
   if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) return
 
-  // App navigation: freshest shell when online, cached shell when not
+  // App navigation: freshest shell when online, cached shell when not, or when
+  // the network takes too long (weak signal in a gym). The answer that comes
+  // late is still saved, for the next opening.
   if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request)
-        .then((resp) => {
-          const copy = resp.clone()
-          caches.open(VERSION).then((cache) => cache.put('/', copy))
-          return resp
-        })
-        .catch(() => caches.match('/'))
-    )
+    const fresh = fetch(event.request).then(async (resp) => {
+      if (resp.ok) await (await caches.open(VERSION)).put('/', resp.clone())
+      return resp
+    })
+    event.waitUntil(fresh.catch(() => {}))
+    event.respondWith((async () => {
+      const saved = await caches.match('/')
+      if (!saved) return fresh
+      const late = new Promise((resolve) => setTimeout(() => resolve(saved), SHELL_WAIT_MS))
+      return Promise.race([fresh.catch(() => saved), late])
+    })())
     return
   }
 

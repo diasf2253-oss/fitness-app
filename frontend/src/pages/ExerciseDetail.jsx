@@ -10,7 +10,8 @@ import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts'
 import { apiFetch } from '../lib/api'
-import { Loading, ErrorBox, EmptyState } from '../components/ui/States'
+import { ErrorBox, EmptyState } from '../components/ui/States'
+import { PageSkeleton } from '../components/loading/Skeleton'
 import { ExerciseHowTo } from '../components/training/ExerciseMedia'
 import { RankBadge, useExerciseRanks } from '../components/training/RankBadge'
 import { useT } from '../i18n/I18nProvider'
@@ -43,7 +44,7 @@ export default function ExerciseDetail() {
 
   const day = iso => fmtDate(iso, { day: 'numeric', month: 'short' })
 
-  if (loading) return <div className="page"><Loading /></div>
+  if (loading) return <PageSkeleton />
 
   return (
     <div className="page">

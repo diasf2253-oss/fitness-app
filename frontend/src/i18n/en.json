@@ -555,8 +555,13 @@
     "noSteps": "No step data yet.",
     "noSleep": "No sleep data yet.",
     "noWeightPeriod": "No weight readings for this period yet.",
-    "noSleepPeriod": "No sleep data for this period yet.",
-    "firstSync": "Getting your data…"
+    "noSleepPeriod": "No sleep data for this period yet."
+  },
+  "splash": {
+    "slow": "Still loading. Your connection may be slow.",
+    "connect": "Connecting",
+    "get": "Getting your data",
+    "save": "Saving it on this device"
   },
   "confirm": {
     "title": "Are you sure?",
@@ -1024,7 +1029,6 @@
   },
   "log": {
     "back": "‹ Back",
-    "saved": "Saved ✓",
     "required": "Enter {what} first",
     "what": {
       "weight": "a weight",
@@ -1135,6 +1139,10 @@
       "percent": "{n}% of your best",
       "total": "LP gained",
       "why": "LP rises when a set beats your best ever for that exercise."
+    },
+    "rankUp": {
+      "title": "Rank up",
+      "skip": "Skip"
     }
   },
   "prsLong": {

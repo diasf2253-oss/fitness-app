@@ -13,6 +13,7 @@ import WidgetLabel from '../ui/WidgetLabel'
 import { RankBadge } from './RankBadge'
 import RankEmblem, { TIERS, overallRank } from './RankEmblem'
 import { rankText } from './RankBadge'
+import RankUps, { rankUpsOf } from './rankup/RankUps'
 
 /** { ranks: {exercise_id: entry}, reload }. A slow older answer never replaces a newer one. */
 export function useSessionRanks(sessionId) {
@@ -81,11 +82,16 @@ export function LpLine({ rank, rises }) {
   )
 }
 
-/** Finish screen: LP per exercise, the workout's total and the overall rank. */
+/** How long the finish screen (and its sound) is there before a rank-up plays over it. */
+const RANK_UP_AFTER_MS = 900
+
+/** Finish screen: LP per exercise, the workout's total and the overall rank;
+ * climbed ranks get their animation first. */
 export function SessionRankSummary({ sessionId }) {
   const { t, term } = useT()
   const [data, setData] = useState(null)
   const [overall, setOverall] = useState(null)
+  const [ups, setUps] = useState([])
   useEffect(() => {
     let live = true
     apiFetch(`/api/ranks/session/${sessionId}`).then(d => { if (live) setData(d) }).catch(() => {})
@@ -93,10 +99,18 @@ export function SessionRankSummary({ sessionId }) {
     return () => { live = false }
   }, [sessionId])
 
+  useEffect(() => {
+    const climbed = rankUpsOf(data?.exercises || [])
+    if (!climbed.length) return undefined
+    const timer = setTimeout(() => setUps(climbed), RANK_UP_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [data])
+
   const rows = (data?.exercises || []).filter(e => e.trained)
   if (!rows.length) return null
   return (
     <div className="card">
+      {ups.length > 0 && <RankUps ups={ups} onClose={() => setUps([])} />}
       <div className="row" style={{ gap: '0.9rem' }}>
         <RankEmblem tier={overall?.tier} division={overall?.division} color={overall?.color} size={52} />
         <div style={{ flex: 1, minWidth: 0 }}>

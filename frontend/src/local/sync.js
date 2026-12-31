@@ -34,6 +34,7 @@
 import { db, getMeta, setMeta } from './db'
 import { clearEmptiedDays } from './api/diary'
 import { writeBlocked } from './weights'
+import { reportSyncStep } from './syncProgress'
 import { apiUrl } from '../lib/env'
 import { getAccessToken } from '../lib/supabase'
 
@@ -79,11 +80,11 @@ async function authHeaders() {
 /** Reachability + identity probe. Returns the current user (from
  * /api/auth/me) or null when offline/unreachable/not signed in, or when the
  * account isn't active yet (pending approval has nothing to sync). */
-async function probeUser() {
+async function probeUser(timeoutMs) {
   const headers = await authHeaders()
   if (!headers.Authorization) return null
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const r = await fetch(apiUrl('/api/auth/me'), { headers, signal: controller.signal })
     if (!r.ok) return null
@@ -309,6 +310,7 @@ async function pullSince(lastSync) {
   const r = await fetch(apiUrl(`/api/sync/pull${qs}`), { headers: await authHeaders() })
   if (!r.ok) throw new Error(`pull failed: HTTP ${r.status}`)
   const body = await r.json()
+  reportSyncStep(2)
 
   const deletedHere = new Set((await db.table('tombstone').where('_dirty').equals(1).toArray()).map(t => t.uuid))
   let applied = 0
@@ -339,9 +341,13 @@ export async function syncState() {
  * noted (`last_sync_result.error`, shown in Settings) and tried again next time.
  */
 export async function syncNow() {
-  const user = await probeUser()
+  reportSyncStep(0)
+  // A device with nothing on it yet waits longer for a slow server: giving up
+  // would open the app empty and show an existing account the new-account intro.
+  const user = await probeUser(await getMeta('last_sync_at') ? PROBE_TIMEOUT_MS : FIRST_SYNC_TIMEOUT_MS)
   if (!user) return { reachable: false }
   await ensureLocalDbMatchesUser(user.id)
+  reportSyncStep(1)
 
   let pushed = 0, rejected = 0, error = null
   try {
@@ -356,6 +362,7 @@ export async function syncNow() {
   await setMeta('last_sync_at', serverTime)
   await setMeta('sync_scope_version', SYNC_SCOPE_VERSION)
   await setMeta('last_sync_result', { at: serverTime, pushed, pulled: applied, rejected, error })
+  reportSyncStep(3)
   // Tell the UI the local tables just changed underneath it. Without this the
   // health-sync banner, which reads IndexedDB, keeps showing whatever it saw
   // at mount — on a cold open that is an empty DB, so a perfectly synced

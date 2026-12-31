@@ -15,7 +15,10 @@ import { TOUR_DONE_PAYLOAD, shouldShowTour } from './components/onboarding/tourL
 import ErrorBoundary from './components/ui/ErrorBoundary'
 import StagingBadge from './components/StagingBadge'
 import { Loading } from './components/ui/States'
+import { PageSkeleton } from './components/loading/Skeleton'
+import { SplashHold, settleSplash, splashSteps } from './components/loading/splash'
 import { isLocalFirst } from './local/mode'
+import { onSyncStep } from './local/syncProgress'
 import { ensureFirstSync } from './local/sync'
 import AreaBackdrop from './components/backdrop/AreaBackdrop'
 import { AreasProvider, useAreas } from './areas/AreasContext'
@@ -172,7 +175,7 @@ function AuthedApp({ user }) {
   }
 
   // Which areas are on decides where to open, so wait for it (a moment)
-  if (!known) return null
+  if (!known) return <SplashHold />
 
   const isAdmin = user.role === 'admin'
   const home = homeOf(openingArea(areas, readLastArea()))
@@ -190,7 +193,7 @@ function AuthedApp({ user }) {
         {pageArea && !areas.includes(pageArea) ? <Navigate to={home} replace /> : (
           // One page crashing leaves the navigation usable; another page clears it
           <ErrorBoundary key={pathname}>
-          <Suspense fallback={<Loading />}>
+          <Suspense fallback={<PageSkeleton path={pathname} />}>
           <Routes>
             <Route path="/health"         element={<HealthToday />} />
             <Route path="/calendar"       element={<Calendar />} />
@@ -264,13 +267,21 @@ function Gate({ children }) {
 export function FirstSyncGate({ user, children }) {
   const { t } = useT()
   const [ready, setReady] = useState(() => !isLocalFirst())
+  // The steps come in only if this really is a first sync (it takes a moment)
+  useEffect(() => {
+    if (ready) return undefined
+    const steps = [t('splash.connect'), t('splash.get'), t('splash.save')]
+    let stop
+    const timer = setTimeout(() => { stop = onSyncStep(done => splashSteps(steps, done)) }, 400)
+    return () => { clearTimeout(timer); stop?.() }
+  }, [ready, t])
   useEffect(() => {
     if (ready) return undefined
     let alive = true
     ensureFirstSync(user?.id).then(() => { if (alive) setReady(true) })
     return () => { alive = false }
   }, [])   // once per sign-in (the gate is keyed by user id)
-  if (!ready) return <Gate><Loading label={t('states.firstSync')} /></Gate>
+  if (!ready) return <SplashHold />
   return children
 }
 
@@ -278,7 +289,7 @@ export function FirstSyncGate({ user, children }) {
 function AppShell() {
   const { status, user } = useAuth()
   switch (status) {
-    case 'loading':      return null
+    case 'loading':      return <SplashHold />
     case 'ready':        return <FirstSyncGate key={user?.id} user={user}><AuthedApp user={user} /></FirstSyncGate>
     case 'needs_invite': return <Gate><FinishJoin /></Gate>
     case 'recovery':     return <Gate><SetNewPassword /></Gate>
@@ -292,6 +303,7 @@ function AppShell() {
 }
 
 export default function App() {
+  useEffect(settleSplash, [])   // a screen that needs no waiting (signed out): let it go
   return (
     <I18nProvider>
       <AuthProvider>
