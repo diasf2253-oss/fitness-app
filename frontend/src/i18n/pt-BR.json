@@ -1139,6 +1139,10 @@
       "percent": "{n}% do seu recorde",
       "total": "LP ganhos",
       "why": "O LP sobe quando uma série supera o seu recorde naquele exercício."
+    },
+    "rankUp": {
+      "title": "Subiu de rank",
+      "skip": "Pular"
     }
   },
   "prsLong": {

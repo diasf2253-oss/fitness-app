@@ -1139,6 +1139,10 @@
       "percent": "{n}% of your best",
       "total": "LP gained",
       "why": "LP rises when a set beats your best ever for that exercise."
+    },
+    "rankUp": {
+      "title": "Rank up",
+      "skip": "Skip"
     }
   },
   "prsLong": {

@@ -1139,6 +1139,10 @@
       "percent": "{n} % deiner Bestleistung",
       "total": "LP gewonnen",
       "why": "LP steigen, wenn ein Satz deine bisherige Bestleistung in dieser Übung übertrifft."
+    },
+    "rankUp": {
+      "title": "Rangaufstieg",
+      "skip": "Überspringen"
     }
   },
   "prsLong": {

@@ -2066,6 +2066,13 @@ button.ex-move:disabled { opacity: 0.3; }
 .lp-rows li { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0; border-top: 1px solid var(--color-border); font-size: 0.9rem; }
 .lp-why { display: block; font-size: 0.78rem; }
 
+/* Rank-ups over the finish screen (rankup/RankUps.jsx) */
+.rank-ups { position: fixed; inset: 0; z-index: 350; background: color-mix(in srgb, var(--color-bg) 98%, transparent); cursor: pointer; outline: none; animation: fade-in-plain 0.25s ease; }
+.rank-ups-head { position: absolute; top: calc(12% + env(safe-area-inset-top)); left: 1.5rem; right: 1.5rem; display: grid; gap: 0.2rem; text-align: center; pointer-events: none; }
+.rank-ups-head strong { font-size: 1.25rem; }
+button.rank-ups-skip { position: absolute; left: 0; right: 0; bottom: calc(2rem + env(safe-area-inset-bottom)); width: fit-content; margin-inline: auto; }
+@keyframes fade-in-plain { from { opacity: 0; } }
+
 /* Rest timer bar */
 .rest-bar {
   position: fixed; z-index: 150;

@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  Dev-only preview of the rank-up animations. Open while `npm run dev` is running:
+    /dev/rank-ups.html            pick, replay, slow down and scrub
+    /dev/rank-ups.html?sheet=1    every animation as a strip of still frames
+  NOT part of the production build (vite only builds index.html).
+-->
+<html lang="en" data-area="training">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Rank-ups — preview</title>
+  <style>
+    .ru { display: grid; grid-template-columns: minmax(0, 420px) minmax(280px, 380px); gap: 28px; justify-content: center; padding: 28px 20px; min-height: 100dvh; align-items: start; }
+    .ru-stage { position: relative; height: min(720px, calc(100dvh - 56px)); border-radius: 24px; overflow: hidden; border: 1px solid var(--color-border); background: radial-gradient(circle at 50% 42%, #242936, #12141b 75%); cursor: pointer; }
+    .ru h1 { font-size: 1.35rem; margin: 0 0 4px; }
+    .ru h2 { font-size: 0.95rem; margin: 22px 0 8px; }
+    .ru p { margin: 0; color: var(--color-muted); font-size: 0.875rem; }
+    .ru-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .ru-list button, .ru-row button { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); border-radius: 14px; font-weight: 550; box-shadow: none; }
+    .ru-list button { display: grid; justify-items: center; gap: 4px; padding: 10px 4px 8px; font-size: 0.8125rem; }
+    .ru-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .ru-row button { padding: 0 14px; font-size: 0.875rem; }
+    .ru button[aria-pressed="true"] { background: var(--color-surface2); border-color: var(--color-primary); }
+    .ru input[type=range] { width: 100%; padding: 0; min-height: 32px; accent-color: var(--color-primary); }
+    .ru select { width: auto; }
+    @media (max-width: 760px) {
+      .ru { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 14px; }
+      .ru-stage { height: 56dvh; position: sticky; top: 8px; z-index: 2; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="./rank-ups.jsx"></script>
+</body>
+</html>

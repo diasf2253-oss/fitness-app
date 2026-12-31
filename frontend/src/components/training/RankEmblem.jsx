@@ -144,6 +144,9 @@ const SHAPES = [
   { d: path(STAR), c: [32, 30], spec: [26, 20, -40, 4], top: [32, 3], trim: 0.7 },
 ]
 
+/** The outlines the rank-up animations draw with (rankup/scenes.js). */
+export const GEOMETRY = { SHAPES, SHIELD, STAR, WING_L, WING_R, HEX, RHOMB, CHAMP_GEM: path(CHAMP_GEM) }
+
 // Base-gradient stops (shade amounts, top-left → bottom-right) per tier.
 const STOPS = [
   [0.2, 0.08, -0.06, -0.2, -0.36],    // Wood: matte, low contrast
