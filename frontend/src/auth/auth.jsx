@@ -28,6 +28,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../lib/api'
 import { landing, savedSessionUser, supabase } from '../lib/supabase'
+import { SplashHold } from '../components/loading/splash'
 import { t } from '../i18n'
 
 const AuthContext = createContext(null)
@@ -115,6 +116,8 @@ export function AuthProvider({ children }) {
   const recovering = useRef(landing.recovery)   // came in through a reset link
   const autoLoginTried = useRef(false)
   const openedFromSaved = useRef(false)
+  // Log in was pressed: the opening screen covers everything until we know the outcome
+  const [entering, setEntering] = useState(false)
   const latest = useRef(0)                      // ignore answers from superseded refreshes
 
   const refresh = useCallback(async () => {
@@ -212,7 +215,7 @@ export function AuthProvider({ children }) {
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
         // Run outside this callback: supabase-js holds a lock while it
         // notifies, and awaiting its own methods in here can deadlock.
-        setTimeout(() => { refresh() }, 0)
+        setTimeout(() => { refresh().finally(() => setEntering(false)) }, 0)
       }
     })
     return () => data.subscription.unsubscribe()
@@ -243,7 +246,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, status, session, refresh, logout, finishRecovery }}>
+    <AuthContext.Provider value={{ user, status, session, refresh, logout, finishRecovery, setEntering }}>
+      {entering && <SplashHold />}
       {children}
     </AuthContext.Provider>
   )

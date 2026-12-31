@@ -22,7 +22,7 @@
 // Must load before the fetch handler below (it answers /exercise-videos/ itself).
 importScripts('/sw-exercise-videos.js')
 
-const VERSION = 'tracker-1.0.28'
+const VERSION = 'tracker-1.0.29'
 
 // How long opening the app waits for the network before using the saved copy
 const SHELL_WAIT_MS = 1200

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const apiFetch = vi.fn(() => Promise.resolve({}))
 vi.mock('../lib/api', () => ({ apiFetch: (...args) => apiFetch(...args) }))
 vi.mock('../lib/supabase', () => ({ supabase: { auth: {} }, landing: {}, appRedirectUrl: () => '/' }))
-vi.mock('./auth', () => ({ friendlyAuthError: e => e.message }))
+vi.mock('./auth', () => ({ friendlyAuthError: e => e.message, useAuth: () => ({ setEntering() {} }) }))
 
 import { I18nProvider } from '../i18n/I18nProvider'
 import Login from '../pages/Login'
