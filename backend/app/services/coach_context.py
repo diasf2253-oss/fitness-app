@@ -5,11 +5,12 @@ recent sessions, trackers, today's plan) so the Coach sees exactly what the
 rest of the app sees. Kept terse: this rides in every Coach request's system
 prompt, so it favours signal over completeness.
 """
-from datetime import date, datetime, time, timedelta
+from datetime import date, timedelta
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import day_start, local_day, local_today
 from app.models import (
     Exercise,
     NutritionDay,
@@ -34,7 +35,7 @@ from app.services.user_settings import effective_targets, get_or_create_settings
 
 def _recent_training(db: DBSession, today: date, user_id: int, days: int = 14) -> list[str]:
     """One line per finished session in the window, most recent first."""
-    start = datetime.combine(today - timedelta(days=days), time.min)
+    start = day_start(today - timedelta(days=days))
     sessions = (
         db.query(WorkoutSession)
         .filter(WorkoutSession.user_id == user_id, WorkoutSession.started_at >= start)
@@ -44,7 +45,7 @@ def _recent_training(db: DBSession, today: date, user_id: int, days: int = 14) -
     lines = []
     for ws in sessions[:8]:
         names = [se.exercise.name for se in ws.exercises]
-        d = ws.started_at.date().isoformat()
+        d = local_day(ws.started_at).isoformat()
         ex = ", ".join(names[:6]) if names else "no exercises"
         lines.append(f"  - {d} · {ws.name}: {ex}")
     return lines
@@ -69,7 +70,7 @@ def _pr_lines(db: DBSession, user_id: int) -> list[str]:
 
 def build_context(db: DBSession, user_id: int) -> str:
     """Assemble the full brief. Pure read; safe to call on every request."""
-    today = date.today()
+    today = local_today()
     s = get_or_create_settings(db, user_id)
     parts: list[str] = [f"Today is {today.strftime('%A, %d %B %Y')}."]
 
@@ -97,10 +98,13 @@ def build_context(db: DBSession, user_id: int) -> str:
     ).first()
     protein_t = effective_targets(s, trend_weight_for(db, user_id))["protein_target_g"]
     if nut:
+        def grams(v):
+            return "unknown" if v is None else f"{round(v)} g"
+
         parts.append(
             f"Today's intake: {round(nut.calories)} kcal "
-            f"(target {s.calorie_target}), protein {round(nut.protein_g)} g "
-            f"(target {protein_t}), carbs {round(nut.carbs_g)} g, fat {round(nut.fat_g)} g."
+            f"(target {s.calorie_target}), protein {grams(nut.protein_g)} "
+            f"(target {protein_t}), carbs {grams(nut.carbs_g)}, fat {grams(nut.fat_g)}."
         )
     else:
         parts.append(

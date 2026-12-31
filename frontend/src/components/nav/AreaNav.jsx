@@ -40,7 +40,7 @@ export function TopBar({ area }) {
   return (
     <div className="top-bar">
       {shared
-        ? <Link to={homeOf(area)}>‹ {t(`areas.${area}`)}</Link>
+        ? <Link className="tap" to={homeOf(area)}>‹ {t(`areas.${area}`)}</Link>
         : <span>{t(`areas.${area}`)}</span>}
       <NavLink to="/settings" className={({ isActive }) => `top-bar-gear${isActive ? ' active' : ''}`}
         aria-label={t('nav.settings')} data-tour="settings">

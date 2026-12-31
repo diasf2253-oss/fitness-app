@@ -1,5 +1,6 @@
 /**
- * Daily weigh-in nudge, shown at the top of every page.
+ * Daily weigh-in nudge, at the top of one page: Health, or without that area
+ * Diet, or with only Training the ranks (they divide by the weight).
  *
  * The app is a body-recomposition instrument first, and the weight trend is
  * its spine. Apple Health sync is paused (a web app can't read HealthKit), so
@@ -13,6 +14,7 @@
  */
 import React, { useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { useAreas } from '../../areas/AreasContext'
 import { useAuth } from '../../auth/auth'
 import { useSyncStatus } from './HealthSync'
 import { openQuickLog } from '../training/QuickLog'
@@ -38,6 +40,7 @@ export default function HealthSyncBanner() {
   const { user } = useAuth()
   const { status } = useSyncStatus()
   const { pathname } = useLocation()
+  const { areas } = useAreas()
   const [dismissed, setDismissed] = useState(() => dismissedToday(user.id))
 
   function dismiss() {
@@ -45,9 +48,8 @@ export default function HealthSyncBanner() {
     try { localStorage.setItem(dismissKey(user.id), '1') } catch { /* non-critical */ }
   }
 
-  // Every area uses the weight (ranks divide by it), so this shows whichever are
-  // on: with only Training, it's the one way to weigh in. The Calendar has the full form.
-  if (dismissed || pathname === '/calendar' || !status) return null
+  const home = areas.includes('health') ? '/health' : areas.includes('diet') ? '/diet' : '/ranks'
+  if (dismissed || pathname !== home || !status) return null
 
   const weighedToday = status.weight?.last_date === localToday()
   if (weighedToday) return null

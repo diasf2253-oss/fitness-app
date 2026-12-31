@@ -161,7 +161,7 @@ export default function Generator() {
                 key={m}
                 className={rank >= 0 ? '' : 'secondary'}
                 onClick={() => togglePriority(m)}
-                style={{ padding: '0.4rem 0.7rem', fontSize: '0.82rem', minHeight: 36 }}
+                style={{ padding: '0.4rem 0.7rem', fontSize: '0.82rem' }}
               >
                 {rank >= 0 && <span style={{ opacity: 0.7, marginRight: 4 }}>{rank + 1}.</span>}{term('muscles', m)}
               </button>
@@ -170,14 +170,14 @@ export default function Generator() {
         </div>
         <div className="form-row">
           <div className="form-group">
-            <label>{t('generator.daysWeek')}</label>
-            <select value={days} onChange={e => { setProgram(null); setDays(e.target.value) }}>
+            <label htmlFor="gen-days">{t('generator.daysWeek')}</label>
+            <select id="gen-days" value={days} onChange={e => { setProgram(null); setDays(e.target.value) }}>
               {[2, 3, 4, 5, 6, 7].map(d => <option key={d} value={d}>{d}</option>)}
             </select>
           </div>
           <div className="form-group">
-            <label>{t('generator.split')}</label>
-            <select value={split} onChange={e => { setProgram(null); setSplit(e.target.value) }}>
+            <label htmlFor="gen-split">{t('generator.split')}</label>
+            <select id="gen-split" value={split} onChange={e => { setProgram(null); setSplit(e.target.value) }}>
               {options.split_types.map(s => <option key={s.value} value={s.value}>{term('splits', s.value)}</option>)}
             </select>
           </div>

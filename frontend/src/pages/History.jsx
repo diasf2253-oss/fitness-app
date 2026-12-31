@@ -8,11 +8,12 @@
  *   latest session selected automatically
  * - Link from each exercise to its ExerciseDetail page (charts)
  */
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import { Loading, ErrorBox, EmptyState } from '../components/ui/States'
 import { confirmAction } from '../components/ui/ConfirmSheet'
+import SetList from '../components/training/SetList'
 import SetsPerMuscle from '../components/training/SetsPerMuscle'
 import SportsLog from '../components/training/SportsLog'
 import { useT } from '../i18n/I18nProvider'
@@ -56,6 +57,7 @@ function Chevron({ open }) {
   )
 }
 
+const PAGE = 100   // workouts loaded at a time
 const VIEWS = ['workouts', 'sports', 'muscles']
 
 export default function History() {
@@ -84,14 +86,29 @@ function Workouts() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
+  const [more, setMore] = useState(false)   // there may be older ones
+  const [loadingMore, setLoadingMore] = useState(false)
   const isDesktop = useIsDesktop()
 
   useEffect(() => {
-    apiFetch('/api/sessions?limit=100')
-      .then(setSessions)
+    apiFetch(`/api/sessions?limit=${PAGE}`)
+      .then(list => { setSessions(list); setMore(list.length === PAGE) })
       .catch(err => setError(err.message))
       .finally(() => setLoading(false))
   }, [])
+
+  async function loadMore() {
+    setLoadingMore(true)
+    try {
+      const older = await apiFetch(`/api/sessions?limit=${PAGE}&offset=${sessions.length}`)
+      // A workout added meanwhile shifts the pages: never list one twice
+      setSessions(list => [...list, ...older.filter(o => !list.some(s => s.id === o.id))])
+      setMore(older.length === PAGE)
+    } catch (err) {
+      setError(err.message)
+    }
+    setLoadingMore(false)
+  }
 
   // Desktop two-pane: the latest session is selected by default
   useEffect(() => {
@@ -150,7 +167,7 @@ function Workouts() {
                     </div>
                     <button
                       className="secondary" aria-label={t('history.deleteAria', { name: s.name })} title={t('history.deleteHint')}
-                      style={{ minWidth: 36, padding: '0.25rem 0.5rem', color: 'var(--color-danger)' }}
+                      style={{ minWidth: 44, padding: '0.25rem 0.5rem', color: 'var(--color-danger)' }}
                       onClick={e => { e.stopPropagation(); deleteSession(s) }}
                     >
                       🗑
@@ -163,6 +180,11 @@ function Workouts() {
                 </div>
               )
             })}
+            {more && (
+              <button className="secondary" onClick={loadMore} disabled={loadingMore} style={{ width: '100%' }}>
+                {loadingMore ? t('common.loading') : t('history.older')}
+              </button>
+            )}
           </div>
 
           {/* Laptop: detail rides in a sticky right pane */}
@@ -194,24 +216,32 @@ function Workouts() {
   )
 }
 
-// Expanded detail — lazy-loads the full session
-function SessionDetail({ sessionId }) {
+/** Expanded detail — lazy-loads the full session. A finished workout can be
+ *  corrected here: a mistyped weight, a forgotten tick, a missing set. */
+export function SessionDetail({ sessionId }) {
   const { t, fmtNumber } = useT()
   const [detail, setDetail] = useState(null)
   const [error, setError] = useState(null)
+  const [editing, setEditing] = useState(false)
+
+  const load = useCallback(() => apiFetch(`/api/sessions/${sessionId}`)
+    .then(setDetail)
+    .catch(err => setError(err.message)), [sessionId])
 
   useEffect(() => {
     setDetail(null)
-    apiFetch(`/api/sessions/${sessionId}`)
-      .then(setDetail)
-      .catch(err => setError(err.message))
-  }, [sessionId])
+    setEditing(false)
+    load()
+  }, [load])
 
-  if (error) return <ErrorBox error={error} />
+  if (error && !detail) return <ErrorBox error={error} />
   if (!detail) return <Loading label={t('history.loadingDetail')} />
 
   return (
-    <div style={{ marginTop: '0.75rem', borderTop: '1px solid var(--color-border)', paddingTop: '0.75rem' }}>
+    // Taps in here are for the sets, not for folding the card (phone)
+    <div onClick={e => e.stopPropagation()}
+      style={{ marginTop: '0.75rem', borderTop: '1px solid var(--color-border)', paddingTop: '0.75rem', cursor: 'default' }}>
+      <ErrorBox error={error} />
       {detail.exercises.length === 0 && <p className="muted">{t('history.noExercises')}</p>}
       {detail.exercises.map(se => {
         return (
@@ -219,10 +249,12 @@ function SessionDetail({ sessionId }) {
             <Link
               to={`/exercise/${se.exercise_id}`}
               style={{ fontWeight: 600 }}
-              onClick={e => e.stopPropagation()}
             >
               {se.exercise.name} ›
             </Link>
+            {editing ? (
+              <SetList sessionId={sessionId} se={se} onChanged={load} setError={setError} />
+            ) : (
             <div className="col" style={{ gap: '0.15rem', marginTop: '0.25rem' }}>
               {se.sets.map(st => (
                 <div key={st.id} className="muted" style={{ fontSize: '0.85rem' }}>
@@ -232,9 +264,16 @@ function SessionDetail({ sessionId }) {
                 </div>
               ))}
             </div>
+            )}
           </div>
         )
       })}
+      {detail.ended_at && detail.exercises.length > 0 && (
+        <button className={editing ? undefined : 'secondary'} style={{ width: '100%' }}
+          onClick={() => { if (editing) load(); setEditing(!editing) }}>
+          {t(editing ? 'common.done' : 'history.editSets')}
+        </button>
+      )}
     </div>
   )
 }

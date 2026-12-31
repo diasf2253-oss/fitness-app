@@ -3,7 +3,7 @@
  * daily check-in list with today's values and habit streaks, CRUD, and the
  * clear-on-null log semantics.
  */
-import { db, newUuid, nowIso } from '../db'
+import { db, newUuid, nowIso, removeRows } from '../db'
 import { LocalApiError, addDays, notFound, todayIso } from './util'
 
 const TRACKER_KINDS = ['habit', 'scale', 'number', 'text']
@@ -100,8 +100,9 @@ export const trackerRoutes = [
     method: 'DELETE', pattern: /^\/api\/trackers\/([^/]+)$/,
     handler: async (m) => {
       await trackerByUuid(m[1])
-      await db.tracker_log.where('tracker_uuid').equals(m[1]).delete()
-      await db.tracker.delete(m[1])
+      const logs = await db.tracker_log.where('tracker_uuid').equals(m[1]).toArray()
+      await removeRows('tracker_log', logs.map(l => l.uuid))
+      await removeRows('tracker', [m[1]])
       return null
     },
   },
@@ -114,7 +115,7 @@ export const trackerRoutes = [
 
       // Null values clear the day — mirrors log_tracker
       if (body.value_num == null && !text) {
-        if (existing) await db.tracker_log.delete(existing.uuid)
+        if (existing) await removeRows('tracker_log', [existing.uuid])
         return null
       }
 

@@ -247,6 +247,22 @@
     "areas": {
       "footer": "Ein ausgeschalteter Bereich wird nur ausgeblendet. Nichts wird gelöscht, und du kannst ihn jederzeit wieder einschalten.",
       "last": "Mindestens ein Bereich bleibt an"
+    },
+    "sync": {
+      "title": "Synchronisierung",
+      "allSent": "Alles auf diesem Gerät ist online gespeichert",
+      "unsent": {
+        "one": "{count} Änderung noch nicht online gespeichert",
+        "other": "{count} Änderungen noch nicht online gespeichert"
+      },
+      "last": "Zuletzt: {when}",
+      "never": "Noch nicht synchronisiert",
+      "now": "Jetzt synchronisieren",
+      "busy": "Synchronisiert…",
+      "refused": {
+        "one": "Der Server hat {count} Eintrag abgelehnt. Er bleibt auf diesem Gerät und wird erneut gesendet.",
+        "other": "Der Server hat {count} Einträge abgelehnt. Sie bleiben auf diesem Gerät und werden erneut gesendet."
+      }
     }
   },
   "units": {
@@ -486,7 +502,15 @@
       "titan": "Titan",
       "olympian": "Olympier"
     },
-    "unranked": "Ohne Rang"
+    "unranked": "Ohne Rang",
+    "reason": {
+      "bodyweight": "Körpergewichtsübung: ohne Rang",
+      "band": "Bandübung: ohne Rang",
+      "added_weight": "Rang erst mit Zusatzgewicht",
+      "no_muscle_group": "Für diese Übungsart gibt es keinen Rang",
+      "no_bodyweight": "Trage dein Körpergewicht ein, um einen Rang zu bekommen",
+      "no_sets": "Schließe einen Satz mit Gewicht ab, um einen Rang zu bekommen"
+    }
   },
   "nutrients": {
     "vitamin_a": "Vitamin A",
@@ -633,7 +657,13 @@
     "complete": "Pause vorbei",
     "nextSet": "Zeit für den nächsten Satz.",
     "pause": "Timer pausieren",
-    "resume": "Timer fortsetzen"
+    "resume": "Timer fortsetzen",
+    "rest": "Pause",
+    "paused": "Angehalten",
+    "pauseShort": "Anhalten",
+    "resumeShort": "Weiter",
+    "skip": "Überspringen",
+    "dismiss": "Schließen"
   },
   "picker": {
     "newTitle": "Neue Übung",
@@ -786,7 +816,8 @@
       "empty": "In den letzten 14 Tagen keine Einheiten eingetragen.",
       "line": "{date} · {n} Min.",
       "delete": "Einheit löschen",
-      "note": "Der Verbrauch ist eine Schätzung (METs). Er ändert dein Ziel nicht direkt — der Wochentrend erfasst ihn schon, ihn zusätzlich anzurechnen würde doppelt zählen."
+      "note": "Der Verbrauch ist eine Schätzung (METs). Er ändert dein Ziel nicht direkt — der Wochentrend erfasst ihn schon, ihn zusätzlich anzurechnen würde doppelt zählen.",
+      "type": "Sportart"
     },
     "fatMin": "Mindestens {n} g",
     "plan": {
@@ -983,7 +1014,9 @@
       "workouts": "Workouts",
       "sports": "Sport",
       "muscles": "Muskeln"
-    }
+    },
+    "older": "Ältere Trainings anzeigen",
+    "editSets": "Sätze bearbeiten"
   },
   "sets": {
     "warmup": "Aufwärmen",
@@ -1043,7 +1076,14 @@
       "title": "Dieses Training beenden?",
       "message": "Es wird in deinem Verlauf gespeichert.",
       "confirm": "Training beenden",
-      "button": "Beenden"
+      "button": "Beenden",
+      "untickedTitle": {
+        "one": "{count} Satz ist nicht abgehakt",
+        "other": "{count} Sätze sind nicht abgehakt"
+      },
+      "untickedMessage": "Du hast die Wiederholungen eingetragen, aber nicht abgehakt. Nicht abgehakte Sätze zählen nicht für Volumen, Rekorde oder Ränge.",
+      "tickAndFinish": "Abhaken und beenden",
+      "leaveOut": "Ohne sie beenden"
     },
     "discard": {
       "title": "Dieses Training verwerfen?",
@@ -1069,7 +1109,12 @@
       "repsAria": "Wiederholungen",
       "markIncomplete": "Satz als offen markieren",
       "markComplete": "Satz als erledigt markieren",
-      "delete": "Satz löschen"
+      "delete": "Satz löschen",
+      "needReps": "Trag zuerst die Wiederholungen ein, dann hak den Satz ab.",
+      "deleted": "{set} gelöscht",
+      "undo": "Rückgängig",
+      "isWarmup": "Satz {n}, Aufwärmsatz. Tippen für Arbeitssatz.",
+      "isWorking": "Satz {n}. Tippen für Aufwärmsatz."
     },
     "summary": {
       "title": "Training {em}",
@@ -1081,6 +1126,15 @@
       "prev": "vorher {value}",
       "noPrs": "Keine neuen Rekorde diesmal — dranbleiben ist der Sieg.",
       "viewHistory": "Verlauf ansehen"
+    },
+    "lp": {
+      "now": "{n} LP",
+      "gain": "+{n} LP",
+      "first": "Erster Rang",
+      "newBest": "Neue Bestleistung",
+      "percent": "{n} % deiner Bestleistung",
+      "total": "LP gewonnen",
+      "why": "LP steigen, wenn ein Satz deine bisherige Bestleistung in dieser Übung übertrifft."
     }
   },
   "prsLong": {
@@ -1093,23 +1147,21 @@
     "deleteConfirm": "Plan löschen",
     "deleteSplitTitle": "Den Split „{name}“ löschen?",
     "deleteSplitMessage": {
-      "one": "Sein {count} Tag bleibt erhalten — er ist dann nur keinem Split mehr zugeordnet.",
-      "other": "Seine {count} Tage bleiben erhalten — sie sind dann nur keinem Split mehr zugeordnet."
+      "one": "Der {count} Tag bleibt erhalten, er gehört nur zu keinem Split mehr.",
+      "other": "Die {count} Tage bleiben erhalten, sie gehören nur zu keinem Split mehr."
     },
     "deleteSplitConfirm": "Split löschen",
-    "splits": "Splits",
     "exercises": "Übungen",
     "newSplit": "+ Neuer Split",
-    "noSplits": "Noch keine Splits. Erstelle einen — oder starte mit einer fertigen Vorlage.",
+    "noSplits": "Noch keine Pläne. Erstelle einen oder starte mit einem fertigen Split.",
     "days": {
       "one": "{count} Tag",
       "other": "{count} Tage"
     },
     "open": "Öffnen",
     "deleteSplitAria": "Split {name} löschen",
-    "ungrouped": "Ohne Split",
-    "ungroupedNote": "Pläne, die noch keinem Split zugeordnet sind.",
-    "backSplits": "‹ Splits",
+    "ungrouped": "In keinem Split",
+    "backSplits": "‹ Pläne",
     "newRoutine": "+ Neuer Plan",
     "noRoutines": "Noch keine Pläne in diesem Split. Erstelle einen, um loszulegen.",
     "exerciseCount": {
@@ -1138,7 +1190,14 @@
     "setReps": "Wiederholungen Satz {n}",
     "setRir": "RIR Satz {n}",
     "removeSet": "Satz {n} entfernen",
-    "save": "Plan speichern"
+    "save": "Plan speichern",
+    "title": "Pläne",
+    "openWorkoutTitle": "„{name}“ läuft noch",
+    "openWorkoutMessage": "Es kann immer nur ein Training laufen.",
+    "openWorkoutContinue": "Offenes Training fortsetzen",
+    "openWorkoutFinish": "Beenden und {name} starten",
+    "rest": "Pause in Sekunden (leer = dein Standard, {n} s)",
+    "restAria": "Pause nach einem Satz {name}, in Sekunden"
   },
   "exercises": {
     "title": "Übungsbibliothek",
@@ -1154,7 +1213,8 @@
     "newTitle": "Neue eigene Übung",
     "name": "Name",
     "notes": "Notizen (optional)",
-    "create": "Übung erstellen"
+    "create": "Übung erstellen",
+    "deletedName": "Gelöschte Übung"
   },
   "exDetail": {
     "prsTitle": "Persönliche Rekorde",
@@ -1460,7 +1520,8 @@
     "status": {
       "under": "unter",
       "over": "über"
-    }
+    },
+    "proteinUnknown": "- Eiweiß: für keinen erfassten Tag bekannt"
   },
   "goalFmt": {
     "pct": "{pct} % pro Woche",
@@ -1572,5 +1633,10 @@
       "sodium_mg": "Natrium"
     },
     "per100": "kcal pro 100 g"
+  },
+  "crash": {
+    "title": "Auf dieser Seite ist etwas schiefgelaufen",
+    "message": "Deine Daten sind sicher. Neu laden hilft meistens.",
+    "reload": "Neu laden"
   }
 }

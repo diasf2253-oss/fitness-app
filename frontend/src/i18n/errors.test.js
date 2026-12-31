@@ -75,6 +75,7 @@ describe('apiFetch', () => {
     vi.doMock('../lib/supabase', () => ({ getAccessToken: async () => null }))
     const i18n = await import('./index')
     const { apiFetch } = await import('../lib/api')
+    await i18n.loadLanguage('pt-BR')   // a fresh copy of the module: nothing loaded yet
     i18n.setCurrentLanguage('pt-BR')
     globalThis.fetch = vi.fn(async () => new Response(
       JSON.stringify({ detail: 'Exercise name already exists', code: 'exercise_exists', params: {} }),

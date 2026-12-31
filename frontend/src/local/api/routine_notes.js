@@ -6,7 +6,7 @@
  * stored locally as uuids (they are excluded from sync — archived_at is what
  * keeps a note from resurfacing on another device).
  */
-import { db, newUuid, nowIso } from '../db'
+import { db, newUuid, nowIso, removeRows } from '../db'
 import { LocalApiError, notFound } from './util'
 
 const stamp = (row) => ({ ...row, updated_at: nowIso(), _dirty: 1 })
@@ -71,7 +71,7 @@ async function updateNote(noteUuid, body) {
 
 async function deleteNote(noteUuid) {
   if (!(await db.routine_note.get(noteUuid))) throw notFound('Note')
-  await db.routine_note.delete(noteUuid)
+  await removeRows('routine_note', [noteUuid])
   return null
 }
 

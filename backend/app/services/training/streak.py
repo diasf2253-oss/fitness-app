@@ -22,6 +22,7 @@ from datetime import date
 
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import local_day, local_today
 from app.core.db import get_or_create_user_row
 from app.models import Activity, Session, SessionExercise, Set, StepsLog, StreakState
 from app.schemas import StreakOut
@@ -42,7 +43,7 @@ def compute_streak(workout_dates, rest_gap: int = 1, today: date | None = None) 
     workout. Consecutive workouts up to ``rest_gap + 1`` days apart keep the
     chain; a larger gap breaks it."""
     if today is None:
-        today = date.today()
+        today = local_today()
     days = sorted(set(workout_dates))
     if not days:
         return StreakResult(0, 0, None, False, False)
@@ -88,7 +89,7 @@ def _workout_dates(db: DBSession, user_id: int) -> set[date]:
         .distinct()
         .all()
     )
-    return {r.started_at.date() for r in rows}
+    return {local_day(r.started_at) for r in rows}
 
 
 ACTIVE_STEPS_THRESHOLD = 10_000  # a 10k-step day counts as active (T6a)

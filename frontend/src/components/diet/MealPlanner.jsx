@@ -105,7 +105,7 @@ export default function MealPlanner({ data, settings, onSettings }) {
         {error && <p className="error-text">{error}</p>}
         {!setupMode ? (
           <>
-            <p className="muted" style={{ fontSize: '0.85rem' }}>{t('diet.plan.questionLede')}</p>
+            <p className="muted" style={{ fontSize: '0.85rem', marginBottom: '1rem' }}>{t('diet.plan.questionLede')}</p>
             <div style={{ display: 'grid', gap: '0.5rem' }}>
               <button onClick={() => setSetupMode('preset')}>{t('diet.plan.choosePreset')}</button>
               <button className="secondary" onClick={() => setSetupMode('own')}>{t('diet.plan.chooseOwn')}</button>

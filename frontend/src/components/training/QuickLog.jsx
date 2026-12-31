@@ -12,7 +12,7 @@
  * sleep, source='manual'; offline twins in src/local/api/health.js), then fire
  * HEALTH_DATA_CHANGED so the open page and the weigh-in nudge refresh.
  */
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAreas } from '../../areas/AreasContext'
 import { apiFetch } from '../../lib/api'
@@ -59,8 +59,9 @@ export function QuickLogForm({ initialMetric = 'weight', onDone }) {
   const [weight, setWeight] = useState('')
   const [weightEstimated, setWeightEstimated] = useState(false)
   const [steps, setSteps] = useState('')
-  const [sleepH, setSleepH] = useState('7')
-  const [sleepM, setSleepM] = useState('30')
+  const [sleepH, setSleepH] = useState('')
+  const [sleepM, setSleepM] = useState('')
+  const typed = useRef(new Set())   // fields changed by hand since the day was picked
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [saved, setSaved] = useState(false)
@@ -79,6 +80,32 @@ export function QuickLogForm({ initialMetric = 'weight', onDone }) {
     return () => { cancelled = true }
   }, [date])
 
+  // Steps and sleep already saved for the day; empty when there are none (a
+  // made-up 7 h 30 would be one tap away from becoming a real night).
+  useEffect(() => {
+    let cancelled = false
+    typed.current = new Set()
+    setSteps(''); setSleepH(''); setSleepM('')
+    apiFetch(`/api/day/${date}`)
+      .then(day => {
+        if (cancelled || !day) return
+        if (day.steps != null && !typed.current.has('steps')) setSteps(String(day.steps))
+        if (day.sleep && !typed.current.has('sleep')) showSleep(day.sleep.asleep_minutes)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [date])
+
+  function showSleep(minutes) {
+    setSleepH(String(Math.floor(minutes / 60)))
+    setSleepM(String(minutes % 60).padStart(2, '0'))
+  }
+
+  function typeSleep(setter, value) {
+    typed.current.add('sleep')
+    setter(value)
+  }
+
   function stepWeight(dir) {
     const base = parseDecimal(weight) ?? 0
     setWeight(String(round1(Math.max(0, base + dir * 0.1))))
@@ -86,9 +113,10 @@ export function QuickLogForm({ initialMetric = 'weight', onDone }) {
   }
 
   function stepSleep(dir) {
-    const total = Math.max(0, Math.min(24 * 60, (Number(sleepH) || 0) * 60 + (Number(sleepM) || 0) + dir * 15))
-    setSleepH(String(Math.floor(total / 60)))
-    setSleepM(String(total % 60).padStart(2, '0'))
+    typed.current.add('sleep')
+    // From empty, the first tap starts at a usual night instead of at 0:15
+    if (sleepH === '' && sleepM === '') return showSleep(7 * 60 + 30)
+    showSleep(Math.max(0, Math.min(24 * 60, (Number(sleepH) || 0) * 60 + (Number(sleepM) || 0) + dir * 15)))
   }
 
   function request() {
@@ -169,7 +197,7 @@ export function QuickLogForm({ initialMetric = 'weight', onDone }) {
       {metric === 'steps' && (
         <div className="ql-big">
           <input aria-label={t('quickLog.stepsAria')} className="ql-input" type="number" inputMode="numeric"
-            placeholder="9000" value={steps} onChange={e => setSteps(e.target.value)} autoFocus />
+            placeholder="9000" value={steps} onChange={e => { typed.current.add('steps'); setSteps(e.target.value) }} autoFocus />
           <span className="ql-unit">{t('quickLog.stepsUnit')}</span>
         </div>
       )}
@@ -178,10 +206,10 @@ export function QuickLogForm({ initialMetric = 'weight', onDone }) {
         <Stepper label={t('quickLog.sleepStep')} onStep={stepSleep}>
           <div className="ql-big">
             <input aria-label={t('quickLog.hoursAria')} className="ql-input ql-input-sm" type="number" inputMode="numeric"
-              min="0" max="24" value={sleepH} onChange={e => setSleepH(e.target.value)} />
+              min="0" max="24" placeholder="7" value={sleepH} onChange={e => typeSleep(setSleepH, e.target.value)} />
             <span className="ql-unit">h</span>
             <input aria-label={t('quickLog.minutesAria')} className="ql-input ql-input-sm" type="number" inputMode="numeric"
-              min="0" max="59" value={sleepM} onChange={e => setSleepM(e.target.value)} />
+              min="0" max="59" placeholder="30" value={sleepM} onChange={e => typeSleep(setSleepM, e.target.value)} />
             <span className="ql-unit">m</span>
           </div>
         </Stepper>

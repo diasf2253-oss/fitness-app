@@ -3,6 +3,8 @@ current bodyweight.
 
 GET /api/ranks — body-map data: every muscle group's rank (the average of its
 exercises' benchmark scores) plus the per-exercise PR breakdown behind it.
+GET /api/ranks/exercises — one rank per exercise, for the exercise cards.
+GET /api/ranks/session/{id} — what one workout did: rank and LP gained.
 """
 from fastapi import APIRouter, Depends
 from sqlalchemy import or_
@@ -10,90 +12,47 @@ from sqlalchemy.orm import Session as DBSession
 
 from app.core.auth import require_auth
 from app.core.db import get_db
-from app.models import Exercise, Session, SessionExercise, Set, User, WeightLog
+from app.core.errors import not_found
+from app.models import Exercise, Session, User
+from app.schemas import SessionRanksOut
 from app.services.training import ranks as R
 from app.services.training.exercise_library import counts_for_rank
+from app.services.training.exercise_ranks import (
+    best_alltime_by_exercise,
+    exercise_ranks,
+    latest_bodyweight,
+    session_ranks,
+)
 from app.services.training.muscles import MUSCLE_GROUPS
 from app.services.user_settings import get_or_create_settings
 
 router = APIRouter(prefix="/api/ranks", tags=["ranks"])
 
 
-def _latest_bodyweight(db: DBSession, user_id: int) -> float | None:
-    """Latest REAL reading only — a leftover demo ('sample') or interpolated
-    ('estimated') row must never set the bodyweight every rank divides by."""
-    from app.services.health.store import DERIVED_SOURCES
-    row = (
-        db.query(WeightLog)
-        .filter(WeightLog.user_id == user_id, WeightLog.source.notin_(DERIVED_SOURCES))
-        .order_by(WeightLog.date.desc())
-        .first()
-    )
-    return row.weight_kg if row else None
-
-
-def _best_alltime_by_exercise(db: DBSession, user_id: int) -> dict[int, tuple]:
-    """{exercise_id: (best_1rm, weight, reps)} over ALL completed working sets
-    ever (no recency window) — the ranks are PR-based, using the same capped
-    Epley as the PR system so the two never disagree."""
-    rows = (
-        db.query(SessionExercise.exercise_id, Set.weight_kg, Set.reps)
-        .join(Session, Session.id == SessionExercise.session_id)
-        .join(Set, Set.session_exercise_id == SessionExercise.id)
-        .filter(
-            Session.user_id == user_id,
-            Set.is_completed == True, Set.is_warmup == False,   # noqa: E712
-            Set.reps > 0, Set.weight_kg > 0,
-        )
-        .all()
-    )
-    best: dict[int, tuple] = {}
-    for exid, w, reps in rows:
-        e = R.epley_1rm(w, reps)
-        if exid not in best or e > best[exid][0]:
-            best[exid] = (e, w, reps)
-    return best
-
-
 @router.get("/exercises")
 def get_exercise_ranks(
     db: DBSession = Depends(get_db), current_user: User = Depends(require_auth)
 ):
-    """{exercise_id: {ranked, tier, division, lp, color}} — the per-exercise rank
+    """{exercise_id: {ranked, reason, tier, division, lp, color}} — the per-exercise rank
     that colours exercise cards in the workout/exercise UI.
 
     Same maths as get_ranks' per-exercise contributions below, but flattened and
     keyed by exercise so a page can look one up directly instead of walking the
     body-map payload. Unranked (no real bodyweight, nothing logged, or no muscle
-    group) returns the muted UNRANKED_COLOR.
+    group) returns the muted UNRANKED_COLOR and the `reason`.
     """
-    user_id = current_user.id
-    settings = get_or_create_settings(db, user_id)
-    cfg = R.resolve_config(settings.rank_config)
-    bw = _latest_bodyweight(db, user_id)
-    sex = settings.sex
+    return exercise_ranks(db, current_user.id)
 
-    exercises = db.query(Exercise).filter(
-        or_(Exercise.user_id.is_(None), Exercise.user_id == user_id)
-    ).all()
-    best_all = _best_alltime_by_exercise(db, user_id)
 
-    out: dict[str, dict] = {}
-    for ex in exercises:
-        entry = {"ranked": False, "tier": None, "division": None,
-                 "lp": None, "color": R.UNRANKED_COLOR}
-        rec = best_all.get(ex.id)
-        if (bw and rec and ex.primary_muscle_group
-                and counts_for_rank(ex.name, ex.equipment, ex.media_slug)):
-            e1rm = rec[0]
-            bench = R.exercise_benchmark(
-                ex.name, ex.primary_muscle_group, sex, cfg, ex.equipment
-            )
-            er = R.compute_rank((e1rm / bw) / bench, R.COMMON_ANCHORS)
-            entry = {"ranked": True, "tier": er["tier"], "division": er["division"],
-                     "lp": er["lp"], "color": er["color"]}
-        out[str(ex.id)] = entry
-    return out
+@router.get("/session/{session_id}", response_model=SessionRanksOut)
+def get_session_ranks(
+    session_id: int, db: DBSession = Depends(get_db), current_user: User = Depends(require_auth)
+):
+    """Rank and LP gained for each exercise of one workout, live or finished."""
+    session = db.get(Session, session_id)
+    if not session or session.user_id != current_user.id:
+        raise not_found("session")
+    return session_ranks(db, session, current_user.id)
 
 
 @router.get("")
@@ -101,7 +60,7 @@ def get_ranks(db: DBSession = Depends(get_db), current_user: User = Depends(requ
     user_id = current_user.id
     settings = get_or_create_settings(db, user_id)
     cfg = R.resolve_config(settings.rank_config)
-    bw = _latest_bodyweight(db, user_id)
+    bw = latest_bodyweight(db, user_id)
     sex = settings.sex
 
     # The shared global library plus this user's own custom exercises.
@@ -114,7 +73,7 @@ def get_ranks(db: DBSession = Depends(get_db), current_user: User = Depends(requ
         if e.primary_muscle_group and counts_for_rank(e.name, e.equipment, e.media_slug):
             by_group.setdefault(e.primary_muscle_group, []).append(e.id)
 
-    best_all = _best_alltime_by_exercise(db, user_id)
+    best_all = best_alltime_by_exercise(db, user_id)
 
     # A muscle's rank is the AVERAGE of its exercises' scores. Each exercise's
     # score = all-time best 1RM ÷ bodyweight, measured against that exercise's
@@ -143,7 +102,7 @@ def get_ranks(db: DBSession = Depends(get_db), current_user: User = Depends(requ
                     "tier": er["tier"], "tier_index": er["tier_index"],
                     "division": er["division"], "lp": er["lp"], "color": er["color"],
                 })
-        contribs.sort(key=lambda c: c["tier_index"] + c["lp"] / 100, reverse=True)
+        contribs.sort(key=lambda c: (-(c["tier_index"] + c["lp"] / 100), c["exercise_name"]))
         bp = {"muscle": m, "ranked": False, "color": R.UNRANKED_COLOR,
               # tracked = part of the muscle taxonomy; BODY_MAP_EXTRA regions
               # are anatomy-only and can never rank.

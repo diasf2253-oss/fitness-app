@@ -17,7 +17,7 @@ const today = (() => {
   const d = new Date()
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 })()
-const renderAt = (path = '/') => render(<MemoryRouter initialEntries={[path]}><HealthSyncBanner /></MemoryRouter>)
+const renderAt = (path = '/health') => render(<MemoryRouter initialEntries={[path]}><HealthSyncBanner /></MemoryRouter>)
 
 beforeEach(() => { try { localStorage.clear() } catch { /* ignore */ } openQuickLog.mockReset() })
 afterEach(cleanup)

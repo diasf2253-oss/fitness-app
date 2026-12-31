@@ -61,7 +61,8 @@ class RoutineExerciseBase(BaseModel):
     target_sets: int = 3
     target_rep_low: int = 8
     target_rep_high: int = 12
-    rest_seconds: int = 120
+    # None = the person's own default rest (settings.default_rest_seconds)
+    rest_seconds: Optional[int] = Field(default=None, ge=0, le=3600)
     target_rir: Optional[int] = None
     planned_sets: Optional[list[dict]] = None
 
@@ -181,6 +182,11 @@ class SetOut(OrmBase, SetBase):
 class SessionExerciseBase(BaseModel):
     exercise_id: int
     position: int
+
+
+class SessionExerciseOrder(BaseModel):
+    """Every exercise slot of the workout (its id, not the exercise's), in the new order."""
+    order: list[int]
 
 
 class SessionExerciseCreate(SessionExerciseBase):
@@ -314,9 +320,10 @@ class HealthSyncStatusOut(BaseModel):
 class NutritionDayCreate(BaseModel):
     date: date
     calories: float
-    protein_g: float
-    carbs_g: float
-    fat_g: float
+    # None = unknown (a food logged with calories only), which is not zero
+    protein_g: Optional[float] = None
+    carbs_g: Optional[float] = None
+    fat_g: Optional[float] = None
     # Optional micronutrients; omitting it on a manual macro correction
     # preserves whatever micros Apple Health already synced for that day
     micros: Optional[dict] = None
@@ -327,9 +334,9 @@ class NutritionDayOut(OrmBase):
     id: int
     date: date
     calories: float
-    protein_g: float
-    carbs_g: float
-    fat_g: float
+    protein_g: Optional[float] = None
+    carbs_g: Optional[float] = None
+    fat_g: Optional[float] = None
     micros: Optional[dict] = None
     source: str
 
@@ -764,6 +771,29 @@ class SessionSummaryStats(BaseModel):
     prs_hit: list[PRHit] = []
 
 
+class SessionExerciseRank(BaseModel):
+    """One exercise's rank now, and what this workout added to it."""
+    exercise_id: int
+    exercise_name: str
+    trained: bool                       # at least one set ticked, warm-ups included
+    ranked: bool
+    # bodyweight | band | added_weight | no_muscle_group | no_bodyweight | no_sets
+    reason: Optional[str] = None
+    tier: Optional[str] = None
+    division: Optional[str] = None
+    lp: Optional[int] = None
+    color: str
+    first_rank: bool                    # ranked for the first time ⇒ lp_gained is null
+    lp_gained: Optional[int] = None
+    new_best: bool
+    percent_of_best: Optional[int] = None
+
+
+class SessionRanksOut(BaseModel):
+    lp_gained: int                      # sum over the exercises
+    exercises: list[SessionExerciseRank] = []
+
+
 # ---------------------------------------------------------------------------
 # Dashboard (Phase 2) — one payload for the whole home screen
 # ---------------------------------------------------------------------------
@@ -799,9 +829,10 @@ class NutritionToday(BaseModel):
     date: date
     logged: bool
     calories: float = 0.0
-    protein_g: float = 0.0
-    carbs_g: float = 0.0
-    fat_g: float = 0.0
+    # None = something was logged, but this isn't known
+    protein_g: Optional[float] = 0.0
+    carbs_g: Optional[float] = 0.0
+    fat_g: Optional[float] = 0.0
     micros: dict = {}
 
 
@@ -1068,6 +1099,11 @@ class SyncPushOut(BaseModel):
     # table -> {received, inserted, updated, skipped_older, ...}
     counts: dict[str, dict[str, int]]
     warnings: list[str] = []
+    # Rows not stored: {table, key, reason: 'missing_parent' | 'refused', parent?}.
+    # The device keeps them and sends them again.
+    rejected: list[dict] = []
+    # {table: {uuid the device sent: uuid of the row it was merged into}}
+    renamed: dict[str, dict[str, str]] = {}
 
 
 # ---------------------------------------------------------------------------

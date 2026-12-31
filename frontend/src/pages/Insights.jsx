@@ -65,6 +65,14 @@ function RBar({ r }) {
   )
 }
 
+// The weekly table: numbers stay on one line, the name takes what is left
+const COLUMN = {
+  name: { flex: 1, minWidth: 0, fontSize: '0.88rem', hyphens: 'auto', WebkitHyphens: 'auto', overflowWrap: 'anywhere' },
+  now: { flex: '0 0 auto', minWidth: 66, textAlign: 'right', whiteSpace: 'nowrap', fontSize: '0.92rem' },
+  before: { flex: '0 0 auto', minWidth: 72, textAlign: 'right', whiteSpace: 'nowrap', fontSize: '0.82rem' },
+  change: { flex: '0 0 auto', width: 56, textAlign: 'right', whiteSpace: 'nowrap' },
+}
+
 export default function Insights() {
   const { t, term, fmtNumber } = useT()
   const { areas } = useAreas()
@@ -126,21 +134,21 @@ export default function Insights() {
 
           <div className="row" style={{ padding: '0.2rem 0', borderBottom: '1px solid var(--color-border)' }}>
             <span style={{ flex: 1 }} />
-            <WidgetLabel>{t('insights.weekly.thisWeek')}</WidgetLabel>
-            <span style={{ width: 86, textAlign: 'right' }}><WidgetLabel>{t('insights.weekly.lastWeek')}</WidgetLabel></span>
-            <span style={{ width: 70 }} />
+            <span style={COLUMN.now}><WidgetLabel>{t('insights.weekly.thisWeek')}</WidgetLabel></span>
+            <span style={COLUMN.before}><WidgetLabel>{t('insights.weekly.lastWeek')}</WidgetLabel></span>
+            <span style={COLUMN.change} />
           </div>
 
           {rows.map(rw => (
             <div key={rw.label} className="row" style={{ padding: '0.4rem 0', borderBottom: '1px solid var(--color-border)' }}>
-              <span style={{ flex: 1, fontSize: '0.88rem' }}>{rw.label}</span>
-              <span className="tnum" style={{ fontSize: '0.92rem' }}>
+              <span style={COLUMN.name}>{rw.label}</span>
+              <span className="tnum" style={COLUMN.now}>
                 {rw.cur == null ? <span className="muted">—</span> : rw.fmt(rw.cur)}
               </span>
-              <span className="tnum muted" style={{ width: 86, textAlign: 'right', fontSize: '0.82rem' }}>
+              <span className="tnum muted" style={COLUMN.before}>
                 {rw.prev == null ? '—' : rw.fmt(rw.prev)}
               </span>
-              <span style={{ width: 70, textAlign: 'right' }}>
+              <span style={COLUMN.change}>
                 <Delta cur={rw.cur} prev={rw.prev} digits={rw.digits} />
               </span>
             </div>
@@ -151,12 +159,12 @@ export default function Insights() {
               <WidgetLabel>{t('insights.habits')}</WidgetLabel>
               {cur.habits.map((h, i) => (
                 <div key={h.name} className="row" style={{ padding: '0.35rem 0' }}>
-                  <span style={{ flex: 1, fontSize: '0.88rem' }}>{h.name}</span>
-                  <span className="tnum" style={{ fontSize: '0.92rem' }}>{h.done}/{h.days}</span>
-                  <span className="tnum muted" style={{ width: 86, textAlign: 'right', fontSize: '0.82rem' }}>
+                  <span style={COLUMN.name}>{h.name}</span>
+                  <span className="tnum" style={COLUMN.now}>{h.done}/{h.days}</span>
+                  <span className="tnum muted" style={COLUMN.before}>
                     {prev.habits[i] ? `${prev.habits[i].done}/${prev.habits[i].days}` : '—'}
                   </span>
-                  <span style={{ width: 70 }} />
+                  <span style={COLUMN.change} />
                 </div>
               ))}
             </div>
@@ -207,7 +215,7 @@ export default function Insights() {
                     color: 'var(--color-text)', fontWeight: 400, textAlign: 'left',
                   }}
                 >
-                  <span style={{ flex: 1, fontSize: '0.88rem' }}>
+                  <span style={COLUMN.name}>
                     {seriesName(p.label_a)} <span className="muted">×</span> {seriesName(p.label_b)}
                   </span>
                   <RBar r={p.r} />
@@ -231,12 +239,12 @@ export default function Insights() {
                       <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
                       <XAxis
                         type="number" dataKey="a" name={seriesName(pair.label_a)}
-                        stroke={AXIS} fontSize={10} tickLine={false} axisLine={false}
+                        stroke={AXIS} fontSize={11} tickLine={false} axisLine={false}
                         domain={['auto', 'auto']}
                       />
                       <YAxis
                         type="number" dataKey="b" name={seriesName(pair.label_b)}
-                        stroke={AXIS} fontSize={10} tickLine={false} axisLine={false}
+                        stroke={AXIS} fontSize={11} tickLine={false} axisLine={false}
                         domain={['auto', 'auto']}
                       />
                       <Tooltip

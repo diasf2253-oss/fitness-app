@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
+from app.core.localtime import TimeZoneMiddleware
 from app.core.errors import AppError, app_error_handler, validation_error_handler
 from app.routers import (
     activities, admin, auth, calendar, coach, dashboard, dev, diet, exercises,
@@ -43,6 +44,7 @@ app.add_exception_handler(RequestValidationError, validation_error_handler)
 # CORS: the Vite dev server, same-LAN phone access, and any configured
 # cross-origin frontends (Vercel staging/previews — see config.cors_origins).
 _LAN_DEV_REGEX = r"http://192\.168\.\d+\.\d+:5173"
+app.add_middleware(TimeZoneMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[

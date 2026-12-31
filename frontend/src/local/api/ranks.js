@@ -1,6 +1,7 @@
 /**
  * Rank ladder, local-first — mirrors backend/app/services/training/ranks.py (engine) and
- * backend/app/routers/ranks.py (GET /api/ranks aggregation) over IndexedDB.
+ * backend/app/routers/ranks.py (GET /api/ranks aggregation) over IndexedDB, plus
+ * services/training/exercise_ranks.py (rank per exercise, LP gained per workout).
  *
  * 9 tiers (Wood → Olympian) × 3 divisions (III → I) with an LP readout.
  * A muscle's rank is the AVERAGE of its exercises' scores; each score is
@@ -12,7 +13,7 @@ import { realWeightPoints } from '../weights'
 import { epley1rm, isWorkingSet } from './workout'
 import { MUSCLE_GROUPS } from './muscles'
 import { CORE_EXERCISES } from './coreExercises'
-import { round } from './util'
+import { notFound, round } from './util'
 
 export const TIERS = ['Wood', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Champion', 'Titan', 'Olympian']
 const DIVISIONS = ['III', 'II', 'I']
@@ -181,30 +182,87 @@ export function countsForRank({ name, equipment, media_slug }) {
   return !(imported && ['bodyweight', 'band'].includes(equipment))
 }
 
-async function bestAlltimeByExercise() {
-  const ses = await db.session_exercise.toArray()
+/** Why an exercise has no rank, as a code for `ranks.reason.*`; null = it has
+ * one. Mirrors exercise_ranks.no_rank_reason. */
+export function noRankReason({ name, group, equipment, media_slug, bodyweight, best1rm }) {
+  if (!group) return 'no_muscle_group'
+  if (!countsForRank({ name, equipment, media_slug })) return equipment === 'band' ? 'band' : 'bodyweight'
+  if (!bodyweight) return 'no_bodyweight'
+  // Pull-ups and the like do rank, but only through the weight added.
+  if (!best1rm) return equipment === 'bodyweight' ? 'added_weight' : 'no_sets'
+  return null
+}
+
+/** Position on the whole ladder in LP — mirrors ladder_points. */
+const ladderPoints = r => (r.tier_index * 3 + DIVISIONS.indexOf(r.division)) * 100 + r.lp
+
+/** An exercise's rank now and what a workout added to it — mirrors
+ * exercise_ranks.session_rank_entry (same cases in both test suites). */
+export function sessionRankEntry({
+  name, group, equipment = null, media_slug = null, bodyweight, sex, cfg,
+  previous1rm = null, session1rm = null,
+}) {
+  const best = Math.max(previous1rm || 0, session1rm || 0) || null
+  const reason = noRankReason({ name, group, equipment, media_slug, bodyweight, best1rm: best })
+  const entry = {
+    ranked: false, reason, tier: null, division: null, lp: null, color: UNRANKED_COLOR,
+    first_rank: false, lp_gained: null, new_best: false, percent_of_best: null,
+  }
+  if (previous1rm && session1rm) {
+    entry.new_best = session1rm > previous1rm
+    entry.percent_of_best = Math.floor(session1rm / previous1rm * 100 + 1e-9)
+  }
+  if (reason) return entry
+
+  const bench = exerciseBenchmark(name, group, sex, cfg, equipment)
+  const now = computeRank(best / bodyweight / bench, COMMON_ANCHORS)
+  Object.assign(entry, { ranked: true, tier: now.tier, division: now.division, lp: now.lp, color: now.color })
+  if (previous1rm) {
+    entry.lp_gained = ladderPoints(now) - ladderPoints(computeRank(previous1rm / bodyweight / bench, COMMON_ANCHORS))
+  } else {
+    entry.first_rank = true
+  }
+  return entry
+}
+
+/** {exercise_uuid: best set} over the given session_exercise rows. */
+async function bestByExercise(sessionExercises) {
   const best = {}
-  for (const se of ses) {
+  for (const se of sessionExercises) {
     const sets = (await db.set.where('session_exercise_uuid').equals(se.uuid).toArray())
       .filter(isWorkingSet)
     for (const s of sets) {
       const e = epley1rm(s.weight_kg, s.reps)
       const cur = best[se.exercise_uuid]
-      if (!cur || e > cur.e1rm) best[se.exercise_uuid] = { e1rm: e, w: s.weight_kg, reps: s.reps }
+      // Equally good sets: the heavier one, then more reps (same on the server)
+      const better = cur && (e - cur.e1rm || s.weight_kg - cur.w || s.reps - cur.reps)
+      if (!cur || better > 0) best[se.exercise_uuid] = { e1rm: e, w: s.weight_kg, reps: s.reps }
     }
   }
   return best
 }
 
-async function getRanks() {
-  const settings = (await db.settings.get(1)) || {}
-  const cfg = resolveConfig(settings.rank_config)
-  const sex = settings.sex || 'male'
+const bestAlltimeByExercise = async () => bestByExercise(await db.session_exercise.toArray())
 
-  // Latest REAL reading only — demo/estimated rows never set the bodyweight
-  // every rank divides by (mirrors routers/ranks._latest_bodyweight).
+/** What every rank needs: overrides, sex and the latest REAL bodyweight —
+ * demo/estimated rows never set the number every rank divides by (mirrors
+ * exercise_ranks.latest_bodyweight). */
+async function rankInputs() {
+  const settings = (await db.settings.get(1)) || {}
   const real = realWeightPoints(await db.weight_log.toArray())
-  const bw = real.length ? real[real.length - 1].weight_kg : null
+  return {
+    cfg: resolveConfig(settings.rank_config),
+    sex: settings.sex || 'male',
+    bodyweight: real.length ? real[real.length - 1].weight_kg : null,
+  }
+}
+
+const rankFields = ex => ({
+  name: ex.name, group: ex.primary_muscle_group, equipment: ex.equipment, media_slug: ex.media_slug,
+})
+
+async function getRanks() {
+  const { cfg, sex, bodyweight: bw } = await rankInputs()
 
   const exercises = await db.exercise.toArray()
   const byUuid = Object.fromEntries(exercises.map(e => [e.uuid, e]))
@@ -238,7 +296,8 @@ async function getRanks() {
         })
       }
     }
-    contribs.sort((a, b) => (b.tier_index + b.lp / 100) - (a.tier_index + a.lp / 100))
+    contribs.sort((a, b) => (b.tier_index + b.lp / 100) - (a.tier_index + a.lp / 100)
+      || (a.exercise_name < b.exercise_name ? -1 : 1))
     const bp = {
       muscle: m, ranked: false, color: UNRANKED_COLOR,
       tracked: MUSCLE_GROUPS.includes(m),
@@ -260,35 +319,54 @@ async function getRanks() {
   }
 }
 
-/** {exercise_uuid: {ranked, tier, division, lp, color}} — mirrors
- * routers/ranks.get_exercise_ranks. Keyed by the same value presentExercise
+/** {exercise_uuid: {ranked, reason, tier, division, lp, color}} — mirrors
+ * exercise_ranks.exercise_ranks. Keyed by the same value presentExercise
  * hands the UI as `id`, so a page can look a rank up directly. */
 async function getExerciseRanks() {
-  const settings = (await db.settings.get(1)) || {}
-  const cfg = resolveConfig(settings.rank_config)
-  const sex = settings.sex || 'male'
-  const real = realWeightPoints(await db.weight_log.toArray())
-  const bw = real.length ? real[real.length - 1].weight_kg : null
-
-  const exercises = await db.exercise.toArray()
+  const inputs = await rankInputs()
   const bestAll = await bestAlltimeByExercise()
-
   const out = {}
-  for (const ex of exercises) {
-    let entry = { ranked: false, tier: null, division: null, lp: null, color: UNRANKED_COLOR }
-    const rec = bestAll[ex.uuid]
-    if (bw && rec && ex.primary_muscle_group && countsForRank(ex)) {
-      const bench = exerciseBenchmark(ex.name, ex.primary_muscle_group, sex, cfg, ex.equipment)
-      const er = computeRank((rec.e1rm / bw) / bench, COMMON_ANCHORS)
-      entry = { ranked: true, tier: er.tier, division: er.division, lp: er.lp, color: er.color }
-    }
-    out[ex.uuid] = entry
+  for (const ex of await db.exercise.toArray()) {
+    const { ranked, reason, tier, division, lp, color } = sessionRankEntry({
+      ...inputs, ...rankFields(ex), previous1rm: bestAll[ex.uuid]?.e1rm,
+    })
+    out[ex.uuid] = { ranked, reason, tier, division, lp, color }
   }
   return out
+}
+
+/** Rank and LP gained for each exercise of one workout — mirrors
+ * exercise_ranks.session_ranks. */
+async function getSessionRanks(sessionUuid) {
+  if (!(await db.session.get(sessionUuid))) throw notFound('Session')
+  const inputs = await rankInputs()
+  const rows = (await db.session_exercise.where('session_uuid').equals(sessionUuid).toArray())
+    .sort((a, b) => a.position - b.position)
+  const ids = [...new Set(rows.map(se => se.exercise_uuid))]   // the same exercise twice counts once
+  const during = await bestByExercise(rows)
+  const before = await bestByExercise(
+    (await db.session_exercise.where('exercise_uuid').anyOf(ids).toArray())
+      .filter(se => se.session_uuid !== sessionUuid)
+  )
+  const exercises = []
+  for (const id of ids) {
+    const ex = await db.exercise.get(id)
+    if (!ex) continue
+    const sets = await db.set.where('session_exercise_uuid')
+      .anyOf(rows.filter(se => se.exercise_uuid === id).map(se => se.uuid)).toArray()
+    exercises.push({
+      exercise_id: id, exercise_name: ex.name, trained: sets.some(s => s.is_completed),
+      ...sessionRankEntry({
+        ...inputs, ...rankFields(ex), previous1rm: before[id]?.e1rm, session1rm: during[id]?.e1rm,
+      }),
+    })
+  }
+  return { lp_gained: exercises.reduce((sum, e) => sum + (e.lp_gained || 0), 0), exercises }
 }
 
 export const rankRoutes = [
   // Exact-anchored, so /api/ranks/exercises never matches the body-map route.
   { method: 'GET', pattern: /^\/api\/ranks\/exercises$/, handler: () => getExerciseRanks() },
+  { method: 'GET', pattern: /^\/api\/ranks\/session\/([^/]+)$/, handler: m => getSessionRanks(m[1]) },
   { method: 'GET', pattern: /^\/api\/ranks$/, handler: () => getRanks() },
 ]

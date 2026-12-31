@@ -6,11 +6,12 @@ source='apple_health' — YAZIO's data reaches us through Apple Health.
 GET  /api/nutrition          — last N days
 POST /api/nutrition          — upsert one day's macros
 """
-from datetime import date, timedelta
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import local_today
 from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import NutritionDay, User
@@ -26,7 +27,7 @@ def get_nutrition(
     db: DBSession = Depends(get_db),
     current_user: User = Depends(require_auth),
 ):
-    since = date.today() - timedelta(days=days)
+    since = local_today() - timedelta(days=days)
     return (
         db.query(NutritionDay)
         .filter(NutritionDay.user_id == current_user.id, NutritionDay.date >= since)

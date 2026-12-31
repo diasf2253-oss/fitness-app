@@ -13,6 +13,7 @@ import { localizedReportMarkdown } from '../lib/reportMarkdown'
 import { useAreas } from '../areas/AreasContext'
 import { useT } from '../i18n/I18nProvider'
 import { planGoalText } from '../lib/goalFormat'
+import { localSet } from '../i18n'
 
 function Section({ title, aside, children }) {
   return (
@@ -78,12 +79,11 @@ export default function Report() {
         lede={t('report.lede')}
       />
 
-      <div className="row" style={{ gap: '0.5rem', marginBottom: '1rem' }}>
+      <div className="row" style={{ gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
         {['weekly', 'biweekly'].map(p => (
           <button key={p} className={period === p ? '' : 'secondary'} onClick={() => setPeriod(p)}>{t(`report.periods.${p}`)}</button>
         ))}
-        <span className="spacer" style={{ flex: 1 }} />
-        {r && <button className="secondary" onClick={downloadMarkdown}>{t('report.export')}</button>}
+        {r && <button className="secondary" style={{ marginLeft: 'auto' }} onClick={downloadMarkdown}>{t('report.export')}</button>}
       </div>
 
       <ErrorBox error={error} />
@@ -99,7 +99,7 @@ export default function Report() {
               r.prs.items.map((p, i) => (
                 <div key={i} className="row" style={{ padding: '0.35rem 0', borderBottom: '1px solid var(--color-border)' }}>
                   <span style={{ flex: 1, fontSize: '0.9rem' }}>{p.exercise}
-                    <span className="muted" style={{ fontSize: '0.74rem', marginLeft: 6 }}>{p.best_set}</span>
+                    <span className="muted" style={{ fontSize: '0.74rem', marginLeft: 6, whiteSpace: 'nowrap' }}>{localSet(p.best_set)}</span>
                   </span>
                   <span className="tnum text-success" style={{ fontSize: '0.9rem' }}>{t('report.prs.e1rm', { n: fmtNumber(p.estimated_1rm) })}</span>
                   {p.previous_best != null && <span className="tnum muted" style={{ fontSize: '0.74rem', marginLeft: 8 }}>{t('report.prs.was', { n: fmtNumber(p.previous_best) })}</span>}
@@ -136,7 +136,7 @@ export default function Report() {
             {!r.diet ? <EmptyNote>{t('report.diet.none')}</EmptyNote> : (
               <div className="row" style={{ gap: '1.5rem' }}>
                 <div><div className="stat-num" style={{ fontSize: '1.8rem' }}>{r.diet.calorie_pct}%</div><WidgetLabel>{t('report.diet.calories')}</WidgetLabel></div>
-                <div><div className="stat-num" style={{ fontSize: '1.8rem' }}>{r.diet.protein_pct}%</div><WidgetLabel>{t('report.diet.protein')}</WidgetLabel></div>
+                <div><div className="stat-num" style={{ fontSize: '1.8rem' }}>{r.diet.protein_pct == null ? '–' : `${r.diet.protein_pct}%`}</div><WidgetLabel>{t('report.diet.protein')}</WidgetLabel></div>
               </div>
             )}
           </Section>}

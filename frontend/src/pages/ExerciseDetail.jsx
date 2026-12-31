@@ -12,12 +12,14 @@ import {
 import { apiFetch } from '../lib/api'
 import { Loading, ErrorBox, EmptyState } from '../components/ui/States'
 import { ExerciseHowTo } from '../components/training/ExerciseMedia'
+import { RankBadge, useExerciseRanks } from '../components/training/RankBadge'
 import { useT } from '../i18n/I18nProvider'
 
 export default function ExerciseDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { t, term, fmtNumber } = useT()
+  const { t, term, fmtNumber, fmtDate } = useT()
+  const rank = useExerciseRanks()[id]
   const [exercise, setExercise] = useState(null)
   const [pr, setPr] = useState(null)
   const [history, setHistory] = useState([])
@@ -39,6 +41,8 @@ export default function ExerciseDetail() {
       .finally(() => setLoading(false))
   }, [id])
 
+  const day = iso => fmtDate(iso, { day: 'numeric', month: 'short' })
+
   if (loading) return <div className="page"><Loading /></div>
 
   return (
@@ -56,6 +60,7 @@ export default function ExerciseDetail() {
           <p className="muted">
             {term('muscles', exercise.primary_muscle)}{exercise.equipment ? ` · ${term('equipment', exercise.equipment)}` : ''}
           </p>
+          {rank && <p className="muted">{rank.ranked ? <RankBadge rank={rank} /> : t(`ranks.reason.${rank.reason}`)}</p>}
           {exercise.media_slug && <div className="card"><ExerciseHowTo exercise={exercise} /></div>}
         </>
       )}
@@ -91,9 +96,9 @@ export default function ExerciseDetail() {
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={history} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--color-text) 7%, transparent)" />
-                <XAxis dataKey="date" stroke="var(--color-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="var(--color-muted)" fontSize={11} domain={['auto', 'auto']} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ background: 'var(--color-surface)', border: '1px solid color-mix(in srgb, var(--color-text) 12%, transparent)', borderRadius: 12, color: 'var(--color-text)' }} />
+                <XAxis dataKey="date" tickFormatter={day} stroke="var(--color-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis tickFormatter={v => fmtNumber(v)} stroke="var(--color-muted)" fontSize={11} domain={['auto', 'auto']} tickLine={false} axisLine={false} />
+                <Tooltip labelFormatter={day} formatter={(v, name) => [fmtNumber(v), name]} contentStyle={{ background: 'var(--color-surface)', border: '1px solid color-mix(in srgb, var(--color-text) 12%, transparent)', borderRadius: 12, color: 'var(--color-text)' }} />
                 <Line type="monotone" dataKey="estimated_1rm" stroke="var(--color-accent)" strokeWidth={2} dot={{ r: 3, fill: 'var(--color-accent)', strokeWidth: 0 }} name={t('exDetail.e1rmSeries')} />
               </LineChart>
             </ResponsiveContainer>
@@ -104,9 +109,9 @@ export default function ExerciseDetail() {
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={history} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in srgb, var(--color-text) 7%, transparent)" />
-                <XAxis dataKey="date" stroke="var(--color-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="var(--color-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ background: 'var(--color-surface)', border: '1px solid color-mix(in srgb, var(--color-text) 12%, transparent)', borderRadius: 12, color: 'var(--color-text)' }} cursor={{ fill: 'color-mix(in srgb, var(--color-text) 5%, transparent)' }} />
+                <XAxis dataKey="date" tickFormatter={day} stroke="var(--color-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis tickFormatter={v => fmtNumber(v)} stroke="var(--color-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                <Tooltip labelFormatter={day} formatter={(v, name) => [fmtNumber(v), name]} contentStyle={{ background: 'var(--color-surface)', border: '1px solid color-mix(in srgb, var(--color-text) 12%, transparent)', borderRadius: 12, color: 'var(--color-text)' }} cursor={{ fill: 'color-mix(in srgb, var(--color-text) 5%, transparent)' }} />
                 <Bar dataKey="volume_kg" fill="var(--color-accent-2)" name={t('exDetail.volumeSeries')} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>

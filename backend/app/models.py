@@ -37,6 +37,8 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -51,20 +53,24 @@ def _new_ingest_token() -> str:
     return secrets.token_urlsafe(32)
 
 
-class SyncMixin:
-    """Global identity + merge timestamp for tables that sync across devices."""
+class UpdatedAtMixin:
+    """`updated_at`: when the person made the change (their device's clock); it
+    decides who wins a merge. `synced_at`: when this server stored it; it decides
+    what a device still has to fetch. They differ when a phone was offline: a
+    change made at 9:00 can arrive at 12:00, after another device already
+    fetched everything up to 11:00. `synced_at` never leaves the server."""
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+    )
+    synced_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+    )
+
+
+class SyncMixin(UpdatedAtMixin):
+    """Global identity + merge timestamps for tables that sync across devices."""
     uuid: Mapped[str] = mapped_column(
         String(36), default=_new_uuid, unique=True, index=True, nullable=False
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
-    )
-
-
-class UpdatedAtMixin:
-    """Merge timestamp for date-keyed / singleton tables (no uuid needed)."""
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
     )
 
 
@@ -145,15 +151,21 @@ class AuthSession(Base):
 
 class Exercise(SyncMixin, Base):
     __tablename__ = "exercise"
+    # Names are unique per person, and within the shared library. (The library
+    # needs its own index: a database never treats two NULL owners as equal.)
+    __table_args__ = (
+        UniqueConstraint("user_id", "name", name="uq_exercise_user_name"),
+        Index("uq_exercise_shared_name", "name", unique=True,
+              sqlite_where=text("user_id IS NULL"), postgresql_where=text("user_id IS NULL")),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     # NULL = shared/global seeded library; set only on a user's own custom
-    # exercise. `name` stays globally unique (accepted v1 limitation: two
-    # users can't both name a custom exercise the same seeded/taken name).
+    # exercise.
     user_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=True
     )
-    name: Mapped[str] = mapped_column(String(200), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
     primary_muscle: Mapped[Optional[str]] = mapped_column(String(100))
     # Canonical muscle-group taxonomy (muscles.MUSCLE_GROUPS) — drives the
     # Ranks body map. Auto-tagged from the name; the legacy free-text
@@ -164,11 +176,16 @@ class Exercise(SyncMixin, Base):
     equipment: Mapped[Optional[str]] = mapped_column(String(100))
     is_custom: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     notes: Mapped[Optional[str]] = mapped_column(Text)
-    # RepDB id: locates the drawings + steps under the frontend's
+    # RepDB id: locates the how-to steps under the frontend's
     # /exercise-media/. NULL = no picture (every custom exercise).
     media_slug: Mapped[Optional[str]] = mapped_column(String(100))
     # strength | olympic | stretching | cardio | plyometrics; NULL = unknown
     category: Mapped[Optional[str]] = mapped_column(String(20))
+    # "Deleted" by its owner while workouts or routines still use it: hidden
+    # from the library, but its name and history stay.
+    is_archived: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
 
     # Relationships (back-populated for convenience)
     routine_exercises: Mapped[list["RoutineExercise"]] = relationship(
@@ -246,7 +263,8 @@ class RoutineExercise(SyncMixin, Base):
     target_sets: Mapped[int] = mapped_column(Integer, default=3)
     target_rep_low: Mapped[int] = mapped_column(Integer, default=8)
     target_rep_high: Mapped[int] = mapped_column(Integer, default=12)
-    rest_seconds: Mapped[int] = mapped_column(Integer, default=120)
+    # NULL = the person's own default rest (settings.default_rest_seconds)
+    rest_seconds: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     # Target Reps In Reserve — how many reps to leave in the tank (0 = train to
     # failure). Optional programming guidance; null when not set.
     target_rir: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
@@ -459,14 +477,34 @@ class NutritionDay(UpdatedAtMixin, Base):
     )
     date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     calories: Mapped[float] = mapped_column(Float, nullable=False)
-    protein_g: Mapped[float] = mapped_column(Float, nullable=False)
-    carbs_g: Mapped[float] = mapped_column(Float, nullable=False)
-    fat_g: Mapped[float] = mapped_column(Float, nullable=False)
+    # NULL = unknown (a food logged with calories only), which is not zero
+    protein_g: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    carbs_g: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    fat_g: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     # Micronutrients as {"fiber_g": 31.2, "sodium_mg": 2300, ...} — canonical
     # keys carry their unit suffix so the UI never has to guess units.
     micros: Mapped[Optional[dict]] = mapped_column(JSON, default=dict)
     # 'apple_health' | 'manual' (nutrition syncs in via Apple Health)
     source: Mapped[str] = mapped_column(String(50), default="manual")
+
+
+class Tombstone(Base):
+    """"This row was deleted": sync sends rows, not absences, so a deletion needs
+    a row of its own or the deleted thing comes back from another device.
+    Written automatically whenever a synced row is deleted (services/sync.py)."""
+    __tablename__ = "tombstone"
+    __table_args__ = (UniqueConstraint("user_id", "uuid", name="uq_tombstone_user_uuid"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    table_name: Mapped[str] = mapped_column(String(40), nullable=False)
+    uuid: Mapped[str] = mapped_column(String(64), nullable=False)
+    deleted_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    synced_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
+    )
 
 
 class FoodEntry(SyncMixin, Base):

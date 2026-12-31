@@ -18,6 +18,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import local_today
 from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import Tracker, TrackerLog, User
@@ -74,7 +75,7 @@ def list_trackers(
         q = q.filter(Tracker.is_archived.is_(False))
     trackers = q.order_by(Tracker.position, Tracker.id).all()
 
-    today = date.today()
+    today = local_today()
     out = []
     for t in trackers:
         log = (
@@ -194,7 +195,7 @@ def tracker_series(
     current_user: User = Depends(require_auth),
 ):
     _get_tracker(db, tracker_id, current_user.id)
-    since = date.today() - timedelta(days=days)
+    since = local_today() - timedelta(days=days)
     return (
         db.query(TrackerLog)
         .filter(TrackerLog.tracker_id == tracker_id, TrackerLog.date >= since)

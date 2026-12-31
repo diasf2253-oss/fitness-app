@@ -13,6 +13,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from app.core.localtime import local_today
+
 
 def iso_week_start(d: date) -> date:
     """Monday of the ISO week containing ``d``."""
@@ -37,7 +39,7 @@ def weekly_averages(
     render it provisionally or exclude it from completed-week comparisons.
     """
     if today is None:
-        today = date.today()
+        today = local_today()
     current_week = iso_week_start(today)
 
     buckets: dict[date, list[float]] = {}

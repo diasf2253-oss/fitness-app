@@ -6,7 +6,7 @@
  * sections from the same report object, but through the translation layer
  * (`report.*` / `reportMd.*` keys) with local number and date formats.
  */
-import { fmtDate, fmtNumber, t, term } from '../i18n'
+import { fmtDate, fmtNumber, t, term, localSet } from '../i18n'
 import { planGoalText } from './goalFormat'
 
 const day = iso => (iso ? fmtDate(iso, { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
@@ -22,7 +22,7 @@ export function localizedReportMarkdown(r) {
   if (r.prs.items.length) {
     for (const p of r.prs.items) {
       const prev = p.previous_best ? t('reportMd.prWas', { n: fmtNumber(p.previous_best) }) : t('reportMd.prFirst')
-      lines.push(t('reportMd.prLine', { exercise: p.exercise, e1rm: fmtNumber(p.estimated_1rm), prev, set: p.best_set }))
+      lines.push(t('reportMd.prLine', { exercise: p.exercise, e1rm: fmtNumber(p.estimated_1rm), prev, set: localSet(p.best_set) }))
     }
   } else lines.push(t('reportMd.prsNone'))
   lines.push('')
@@ -47,7 +47,8 @@ export function localizedReportMarkdown(r) {
   if (d) {
     lines.push(
       t('reportMd.calories', { pct: d.calorie_pct, on: d.calorie_on_target, days: d.logged_days }),
-      t('reportMd.protein', { pct: d.protein_pct, on: d.protein_on_target, days: d.logged_days }))
+      d.protein_days === 0 ? t('reportMd.proteinUnknown')
+        : t('reportMd.protein', { pct: d.protein_pct, on: d.protein_on_target, days: d.protein_days ?? d.logged_days }))
   } else lines.push(NONE)
   lines.push('')
 

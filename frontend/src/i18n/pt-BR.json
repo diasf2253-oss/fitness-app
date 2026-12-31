@@ -247,6 +247,22 @@
     "areas": {
       "footer": "Desligar uma área só a esconde. Nada é apagado, e você pode ligá-la de novo quando quiser.",
       "last": "Pelo menos uma área fica ligada"
+    },
+    "sync": {
+      "title": "Sincronização",
+      "allSent": "Tudo neste aparelho está salvo online",
+      "unsent": {
+        "one": "{count} alteração ainda não salva online",
+        "other": "{count} alterações ainda não salvas online"
+      },
+      "last": "Última sincronização: {when}",
+      "never": "Ainda não sincronizado",
+      "now": "Sincronizar agora",
+      "busy": "Sincronizando…",
+      "refused": {
+        "one": "O servidor recusou {count} registro. Ele continua neste aparelho e será enviado de novo.",
+        "other": "O servidor recusou {count} registros. Eles continuam neste aparelho e serão enviados de novo."
+      }
     }
   },
   "units": {
@@ -486,7 +502,15 @@
       "titan": "Titã",
       "olympian": "Olímpico"
     },
-    "unranked": "Sem rank"
+    "unranked": "Sem rank",
+    "reason": {
+      "bodyweight": "Exercício com peso corporal: sem rank",
+      "band": "Exercício com elástico: sem rank",
+      "added_weight": "Tem rank quando você adiciona peso",
+      "no_muscle_group": "Este tipo de exercício não tem rank",
+      "no_bodyweight": "Registre seu peso corporal para ter um rank",
+      "no_sets": "Conclua uma série com peso para ter um rank"
+    }
   },
   "nutrients": {
     "vitamin_a": "Vitamina A",
@@ -633,7 +657,13 @@
     "complete": "Descanso concluído",
     "nextSet": "Hora da próxima série.",
     "pause": "Pausar timer",
-    "resume": "Retomar timer"
+    "resume": "Retomar timer",
+    "rest": "Descanso",
+    "paused": "Pausado",
+    "pauseShort": "Pausar",
+    "resumeShort": "Continuar",
+    "skip": "Pular",
+    "dismiss": "Fechar"
   },
   "picker": {
     "newTitle": "Novo exercício",
@@ -786,7 +816,8 @@
       "empty": "Nenhuma sessão registrada nos últimos 14 dias.",
       "line": "{date} · {n} min",
       "delete": "Excluir sessão",
-      "note": "O gasto é uma estimativa (METs). Ele não muda sua meta diretamente — a tendência semanal já o captura, então somá-lo contaria em dobro."
+      "note": "O gasto é uma estimativa (METs). Ele não muda sua meta diretamente — a tendência semanal já o captura, então somá-lo contaria em dobro.",
+      "type": "Tipo de esporte"
     },
     "fatMin": "Mínimo de {n} g",
     "plan": {
@@ -983,7 +1014,9 @@
       "workouts": "Treinos",
       "sports": "Esportes",
       "muscles": "Músculos"
-    }
+    },
+    "older": "Mostrar treinos mais antigos",
+    "editSets": "Editar séries"
   },
   "sets": {
     "warmup": "Aquecimento",
@@ -1043,7 +1076,14 @@
       "title": "Finalizar este treino?",
       "message": "Ele será salvo no seu histórico.",
       "confirm": "Finalizar treino",
-      "button": "Finalizar"
+      "button": "Finalizar",
+      "untickedTitle": {
+        "one": "{count} série não está marcada",
+        "other": "{count} séries não estão marcadas"
+      },
+      "untickedMessage": "Você digitou as repetições, mas não marcou as séries. Séries não marcadas não contam para volume, recordes ou ranks.",
+      "tickAndFinish": "Marcar e finalizar",
+      "leaveOut": "Finalizar sem elas"
     },
     "discard": {
       "title": "Descartar este treino?",
@@ -1069,7 +1109,12 @@
       "repsAria": "Repetições",
       "markIncomplete": "Marcar série como incompleta",
       "markComplete": "Marcar série como concluída",
-      "delete": "Excluir série"
+      "delete": "Excluir série",
+      "needReps": "Digite as repetições primeiro, depois marque a série.",
+      "deleted": "{set} apagada",
+      "undo": "Desfazer",
+      "isWarmup": "Série {n}, aquecimento. Toque para virar série de trabalho.",
+      "isWorking": "Série {n}. Toque para virar aquecimento."
     },
     "summary": {
       "title": "Treino {em}",
@@ -1081,6 +1126,15 @@
       "prev": "anterior {value}",
       "noPrs": "Nenhum recorde novo nesta sessão — aparecer já é a vitória.",
       "viewHistory": "Ver histórico"
+    },
+    "lp": {
+      "now": "{n} LP",
+      "gain": "+{n} LP",
+      "first": "Primeiro rank",
+      "newBest": "Novo recorde",
+      "percent": "{n}% do seu recorde",
+      "total": "LP ganhos",
+      "why": "O LP sobe quando uma série supera o seu recorde naquele exercício."
     }
   },
   "prsLong": {
@@ -1093,23 +1147,21 @@
     "deleteConfirm": "Excluir rotina",
     "deleteSplitTitle": "Excluir a divisão \"{name}\"?",
     "deleteSplitMessage": {
-      "one": "O {count} dia dela é mantido — só fica sem grupo.",
-      "other": "Os {count} dias dela são mantidos — só ficam sem grupo."
+      "one": "O {count} dia é mantido, só deixa de fazer parte de uma divisão.",
+      "other": "Os {count} dias são mantidos, só deixam de fazer parte de uma divisão."
     },
     "deleteSplitConfirm": "Excluir divisão",
-    "splits": "Divisões",
     "exercises": "Exercícios",
     "newSplit": "+ Nova divisão",
-    "noSplits": "Nenhuma divisão ainda. Crie uma — ou comece por uma divisão pronta.",
+    "noSplits": "Nenhuma rotina ainda. Crie uma ou comece com uma divisão pronta.",
     "days": {
       "one": "{count} dia",
       "other": "{count} dias"
     },
     "open": "Abrir",
     "deleteSplitAria": "Excluir divisão {name}",
-    "ungrouped": "Sem grupo",
-    "ungroupedNote": "Rotinas que ainda não estão em uma divisão.",
-    "backSplits": "‹ Divisões",
+    "ungrouped": "Fora de uma divisão",
+    "backSplits": "‹ Rotinas",
     "newRoutine": "+ Nova rotina",
     "noRoutines": "Nenhuma rotina nesta divisão ainda. Crie uma para começar.",
     "exerciseCount": {
@@ -1138,7 +1190,14 @@
     "setReps": "Repetições da série {n}",
     "setRir": "RIR da série {n}",
     "removeSet": "Remover série {n}",
-    "save": "Salvar rotina"
+    "save": "Salvar rotina",
+    "title": "Rotinas",
+    "openWorkoutTitle": "\"{name}\" ainda está aberto",
+    "openWorkoutMessage": "Só um treino pode estar em andamento por vez.",
+    "openWorkoutContinue": "Continuar o treino aberto",
+    "openWorkoutFinish": "Finalizar e começar {name}",
+    "rest": "Descanso em segundos (vazio = seu padrão, {n} s)",
+    "restAria": "Descanso após uma série de {name}, em segundos"
   },
   "exercises": {
     "title": "Biblioteca de exercícios",
@@ -1154,7 +1213,8 @@
     "newTitle": "Novo exercício personalizado",
     "name": "Nome",
     "notes": "Notas (opcional)",
-    "create": "Criar exercício"
+    "create": "Criar exercício",
+    "deletedName": "Exercício excluído"
   },
   "exDetail": {
     "prsTitle": "Recordes pessoais",
@@ -1328,8 +1388,8 @@
     "needBodyweight": "Registre seu peso corporal para ver os ranks.",
     "overall": "rank geral",
     "average": {
-      "one": "Média do seu {count} músculo ranqueado",
-      "other": "Média dos seus {count} músculos ranqueados"
+      "one": "Média do seu {count} músculo rankado",
+      "other": "Média dos seus {count} músculos rankados"
     },
     "firstRank": "Registre um levantamento para ganhar seu primeiro rank.",
     "bodyMap": "Mapa do corpo",
@@ -1340,7 +1400,7 @@
       "other": "média de {count} exercícios"
     },
     "notTrackedLong": " — aparece no mapa, mas ainda não conta para o rank.",
-    "unrankedLong": " — sem rank · registre um exercício deste músculo para ranqueá-lo.",
+    "unrankedLong": " — sem rank · registre um exercício deste músculo para ranká-lo.",
     "tiers": "níveis",
     "groups": "Grupos musculares",
     "allTime": "recordes de sempre",
@@ -1460,7 +1520,8 @@
     "status": {
       "under": "abaixo",
       "over": "acima"
-    }
+    },
+    "proteinUnknown": "- Proteína: não informada em nenhum dia registrado"
   },
   "goalFmt": {
     "pct": "{pct}% por semana",
@@ -1572,5 +1633,10 @@
       "sodium_mg": "Sódio"
     },
     "per100": "kcal por 100 g"
+  },
+  "crash": {
+    "title": "Algo deu errado nesta tela",
+    "message": "Seus dados estão seguros. Recarregar costuma resolver.",
+    "reload": "Recarregar"
   }
 }

@@ -12,6 +12,16 @@ export function todayIso() {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
 
+/** The person's own calendar day of a stored moment. Moments are kept in UTC
+ *  without a time zone; cutting the text at 10 characters would give the UTC
+ *  day, which in Brazil is already tomorrow after 21:00. */
+export function localDay(utcIso) {
+  if (!utcIso || utcIso.length <= 10) return utcIso
+  const d = new Date(/Z|[+-]\d\d:\d\d$/.test(utcIso) ? utcIso : `${utcIso}Z`)
+  return Number.isNaN(d.getTime()) ? utcIso.slice(0, 10)
+    : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 export function addDays(iso, n) {
   const d = new Date(iso + 'T00:00:00Z')
   d.setUTCDate(d.getUTCDate() + n)

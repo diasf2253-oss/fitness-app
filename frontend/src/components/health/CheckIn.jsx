@@ -31,7 +31,7 @@ function HabitPill({ tracker, onToggle }) {
         border: `1px solid ${done ? 'color-mix(in srgb, var(--color-success) 35%, transparent)' : 'var(--color-border)'}`,
         boxShadow: 'none',
         padding: '0.45rem 0.95rem',
-        minHeight: 40,
+        minHeight: 44,
         fontSize: '0.85rem',
         fontWeight: 500,
       }}
@@ -61,7 +61,7 @@ function ScaleRow({ tracker, onSet }) {
               onClick={() => onSet(selected ? null : n)}
               aria-label={t('checkIn.scaleAria', { name: tracker.name, n })}
               style={{
-                width: 32, minWidth: 32, height: 32, minHeight: 32, padding: 0,
+                width: 44, minWidth: 44, height: 44, minHeight: 44, padding: 0,
                 borderRadius: '50%', fontSize: '0.75rem', boxShadow: 'none',
                 background: selected ? 'var(--color-primary)' : 'transparent',
                 color: selected ? 'var(--color-on-primary)' : 'var(--color-muted)',
@@ -90,11 +90,12 @@ function NumberRow({ tracker, onSave }) {
           inputMode="decimal"
           defaultValue={value}
           placeholder="–"
+          aria-label={tracker.unit ? `${tracker.name} (${tracker.unit})` : tracker.name}
           onBlur={e => {
             const next = parseDecimal(e.target.value)
             if (next !== (tracker.today?.value_num ?? null)) onSave(next)
           }}
-          style={{ width: 90, minHeight: 38, textAlign: 'center', padding: '0.3rem' }}
+          style={{ width: 90, minHeight: 44, textAlign: 'center', padding: '0.3rem' }}
         />
         {tracker.unit && <span className="muted" style={{ fontSize: '0.78rem' }}>{tracker.unit}</span>}
       </div>
@@ -113,6 +114,7 @@ function TextRow({ tracker, onSave }) {
         rows={2}
         defaultValue={value}
         placeholder={t('checkIn.textPlaceholder')}
+        aria-label={tracker.name}
         onBlur={e => {
           if (e.target.value.trim() !== value.trim()) onSave(e.target.value)
         }}
@@ -157,7 +159,7 @@ export default function CheckIn() {
     <div className="card span-2">
       <div className="row" style={{ marginBottom: '0.6rem' }}>
         <h3 style={{ margin: 0, flex: 1 }}>{t('checkIn.title')}</h3>
-        <Link to="/settings" className="muted" style={{ fontSize: '0.75rem' }}>{t('checkIn.manage')}</Link>
+        <Link to="/settings" className="muted tap" style={{ fontSize: '0.75rem' }}>{t('checkIn.manage')}</Link>
       </div>
       <ErrorBox error={error} />
 

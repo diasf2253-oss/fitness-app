@@ -7,7 +7,7 @@
  * 0 maintain · + bulk), never recomputed from scratch. The adapted target is persisted onto the settings
  * singleton (dirty-marked so it syncs).
  */
-import { db, newUuid, nowIso } from '../db'
+import { db, newUuid, nowIso, removeRows } from '../db'
 import { isoWeekStart, weeklyAverages } from './weight_trend'
 import { LocalApiError, addDays, notFound, round, todayIso } from './util'
 import { DERIVED_SOURCES } from '../weights'
@@ -53,10 +53,12 @@ function linregSlope(points) {
   return points.reduce((a, [x, y]) => a + (x - mx) * (y - my), 0) / den
 }
 
+/** Maintenance from what was eaten and how the weight moved. Today's intake
+ *  never counts: the day isn't over. */
 export function estimateMaintenance(weightByDate, intakeByDate, today) {
   const start = addDays(today, -MAINTENANCE_WINDOW)
   const intakes = Object.entries(intakeByDate)
-    .filter(([d, k]) => d >= start && d <= today && k && k > 0).map(([, k]) => k)
+    .filter(([d, k]) => d >= start && d < today && k && k > 0).map(([, k]) => k)
   if (intakes.length < MAINTENANCE_MIN_POINTS) return null
   const pts = Object.entries(weightByDate)
     .filter(([d]) => d >= start && d <= today).map(([d, kg]) => [dayDiff(start, d), kg])
@@ -269,8 +271,13 @@ async function buildDiet(forceRecalc = false) {
     .filter(w => w.date >= since).sort((a, b) => (a.date < b.date ? -1 : 1))
   const nutrition = (await db.nutrition_day.toArray())
     .filter(n => n.date >= since).sort((a, b) => (a.date < b.date ? -1 : 1))
-  const weightByDate = Object.fromEntries(weights.map(w => [w.date, w.weight_kg]))
-  const intakeByDate = Object.fromEntries(nutrition.map(n => [n.date, n.calories]))
+  // Estimated weigh-ins are our own guesses: they must not move the target.
+  const notCounted = trendExcludedSources(isStagingBuild())
+  const weightByDate = Object.fromEntries(
+    weights.filter(w => !notCounted.includes(w.source)).map(w => [w.date, w.weight_kg]))
+  // Today isn't over: half a day of food would look like eating very little.
+  const finished = nutrition.filter(n => n.date < today)
+  const intakeByDate = Object.fromEntries(finished.map(n => [n.date, n.calories]))
 
   const trend = await trendWeightFor()
   const derived = effectiveTargets(settings, trend)
@@ -279,11 +286,11 @@ async function buildDiet(forceRecalc = false) {
 
   const avgIntake = (days) => {
     const start = addDays(today, -days)
-    const vals = nutrition.filter(n => n.date > start && n.calories).map(n => n.calories)
+    const vals = finished.filter(n => n.date >= start && n.calories).map(n => n.calories)
     return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null
   }
 
-  const recentNut = nutrition.filter(n => n.micros && Object.keys(n.micros).length).slice(-MICRO_AVG_DAYS)
+  const recentNut = (finished.length ? finished : nutrition).filter(n => n.micros && Object.keys(n.micros).length).slice(-MICRO_AVG_DAYS)
   const sums = {}, counts = {}
   for (const n of recentNut) {
     for (const [k, v] of Object.entries(canonicalMicros(n.micros))) {
@@ -463,7 +470,7 @@ async function createActivity(body) {
 
 async function deleteActivity(uuid) {
   if (!(await db.activity.get(uuid))) throw notFound('Activity')
-  await db.activity.delete(uuid)
+  await removeRows('activity', [uuid])
   return null
 }
 

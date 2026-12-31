@@ -4,11 +4,12 @@
  * (Epley with reps capped at 12; working sets = completed, non-warmup,
  * reps>0, weight>0).
  */
-import { db, newUuid, nowIso } from '../db'
+import { db, newUuid, nowIso, removeRows } from '../db'
+import { t } from '../../i18n'
 import { MUSCLE_GROUPS, resolvedVolumeTargets, suggestMuscleGroup } from './muscles'
 import { consumePendingNotes, nextSessionNotesFor } from './routine_notes'
 import { isoWeekStart } from './weight_trend'
-import { LocalApiError, addDays, isoWeekKey, naiveIso, notFound, round, todayIso } from './util'
+import { LocalApiError, addDays, isoWeekKey, localDay, naiveIso, notFound, round, todayIso } from './util'
 
 // ---------------------------------------------------------------------------
 // Pure math (exported for tests) — mirrors stats.py
@@ -34,6 +35,12 @@ async function exerciseByUuid(uuid) {
   if (!ex) throw notFound('Exercise')
   return ex
 }
+
+/** Stands in for an exercise that isn't on this device: everything around it
+ *  (a routine, an old workout) must still open. */
+const missingExercise = uuid => ({
+  uuid, name: t('exercises.deletedName'), is_custom: false,
+})
 
 const presentExercise = (ex) => ({
   id: ex.uuid, uuid: ex.uuid, name: ex.name,
@@ -63,7 +70,7 @@ async function presentSessionExercise(se) {
   return {
     id: se.uuid, session_id: se.session_uuid, exercise_id: se.exercise_uuid,
     position: se.position,
-    exercise: ex ? presentExercise(ex) : null,
+    exercise: presentExercise(ex || missingExercise(se.exercise_uuid)),
     sets: sets.sort((a, b) => a.set_number - b.set_number).map(presentSet),
   }
 }
@@ -94,12 +101,50 @@ async function presentRoutine(r) {
     exercises: await Promise.all(res.map(async (re) => ({
       id: re.uuid, exercise_id: re.exercise_uuid, position: re.position,
       target_sets: re.target_sets, target_rep_low: re.target_rep_low,
-      target_rep_high: re.target_rep_high, rest_seconds: re.rest_seconds,
+      target_rep_high: re.target_rep_high, rest_seconds: re.rest_seconds ?? null,
       target_rir: re.target_rir ?? null,
       planned_sets: re.planned_sets ?? null,
-      exercise: presentExercise(await exerciseByUuid(re.exercise_uuid)),
+      exercise: presentExercise((await db.exercise.get(re.exercise_uuid)) || missingExercise(re.exercise_uuid)),
     }))),
   }
+}
+
+/** Make a routine's exercises match the list. An exercise that stays keeps its
+ *  row and uuid: to other devices it is a change, not one more exercise. */
+async function saveRoutineExercises(routineUuid, defs) {
+  for (const def of defs) await exerciseByUuid(def.exercise_id)   // validate first, like the backend
+  const old = (await db.routine_exercise.where('routine_uuid').equals(routineUuid).toArray())
+    .sort((a, b) => a.position - b.position)
+  for (const def of defs) {
+    const at = old.findIndex(re => re.exercise_uuid === def.exercise_id)
+    const [same] = at >= 0 ? old.splice(at, 1) : []
+    await db.routine_exercise.put(stamp({
+      ...(same || { uuid: newUuid(), routine_uuid: routineUuid, exercise_uuid: def.exercise_id }),
+      position: def.position,
+      target_rep_low: def.target_rep_low ?? 8, target_rep_high: def.target_rep_high ?? 12,
+      rest_seconds: def.rest_seconds ?? null,   // null = the person's default rest
+      target_rir: def.target_rir ?? null,
+      planned_sets: def.planned_sets ?? null,
+      target_sets: def.planned_sets?.length || def.target_sets || 3,
+    }))
+  }
+  await removeRows('routine_exercise', old.map(re => re.uuid))
+}
+
+const uuidsWhere = async (table, field, value) =>
+  (await db.table(table).where(field).equals(value).toArray()).map(r => r.uuid)
+
+/** Delete an exercise of a workout with its sets. */
+async function removeSessionExercise(uuid) {
+  await removeRows('set', await uuidsWhere('set', 'session_exercise_uuid', uuid))
+  await removeRows('session_exercise', [uuid])
+}
+
+/** Delete a routine with what belongs to it. Past workouts stay. */
+export async function removeRoutine(uuid) {
+  await removeRows('routine_exercise', await uuidsWhere('routine_exercise', 'routine_uuid', uuid))
+  await removeRows('routine_note', await uuidsWhere('routine_note', 'routine_uuid', uuid))
+  await removeRows('routine', [uuid])
 }
 
 // ---------------------------------------------------------------------------
@@ -141,7 +186,8 @@ export async function sessionSummary(sessionUuid) {
     )
   }
 
-  const ses = await db.session_exercise.where('session_uuid').equals(sessionUuid).toArray()
+  const ses = (await db.session_exercise.where('session_uuid').equals(sessionUuid).toArray())
+    .sort((a, b) => a.position - b.position)
   const byExercise = new Map()
   let completedSets = 0
   let totalVolume = 0
@@ -196,7 +242,7 @@ export async function sessionSummary(sessionUuid) {
 export async function dailyVolume(startIso, endIso) {
   const sessions = await db.session.toArray()
   const inRange = sessions.filter(s => {
-    const d = s.started_at.slice(0, 10)
+    const d = localDay(s.started_at)
     return d >= startIso && d <= endIso
   })
   const acc = {}
@@ -206,7 +252,7 @@ export async function dailyVolume(startIso, endIso) {
       const sets = (await db.set.where('session_exercise_uuid').equals(se.uuid).toArray())
         .filter(isWorkingSet)
       for (const st of sets) {
-        const day = s.started_at.slice(0, 10)
+        const day = localDay(s.started_at)
         acc[day] = (acc[day] || 0) + st.weight_kg * st.reps
       }
     }
@@ -223,7 +269,7 @@ export const workoutRoutes = [
   {
     method: 'GET', pattern: /^\/api\/exercises$/,
     handler: async (_m, query) => {
-      let rows = await db.exercise.toArray()
+      let rows = (await db.exercise.toArray()).filter(e => !e.is_archived)
       const search = query.get('search')
       const muscle = query.get('muscle')
       if (search) rows = rows.filter(e => e.name.toLowerCase().includes(search.toLowerCase()))
@@ -235,9 +281,10 @@ export const workoutRoutes = [
     method: 'POST', pattern: /^\/api\/exercises$/,
     handler: async (_m, _q, body) => {
       const clash = await db.exercise.where('name').equals(body.name).first()
-      if (clash) throw new LocalApiError(409, 'Exercise name already exists', 'exercise_exists')
+      if (clash && !clash.is_archived) throw new LocalApiError(409, 'Exercise name already exists', 'exercise_exists')
       const row = stamp({
-        uuid: newUuid(), name: body.name,
+        // Made again after being deleted: the same exercise, with its history
+        ...(clash || { uuid: newUuid() }), is_archived: false, name: body.name,
         primary_muscle: body.primary_muscle ?? null,
         // Auto-tag so custom exercises feed the Ranks map — mirrors exercises.py
         primary_muscle_group: body.primary_muscle_group
@@ -258,6 +305,8 @@ export const workoutRoutes = [
     method: 'PUT', pattern: /^\/api\/exercises\/([^/]+)$/,
     handler: async (m, _q, body) => {
       const ex = await exerciseByUuid(m[1])
+      const clash = body.name && (await db.exercise.where('name').equals(body.name).toArray()).find(e => e.uuid !== ex.uuid)
+      if (clash) throw new LocalApiError(409, 'Exercise name already exists', 'exercise_exists')
       const row = stamp({ ...ex, ...Object.fromEntries(
         Object.entries(body).filter(([, v]) => v !== undefined)
       ) })
@@ -270,7 +319,11 @@ export const workoutRoutes = [
     handler: async (m) => {
       const ex = await exerciseByUuid(m[1])
       if (!ex.is_custom) throw new LocalApiError(403, 'Cannot delete built-in exercises', 'builtin_exercise')
-      await db.exercise.delete(m[1])
+      // Still used by a routine or a past workout: hide it, so those keep working
+      const used = (await db.routine_exercise.filter(r => r.exercise_uuid === m[1]).toArray()).length
+        || (await db.session_exercise.where('exercise_uuid').equals(m[1]).toArray()).length
+      if (used) await db.exercise.put(stamp({ ...ex, is_archived: true }))
+      else await removeRows('exercise', [m[1]])
       return null
     },
   },
@@ -292,18 +345,7 @@ export const workoutRoutes = [
         split_uuid: body.split_id ?? null, created_at: nowIso(),
       })
       await db.routine.put(routine)
-      for (const def of body.exercises || []) {
-        await exerciseByUuid(def.exercise_id)   // validate like the backend
-        await db.routine_exercise.put(stamp({
-          uuid: newUuid(), routine_uuid: routine.uuid, exercise_uuid: def.exercise_id,
-          position: def.position,
-          target_rep_low: def.target_rep_low ?? 8, target_rep_high: def.target_rep_high ?? 12,
-          rest_seconds: def.rest_seconds ?? 120,
-          target_rir: def.target_rir ?? null,
-          planned_sets: def.planned_sets ?? null,
-          target_sets: def.planned_sets?.length || def.target_sets || 3,
-        }))
-      }
+      await saveRoutineExercises(routine.uuid, body.exercises || [])
       return presentRoutine(routine)
     },
   },
@@ -327,22 +369,7 @@ export const workoutRoutes = [
         notes: body.notes !== undefined && body.notes !== null ? body.notes : r.notes,
       })
       await db.routine.put(row)
-      if (body.exercises != null) {
-        // Replace semantics, like _build_routine_exercises
-        await db.routine_exercise.where('routine_uuid').equals(m[1]).delete()
-        for (const def of body.exercises) {
-          await exerciseByUuid(def.exercise_id)
-          await db.routine_exercise.put(stamp({
-            uuid: newUuid(), routine_uuid: m[1], exercise_uuid: def.exercise_id,
-            position: def.position,
-            target_rep_low: def.target_rep_low ?? 8, target_rep_high: def.target_rep_high ?? 12,
-            rest_seconds: def.rest_seconds ?? 120,
-            target_rir: def.target_rir ?? null,
-            planned_sets: def.planned_sets ?? null,
-            target_sets: def.planned_sets?.length || def.target_sets || 3,
-          }))
-        }
-      }
+      if (body.exercises != null) await saveRoutineExercises(m[1], body.exercises)
       return presentRoutine(row)
     },
   },
@@ -351,8 +378,7 @@ export const workoutRoutes = [
     handler: async (m) => {
       const r = await db.routine.get(m[1])
       if (!r) throw notFound('Routine')
-      await db.routine_exercise.where('routine_uuid').equals(m[1]).delete()
-      await db.routine.delete(m[1])
+      await removeRoutine(m[1])
       return null
     },
   },
@@ -455,10 +481,8 @@ export const workoutRoutes = [
     handler: async (m) => {
       const s = await db.session.get(m[1])
       if (!s) throw notFound('Session')
-      const ses = await db.session_exercise.where('session_uuid').equals(m[1]).toArray()
-      for (const se of ses) await db.set.where('session_exercise_uuid').equals(se.uuid).delete()
-      await db.session_exercise.where('session_uuid').equals(m[1]).delete()
-      await db.session.delete(m[1])
+      for (const uuid of await uuidsWhere('session_exercise', 'session_uuid', m[1])) await removeSessionExercise(uuid)
+      await removeRows('session', [m[1]])
       return null
     },
   },
@@ -486,12 +510,29 @@ export const workoutRoutes = [
     },
   },
   {
+    // Reorder, for this workout only — mirrors reorder_session_exercises
+    method: 'PUT', pattern: /^\/api\/sessions\/([^/]+)\/exercises\/order$/,
+    handler: async (m, _q, body) => {
+      if (!(await db.session.get(m[1]))) throw notFound('Session')
+      const rows = await db.session_exercise.where('session_uuid').equals(m[1]).toArray()
+      const byUuid = new Map(rows.map(se => [se.uuid, se]))
+      const order = body.order || []
+      if (order.length !== rows.length || new Set(order).size !== rows.length || !order.every(id => byUuid.has(id))) {
+        throw new LocalApiError(422, 'The order must list every exercise of the workout once', 'invalid', { fields: ['order'] })
+      }
+      await db.session_exercise.bulkPut(order
+        .map((id, position) => ({ ...byUuid.get(id), position }))
+        .filter(se => se.position !== byUuid.get(se.uuid).position)
+        .map(stamp))
+      return null
+    },
+  },
+  {
     method: 'DELETE', pattern: /^\/api\/sessions\/([^/]+)\/exercises\/([^/]+)$/,
     handler: async (m) => {
       const se = await db.session_exercise.get(m[2])
       if (!se || se.session_uuid !== m[1]) throw notFound('Session exercise')
-      await db.set.where('session_exercise_uuid').equals(m[2]).delete()
-      await db.session_exercise.delete(m[2])
+      await removeSessionExercise(m[2])
       return null
     },
   },
@@ -530,7 +571,7 @@ export const workoutRoutes = [
     handler: async (m) => {
       const s = await db.set.get(m[3])
       if (!s || s.session_exercise_uuid !== m[2]) throw notFound('Set')
-      await db.set.delete(m[3])
+      await removeRows('set', [m[3]])
       return null
     },
   },
@@ -571,7 +612,7 @@ export const workoutRoutes = [
       }
       const history = [...bySession.entries()].map(([sid, data]) => ({
         session_id: sid,
-        date: data.started_at.slice(0, 10),
+        date: localDay(data.started_at),
         estimated_1rm: round(Math.max(...data.sets.map(s => epley1rm(s.weight_kg, s.reps))), 1),
         volume_kg: round(data.sets.reduce((a, s) => a + s.weight_kg * s.reps, 0), 1),
       }))
@@ -591,7 +632,7 @@ export const workoutRoutes = [
           const sets = (await db.set.where('session_exercise_uuid').equals(se.uuid).toArray())
             .filter(isWorkingSet)
           for (const st of sets) {
-            const key = isoWeekKey(s.started_at)
+            const key = isoWeekKey(localDay(s.started_at))
             byWeek[key] = (byWeek[key] || 0) + st.weight_kg * st.reps
           }
         }
@@ -632,7 +673,7 @@ export const workoutRoutes = [
         if (!(st.is_completed && !st.is_warmup)) continue
         const se = seMap.get(st.session_exercise_uuid); if (!se) continue
         const sess = sessMap.get(se.session_uuid); if (!sess) continue
-        const d = sess.started_at.slice(0, 10)
+        const d = localDay(sess.started_at)
         if (d < firstWeek) continue
         const grp = exMap.get(se.exercise_uuid)?.primary_muscle_group
         if (!grp) continue

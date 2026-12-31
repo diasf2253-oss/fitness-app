@@ -102,6 +102,7 @@ export default function DietOverview() {
   const targets = data && { kcal: data.energy.calorie_target, protein_g: data.energy.protein_target_g, carbs_g: data.energy.carb_target_g, fat_g: data.energy.fat_target_g }
   const label = (group, name, fallback) => (term(group, name) === name ? fallback : term(group, name))
   const total = diary?.nutrition
+  const grams = v => (v == null ? '–' : Math.round(v))   // null = not known
 
   return (
     <div className="page">
@@ -120,7 +121,7 @@ export default function DietOverview() {
               {total ? (
                 <>
                   <p style={{ marginTop: 0 }}>{t('diary.overview.totalOnly', {
-                    kcal: fmtNumber(Math.round(total.calories)), p: Math.round(total.protein_g), c: Math.round(total.carbs_g), f: Math.round(total.fat_g),
+                    kcal: fmtNumber(Math.round(total.calories)), p: grams(total.protein_g), c: grams(total.carbs_g), f: grams(total.fat_g),
                   })}</p>
                   <p className="muted">{t('diary.overview.noFoods')}</p>
                   <MicroList micros={total.micros || {}} />

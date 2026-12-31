@@ -7,11 +7,12 @@ GET /api/day/{day}                — everything recorded on one date
 Workout numbers reuse stats.session_summary (no duplicated math).
 """
 from calendar import monthrange
-from datetime import date, datetime, time, timedelta
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import day_start, local_day
 from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import (
@@ -46,12 +47,12 @@ router = APIRouter(tags=["calendar"])
 
 
 def _sessions_on(db: DBSession, day: date, user_id: int) -> list[WorkoutSession]:
-    start = datetime.combine(day, time.min)
+    start = day_start(day)
     return (
         db.query(WorkoutSession)
         .filter(WorkoutSession.user_id == user_id,
                 WorkoutSession.started_at >= start,
-                WorkoutSession.started_at < start + timedelta(days=1))
+                WorkoutSession.started_at < day_start(day + timedelta(days=1)))
         .order_by(WorkoutSession.started_at)
         .all()
     )
@@ -70,8 +71,8 @@ def month_calendar(
     user_id = current_user.id
     first = date(year, month, 1)
     last = date(year, month, monthrange(year, month)[1])
-    month_start = datetime.combine(first, time.min)
-    month_end = datetime.combine(last + timedelta(days=1), time.min)
+    month_start = day_start(first)
+    month_end = day_start(last + timedelta(days=1))
 
     days: dict[date, CalendarDay] = {}
 
@@ -87,7 +88,7 @@ def month_calendar(
                 WorkoutSession.started_at < month_end)
         .all()
     ):
-        day_of(started_at.date()).sessions += 1
+        day_of(local_day(started_at)).sessions += 1
 
     for row in (
         db.query(WeightLog)

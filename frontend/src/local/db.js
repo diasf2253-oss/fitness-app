@@ -93,6 +93,9 @@ db.version(4).stores({
 // v5: the food diary (Dexie keeps every table not named here as it was)
 db.version(5).stores({ food_entry: 'uuid, date, _dirty' })
 
+// v6: what was deleted here, until the server has been told (see removeRows)
+db.version(6).stores({ tombstone: 'uuid, _dirty' })
+
 export function newUuid() {
   return crypto.randomUUID()
 }
@@ -102,6 +105,20 @@ export function nowIso() {
   // padding (Python emits .%f six digits) so echoes compare as equal
   // instead of lexically newer.
   return new Date().toISOString().replace('Z', '') + '000'
+}
+
+/**
+ * Delete rows for good, here and on every other device. Sync sends rows, not
+ * absences, so each deleted row leaves a "tombstone" that tells the server.
+ * Always delete synced rows through this, never with table.delete().
+ * The tombstone goes first: if the app closes halfway, the row still goes at
+ * the next sync, instead of quietly coming back.
+ */
+export async function removeRows(table, uuids) {
+  for (const uuid of uuids) {
+    await db.tombstone.put({ uuid, table_name: table, deleted_at: nowIso(), _dirty: 1 })
+    await db.table(table).delete(uuid)
+  }
 }
 
 export async function getMeta(key) {

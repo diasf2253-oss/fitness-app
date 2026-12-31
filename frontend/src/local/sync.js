@@ -23,6 +23,10 @@
  *      server-side; merge into IndexedDB with the same rules
  *   4. Remember the server_time for the next incremental pull
  *
+ * A failed push never stops the pull, and a row the server didn't store stays
+ * marked and is sent again. Deletions travel as `tombstone` rows (db.js
+ * removeRows); a deletion always wins over an edit.
+ *
  * Tables mirror app/services/sync.py SYNC_TABLES: parents before children so the
  * server can resolve FK uuids on push, and rows land locally in an order
  * that keeps references intact.
@@ -102,6 +106,13 @@ async function ensureLocalDbMatchesUser(userId) {
   await setMeta('auth_user_id', userId)
 }
 
+/** Tables whose rows other rows point at by uuid: table -> [child, field]. */
+const CHILDREN = {
+  exercise: [['session_exercise', 'exercise_uuid'], ['routine_exercise', 'exercise_uuid']],
+  tracker: [['tracker_log', 'tracker_uuid']],
+}
+const PARENT_TABLES = ['exercise', 'routine', 'session', 'session_exercise', 'tracker']
+
 /**
  * Always send the user's own exercises along with the workouts/routines that
  * use them, even if already pushed. If the server linked one to a same-named
@@ -121,6 +132,7 @@ async function addReferencedExercises(tables) {
   }
 }
 
+/** Send what changed here. Returns { pushed, rejected }. */
 async function pushDirty() {
   const tables = {}
   let total = 0
@@ -131,7 +143,9 @@ async function pushDirty() {
     tables[name] = dirty.map(({ _dirty, id, ...row }) => row)
     total += dirty.length
   }
-  if (total === 0) return 0
+  const deleted = await db.table('tombstone').where('_dirty').equals(1).toArray()
+  if (total + deleted.length === 0) return { pushed: 0, rejected: 0 }
+  if (deleted.length) tables.tombstone = deleted.map(({ _dirty, ...row }) => row)
   await addReferencedExercises(tables)
 
   const r = await fetch(apiUrl('/api/sync/push'), {
@@ -140,10 +154,75 @@ async function pushDirty() {
     body: JSON.stringify({ tables }),
   })
   if (!r.ok) throw new Error(`push failed: HTTP ${r.status}`)
-  for (const name of Object.keys(tables)) {
-    await db.table(name).where('_dirty').equals(1).modify({ _dirty: 0 })
+  const answer = await r.json()
+  const rejected = answer.rejected || []
+  await markSent(tables, answer, rejected)
+  await applyRenames(answer.renamed || {})
+  await prepareRetry(rejected)
+  return { pushed: total + deleted.length, rejected: rejected.length }
+}
+
+/**
+ * Take the "still to send" mark off exactly what the server has now: not off a
+ * row it refused, and not off one changed while the upload was running. A set
+ * ticked in that second has a newer updated_at than the copy we sent.
+ */
+async function markSent(tables, { counts }, rejected) {
+  const refused = new Set(rejected.map(x => `${x.table}|${x.key}`))
+  for (const [name, rows] of Object.entries(tables)) {
+    if (counts && !counts[name]) continue   // a server that doesn't know this table
+    if (name === 'tombstone') {
+      for (const { uuid } of rows) await db.table(name).delete(uuid)
+      continue
+    }
+    const { key } = SYNC_TABLES[name]
+    const idOf = row => (key === 'singleton' ? 1 : row[key])
+    const sent = new Map(rows.map(row => [idOf(row), row.updated_at]))
+    await db.table(name).where('_dirty').equals(1).modify(row => {
+      const id = idOf(row)
+      if (sent.has(id) && sent.get(id) === row.updated_at && !refused.has(`${name}|${id}`)) row._dirty = 0
+    })
   }
-  return total
+}
+
+/** The server stored a row under a uuid it already had for the same thing (a
+ *  tracker of that name, made on another device). Use its uuid here too, or it
+ *  won't recognise what is logged on ours next. */
+async function applyRenames(renamed) {
+  for (const [name, pairs] of Object.entries(renamed)) {
+    if (!SYNC_TABLES[name]) continue
+    for (const [ours, theirs] of Object.entries(pairs)) {
+      const row = await db.table(name).get(ours)
+      if (!row || ours === theirs) continue
+      if (!(await db.table(name).get(theirs))) {
+        if (name === 'exercise') continue   // a library exercise not here yet: the pull brings it
+        await db.table(name).put({ ...row, uuid: theirs })
+      }
+      for (const [child, field] of CHILDREN[name] || []) {
+        await db.table(child).filter(r => r[field] === ours).modify({ [field]: theirs })
+      }
+      await db.table(name).delete(ours)
+    }
+  }
+}
+
+/** A row whose parent the server doesn't have: send the parent along next time.
+ *  If this device doesn't have it either, no screen can show the row, so stop
+ *  sending it. */
+async function prepareRetry(rejected) {
+  for (const { table, key, reason, parent } of rejected) {
+    if (reason !== 'missing_parent' || !SYNC_TABLES[table]) continue
+    let found = false
+    for (const name of PARENT_TABLES) {
+      const row = parent && await db.table(name).get(parent)
+      if (!row) continue
+      found = true
+      await db.table(name).put({ ...row, _dirty: 1 })
+    }
+    if (found) continue
+    const orphan = await db.table(table).get(key)
+    if (orphan) await db.table(table).put({ ...orphan, _dirty: 0 })
+  }
 }
 
 /**
@@ -164,10 +243,11 @@ async function adoptServerExercise(incoming) {
   }
 }
 
-async function applyTable(name, rows) {
+async function applyTable(name, rows, deletedHere) {
   const spec = SYNC_TABLES[name]
   let applied = 0
   for (const incoming of rows) {
+    if (deletedHere.has(incoming.uuid)) continue   // deleted here, server not told yet
     let existing
     if (spec.key === 'singleton') existing = await db.settings.get(1)
     else if (spec.key === 'date') existing = await db.table(name).get(incoming.date)
@@ -186,37 +266,96 @@ async function applyTable(name, rows) {
   return applied
 }
 
-async function pullSince(since) {
+/** What only exists inside something else: table -> [child, field]. */
+const PARTS = {
+  routine: ['routine_exercise', 'routine_uuid'],
+  session: ['session_exercise', 'session_uuid'],
+  session_exercise: ['set', 'session_exercise_uuid'],
+  tracker: ['tracker_log', 'tracker_uuid'],
+}
+
+/** Delete a row and what is inside it: this device may have added a part (a set,
+ *  offline) that the device which deleted the whole never knew about. */
+async function dropWithParts(table, uuid) {
+  const [child, field] = PARTS[table] || []
+  if (child) {
+    for (const row of await db.table(child).filter(r => r[field] === uuid).toArray()) {
+      await dropWithParts(child, row.uuid)
+    }
+  }
+  await db.table(table).delete(uuid)
+}
+
+/** What other devices deleted. */
+async function applyTombstones(rows) {
+  for (const { uuid, table_name } of rows) {
+    if (SYNC_TABLES[table_name]?.key === 'uuid') await dropWithParts(table_name, uuid)
+  }
+  return rows.length
+}
+
+/** Ask for a little more than what is new: a row saved by the server in the
+ *  same moment as our last pull could have been missed. Rows we already have
+ *  are ignored, so this costs nothing. */
+const OVERLAP_MS = 2 * 60 * 1000
+export function withOverlap(since) {
+  const ms = since ? Date.parse(/Z|[+-]\d\d:\d\d$/.test(since) ? since : `${since}Z`) : NaN
+  return Number.isNaN(ms) ? since : new Date(ms - OVERLAP_MS).toISOString().replace('Z', '')
+}
+
+async function pullSince(lastSync) {
+  const since = withOverlap(lastSync)
   const qs = since ? `?since=${encodeURIComponent(since)}` : ''
   const r = await fetch(apiUrl(`/api/sync/pull${qs}`), { headers: await authHeaders() })
   if (!r.ok) throw new Error(`pull failed: HTTP ${r.status}`)
   const body = await r.json()
 
+  const deletedHere = new Set((await db.table('tombstone').where('_dirty').equals(1).toArray()).map(t => t.uuid))
   let applied = 0
   for (const name of Object.keys(SYNC_TABLES)) {   // parents before children
-    if (body.tables[name]) applied += await applyTable(name, body.tables[name])
+    if (body.tables[name]) applied += await applyTable(name, body.tables[name], deletedHere)
   }
+  if (body.tables.tombstone) applied += await applyTombstones(body.tables.tombstone)
   if (body.tables.food_entry) await clearEmptiedDays(body.tables.food_entry)
   return { applied, serverTime: body.server_time }
+}
+
+/** How many rows on this device the server doesn't have yet. */
+export async function countUnsent() {
+  const counts = await Promise.all([...Object.keys(SYNC_TABLES), 'tombstone']
+    .map(name => db.table(name).where('_dirty').equals(1).count()))
+  return counts.reduce((a, b) => a + b, 0)
+}
+
+/** For Settings: how much is waiting, and how the last sync went. */
+export async function syncState() {
+  return { unsent: await countUnsent(), last: (await getMeta('last_sync_result')) ?? null }
 }
 
 /**
  * Full sync pass. Returns a small result object for the UI, or
  * { reachable: false } when the API isn't reachable or nobody active is
- * signed in — never throws for that, only for real protocol errors.
+ * signed in — never throws for that, only when the pull fails. A failed push is
+ * noted (`last_sync_result.error`, shown in Settings) and tried again next time.
  */
 export async function syncNow() {
   const user = await probeUser()
   if (!user) return { reachable: false }
   await ensureLocalDbMatchesUser(user.id)
 
-  const pushed = await pushDirty()
+  let pushed = 0, rejected = 0, error = null
+  try {
+    ({ pushed, rejected } = await pushDirty())
+  } catch (e) {
+    error = String(e?.message || e)
+    console.warn('[sync] push failed, pulling anyway:', e)
+  }
   const scopeCurrent = (await getMeta('sync_scope_version')) === SYNC_SCOPE_VERSION
   const since = scopeCurrent ? await getMeta('last_sync_at') : null
   const { applied, serverTime } = await pullSince(since)
   await setMeta('last_sync_at', serverTime)
   await setMeta('sync_scope_version', SYNC_SCOPE_VERSION)
-  await setMeta('last_sync_result', { at: serverTime, pushed, pulled: applied })
+  await setMeta('last_sync_result', { at: serverTime, pushed, pulled: applied, rejected, error })
   // Tell the UI the local tables just changed underneath it. Without this the
   // health-sync banner, which reads IndexedDB, keeps showing whatever it saw
   // at mount — on a cold open that is an empty DB, so a perfectly synced

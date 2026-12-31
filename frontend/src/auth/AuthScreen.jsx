@@ -18,7 +18,7 @@ export function AuthLanguagePicker() {
     <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
       <select aria-label={t('common.language')} value={lang}
         onChange={e => adoptLanguage(e.target.value)}
-        style={{ width: 'auto', minHeight: 36, fontSize: '0.85rem', padding: '0.3rem 0.6rem' }}>
+        style={{ width: 'auto', minHeight: 44, fontSize: '0.85rem', padding: '0.3rem 0.6rem' }}>
         {LANGUAGES.map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
       </select>
     </div>

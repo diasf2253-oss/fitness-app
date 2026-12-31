@@ -24,6 +24,7 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import local_today
 from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import Activity, NutritionDay, User, WeightLog
@@ -40,6 +41,7 @@ from app.services.diet.nutrition_rda import build_breakdown, canonical_micros
 from app.services.diet.weight_trend import iso_week_start, weekly_averages
 from app.services.user_settings import (
     effective_targets, fat_minimum_for, get_or_create_settings, trend_weight_for,
+    uncounted_weight_sources,
 )
 
 router = APIRouter(prefix="/api/diet", tags=["diet"])
@@ -81,7 +83,7 @@ def _adapt_if_due(db, settings, weight_by_date, ceiling, today, goal_kg, *, forc
 
 
 def build_diet(db: DBSession, user_id: int, *, force_recalc: bool = False) -> DietOut:
-    today = date.today()
+    today = local_today()
     settings = get_or_create_settings(db, user_id)
 
     since = today - timedelta(days=LOOKBACK_DAYS)
@@ -95,8 +97,12 @@ def build_diet(db: DBSession, user_id: int, *, force_recalc: bool = False) -> Di
         .filter(NutritionDay.user_id == user_id, NutritionDay.date >= since)
         .order_by(NutritionDay.date).all()
     )
-    weight_by_date = {w.date: w.weight_kg for w in weights}
-    intake_by_date = {n.date: n.calories for n in nutrition}
+    # Estimated weigh-ins are our own guesses: they must not move the target.
+    not_counted = uncounted_weight_sources()
+    weight_by_date = {w.date: w.weight_kg for w in weights if w.source not in not_counted}
+    # Today isn't over: half a day of food would look like eating very little.
+    finished = [n for n in nutrition if n.date < today]
+    intake_by_date = {n.date: n.calories for n in finished}
 
     trend = trend_weight_for(db, user_id)
     derived = effective_targets(settings, trend)
@@ -106,11 +112,11 @@ def build_diet(db: DBSession, user_id: int, *, force_recalc: bool = False) -> Di
     # ---- average intake ----
     def avg_intake(days: int):
         start = today - timedelta(days=days)
-        vals = [n.calories for n in nutrition if n.date > start and n.calories]
+        vals = [n.calories for n in finished if n.date >= start and n.calories]
         return round(sum(vals) / len(vals)) if vals else None
 
     # ---- micronutrient average over the most recent logged days ----
-    recent_nut = [n for n in nutrition if n.micros][-MICRO_AVG_DAYS:]
+    recent_nut = [n for n in (finished or nutrition) if n.micros][-MICRO_AVG_DAYS:]
     sums: dict[str, float] = {}
     counts: dict[str, int] = {}
     for n in recent_nut:
@@ -278,7 +284,7 @@ def recent_foods(db: DBSession = Depends(get_db), current_user: User = Depends(r
 
 @router.post("/diary", response_model=FoodEntryOut, status_code=201)
 def add_food(body: FoodEntryIn, db: DBSession = Depends(get_db), current_user: User = Depends(require_auth)):
-    if body.date > date.today() + timedelta(days=1):
+    if body.date > local_today() + timedelta(days=1):
         raise AppError(422, "invalid", "Food can't be logged for a future day", fields=["date"])
     return diary.add_entry(db, get_or_create_settings(db, current_user.id), body)
 

@@ -93,7 +93,7 @@ def test_diet_adherence_pct(auth_client):
     db = TestingSession()
     # fresh settings: calorie_target 2300, protein 180
     for i, (cal, prot) in enumerate([(2300, 180), (2300, 100), (3000, 200)]):
-        db.add(NutritionDay(user_id=uid, date=TODAY - timedelta(days=i), calories=cal, protein_g=prot,
+        db.add(NutritionDay(user_id=uid, date=TODAY - timedelta(days=i + 1), calories=cal, protein_g=prot,
                             carbs_g=200, fat_g=70, source="manual"))
     db.commit(); db.close()
 

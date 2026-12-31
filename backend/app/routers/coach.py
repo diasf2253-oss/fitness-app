@@ -328,6 +328,8 @@ def accept_workout(
             db.add(match)
             db.flush()
             existing[match.name.lower()] = match
+        elif match.is_archived:
+            match.is_archived = False   # back in use, so back in the library
         db.add(RoutineExercise(
             user_id=user_id,
             routine_id=routine.id,

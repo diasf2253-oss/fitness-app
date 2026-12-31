@@ -14,6 +14,8 @@
  *     danger: true,
  *   }))) return
  *
+ * `altLabel` adds a second way to go ahead; choosing it answers 'alt'.
+ *
  * <ConfirmHost /> is mounted once in App.jsx. If it isn't mounted (e.g. a unit
  * test rendering one page on its own), confirmAction falls back to
  * window.confirm so behaviour stays testable.
@@ -60,6 +62,11 @@ export function ConfirmHost() {
         >
           {req.confirmLabel || t('confirm.confirm')}
         </button>
+        {req.altLabel && (
+          <button type="button" className="secondary" onClick={() => done('alt')} style={{ width: '100%' }}>
+            {req.altLabel}
+          </button>
+        )}
         <button type="button" className="secondary" onClick={() => done(false)} style={{ width: '100%' }}>
           {req.cancelLabel || t('common.cancel')}
         </button>

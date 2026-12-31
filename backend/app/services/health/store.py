@@ -109,8 +109,14 @@ def upsert_sleep(
 
 
 def touch_last_ingest(db: DBSession, user_id: int) -> None:
-    """Record the time of the last successful Apple Health ingest."""
-    get_or_create_settings(db, user_id).health_last_ingest = datetime.utcnow()
+    """Record the time of the last successful Apple Health ingest. It isn't an
+    edit of the settings, so it must not make this copy look newer than one a
+    phone changed a minute ago and hasn't sent yet."""
+    from app.services.sync import keep_timestamp
+
+    row = get_or_create_settings(db, user_id)
+    row.health_last_ingest = datetime.utcnow()
+    keep_timestamp(row)
 
 
 # ---------------------------------------------------------------------------

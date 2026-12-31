@@ -9,12 +9,13 @@ no defined r and are skipped.
 """
 import math
 from collections import defaultdict
-from datetime import date, datetime, time, timedelta
+from datetime import date, timedelta
 from typing import Optional
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import day_start, local_day, local_today
 from app.models import (
     NutritionDay,
     SessionExercise,
@@ -31,6 +32,7 @@ from app.models import (
     Set as SetModel,
 )
 from app.schemas import HabitWeek, ScaleWeek, WeekMetrics
+from app.services.user_settings import uncounted_weight_sources
 
 WINDOW_DAYS = 90
 
@@ -67,8 +69,8 @@ def daily_volume(db: DBSession, start: date, end: date, user_id: int) -> dict[da
         .join(SetModel, SessionExercise.id == SetModel.session_exercise_id)
         .filter(
             WorkoutSession.user_id == user_id,
-            WorkoutSession.started_at >= datetime.combine(start, time.min),
-            WorkoutSession.started_at < datetime.combine(end + timedelta(days=1), time.min),
+            WorkoutSession.started_at >= day_start(start),
+            WorkoutSession.started_at < day_start(end + timedelta(days=1)),
             SetModel.is_completed.is_(True),
             SetModel.is_warmup.is_(False),
             SetModel.reps > 0,
@@ -78,7 +80,7 @@ def daily_volume(db: DBSession, start: date, end: date, user_id: int) -> dict[da
     )
     acc: dict[date, float] = defaultdict(float)
     for started_at, weight, reps in rows:
-        acc[started_at.date()] += weight * reps
+        acc[local_day(started_at)] += weight * reps
     return dict(acc)
 
 
@@ -119,13 +121,16 @@ def period_metrics(db: DBSession, start: date, end: date, user_id: int) -> WeekM
     )
     calories_avg, protein_avg = (
         db.query(func.avg(NutritionDay.calories), func.avg(NutritionDay.protein_g))
-        .filter(NutritionDay.user_id == user_id, NutritionDay.date.between(start, end))
+        # Finished days only: today's food log is still being filled in
+        .filter(NutritionDay.user_id == user_id, NutritionDay.date.between(start, end),
+                NutritionDay.date < local_today())
         .first()
     )
 
     weights = (
         db.query(WeightLog)
-        .filter(WeightLog.user_id == user_id, WeightLog.date.between(start, end))
+        .filter(WeightLog.user_id == user_id, WeightLog.date.between(start, end),
+                WeightLog.source.notin_(uncounted_weight_sources()))
         .order_by(WeightLog.date)
         .all()
     )
@@ -139,8 +144,8 @@ def period_metrics(db: DBSession, start: date, end: date, user_id: int) -> WeekM
         db.query(WorkoutSession)
         .filter(
             WorkoutSession.user_id == user_id,
-            WorkoutSession.started_at >= datetime.combine(start, time.min),
-            WorkoutSession.started_at < datetime.combine(end + timedelta(days=1), time.min),
+            WorkoutSession.started_at >= day_start(start),
+            WorkoutSession.started_at < day_start(end + timedelta(days=1)),
         )
         .count()
     )

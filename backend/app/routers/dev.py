@@ -19,11 +19,12 @@ and seeding additionally requires settings.enable_dev_seed. Clearing stays
 available to admins everywhere so leftover rows can always be removed.
 """
 import random
-from datetime import date, timedelta
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import local_today
 from app.core.auth import require_admin
 from app.core.config import settings
 from app.core.db import get_db
@@ -51,7 +52,7 @@ def seed_sample_health(
 
     user_id = current_user.id
     rng = random.Random(42)  # fixed seed → same data every run
-    today = date.today()
+    today = local_today()
     days = 0
 
     weight = 84.5  # slow cut: drifts down ~1.5 kg over the month

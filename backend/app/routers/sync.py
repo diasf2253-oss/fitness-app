@@ -22,7 +22,9 @@ from app.core.auth import require_auth
 from app.core.db import get_db
 from app.models import User
 from app.schemas import SyncManifestOut, SyncPullOut, SyncPushIn, SyncPushOut
-from app.services.sync import SYNC_TABLES, apply_push, build_manifest, serialize_table
+from app.services.sync import (
+    SYNC_TABLES, apply_push, build_manifest, serialize_table, serialize_tombstones,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -43,9 +45,13 @@ def sync_pull(
     db: DBSession = Depends(get_db),
     current_user: User = Depends(require_auth),
 ):
+    # Taken before reading: a row stored while we read is fetched next time,
+    # not missed.
+    server_time = datetime.utcnow()
     tables = {name: serialize_table(db, name, current_user.id, since) for name in SYNC_TABLES}
+    tables["tombstone"] = serialize_tombstones(db, current_user.id, since)
     return SyncPullOut(
-        server_time=datetime.utcnow(),
+        server_time=server_time,
         since=since,
         # Omit untouched tables so an incremental pull stays small
         tables={name: rows for name, rows in tables.items() if rows},
@@ -58,7 +64,7 @@ def sync_push(
     db: DBSession = Depends(get_db),
     current_user: User = Depends(require_auth),
 ):
-    unknown = sorted(set(payload.tables) - set(SYNC_TABLES))
+    unknown = sorted(set(payload.tables) - set(SYNC_TABLES) - {"tombstone"})
     result = apply_push(db, payload.tables, current_user.id)
     db.commit()
     warnings = result["warnings"]
@@ -70,4 +76,6 @@ def sync_push(
         server_time=datetime.utcnow(),
         counts=result["counts"],
         warnings=warnings,
+        rejected=result["rejected"],
+        renamed=result["renamed"],
     )

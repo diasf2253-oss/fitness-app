@@ -159,8 +159,8 @@ export const healthRoutes = [
       // Mirrors nutrition.upsert_nutrition: micros only replace when provided
       const existing = await db.nutrition_day.get(body.date)
       const fields = {
-        calories: body.calories, protein_g: body.protein_g,
-        carbs_g: body.carbs_g, fat_g: body.fat_g,
+        calories: body.calories, protein_g: body.protein_g ?? null,
+        carbs_g: body.carbs_g ?? null, fat_g: body.fat_g ?? null,
         micros: body.micros != null ? body.micros : (existing?.micros ?? null),
       }
       return present(await upsertByDate('nutrition_day', body.date, fields, body.source || 'manual'))

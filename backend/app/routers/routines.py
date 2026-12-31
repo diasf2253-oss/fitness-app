@@ -23,12 +23,16 @@ def _build_routine_exercises(
     db: Session, routine: Routine, exercise_defs: list, user_id: int
 ) -> None:
     """
-    Replace all RoutineExercise rows for a routine with the provided list.
+    Make the routine's exercises match the provided list. An exercise that stays
+    keeps its row (and so its uuid): to other devices it is then a change, not a
+    deletion plus something new.
     Validates that each exercise_id exists and is visible to this user
     (global library or their own custom exercise).
     """
-    # Clear existing rows (cascade handles DB deletion)
-    routine.exercises.clear()
+    old: dict[int, list[RoutineExercise]] = {}
+    for row in routine.exercises:
+        old.setdefault(row.exercise_id, []).append(row)
+    kept: list[RoutineExercise] = []
     for ex_def in exercise_defs:
         ex = (
             db.query(Exercise)
@@ -40,24 +44,20 @@ def _build_routine_exercises(
         )
         if not ex:
             raise not_found("exercise")
-        routine.exercises.append(
-            RoutineExercise(
-                user_id=user_id,
-                exercise_id=ex_def.exercise_id,
-                position=ex_def.position,
-                target_rep_low=ex_def.target_rep_low,
-                target_rep_high=ex_def.target_rep_high,
-                rest_seconds=ex_def.rest_seconds,
-                target_rir=ex_def.target_rir,
-                planned_sets=ex_def.planned_sets,
-                # The plan is the source of truth for how many sets there are;
-                # target_sets mirrors it so the generator, coach and the
-                # workout badge keep working off one number.
-                target_sets=(
-                    len(ex_def.planned_sets) if ex_def.planned_sets else ex_def.target_sets
-                ),
-            )
-        )
+        same = old.get(ex_def.exercise_id)
+        row = same.pop(0) if same else RoutineExercise(user_id=user_id, exercise_id=ex_def.exercise_id)
+        row.position = ex_def.position
+        row.target_rep_low = ex_def.target_rep_low
+        row.target_rep_high = ex_def.target_rep_high
+        row.rest_seconds = ex_def.rest_seconds
+        row.target_rir = ex_def.target_rir
+        row.planned_sets = ex_def.planned_sets
+        # The plan is the source of truth for how many sets there are;
+        # target_sets mirrors it so the generator, coach and the
+        # workout badge keep working off one number.
+        row.target_sets = len(ex_def.planned_sets) if ex_def.planned_sets else ex_def.target_sets
+        kept.append(row)
+    routine.exercises[:] = kept   # rows left out are deleted (delete-orphan)
 
 
 @router.get("", response_model=list[RoutineOut])

@@ -1,0 +1,324 @@
+{
+ "_about": "Shared by backend/tests/test_honest_numbers.py and frontend/src/local/api/honestNumbers.test.js. days_ago: today = 0.",
+ "maintenance": [
+  {
+   "name": "steady weight, today half logged",
+   "kg": [
+    [
+     1,
+     80
+    ],
+    [
+     2,
+     80
+    ],
+    [
+     3,
+     80
+    ],
+    [
+     4,
+     80
+    ],
+    [
+     5,
+     80
+    ],
+    [
+     6,
+     80
+    ],
+    [
+     7,
+     80
+    ],
+    [
+     8,
+     80
+    ],
+    [
+     9,
+     80
+    ],
+    [
+     10,
+     80
+    ],
+    [
+     11,
+     80
+    ],
+    [
+     12,
+     80
+    ],
+    [
+     13,
+     80
+    ],
+    [
+     14,
+     80
+    ]
+   ],
+   "kcal": [
+    [
+     0,
+     300
+    ],
+    [
+     1,
+     2300
+    ],
+    [
+     2,
+     2300
+    ],
+    [
+     3,
+     2300
+    ],
+    [
+     4,
+     2300
+    ],
+    [
+     5,
+     2300
+    ],
+    [
+     6,
+     2300
+    ],
+    [
+     7,
+     2300
+    ],
+    [
+     8,
+     2300
+    ],
+    [
+     9,
+     2300
+    ],
+    [
+     10,
+     2300
+    ],
+    [
+     11,
+     2300
+    ],
+    [
+     12,
+     2300
+    ],
+    [
+     13,
+     2300
+    ],
+    [
+     14,
+     2300
+    ]
+   ],
+   "expect": 2300
+  },
+  {
+   "name": "today never makes up the ten days needed",
+   "kg": [
+    [
+     1,
+     80
+    ],
+    [
+     2,
+     80
+    ],
+    [
+     3,
+     80
+    ],
+    [
+     4,
+     80
+    ],
+    [
+     5,
+     80
+    ],
+    [
+     6,
+     80
+    ],
+    [
+     7,
+     80
+    ],
+    [
+     8,
+     80
+    ],
+    [
+     9,
+     80
+    ],
+    [
+     10,
+     80
+    ],
+    [
+     11,
+     80
+    ],
+    [
+     12,
+     80
+    ],
+    [
+     13,
+     80
+    ],
+    [
+     14,
+     80
+    ]
+   ],
+   "kcal": [
+    [
+     0,
+     2300
+    ],
+    [
+     1,
+     2300
+    ],
+    [
+     2,
+     2300
+    ],
+    [
+     3,
+     2300
+    ],
+    [
+     4,
+     2300
+    ],
+    [
+     5,
+     2300
+    ],
+    [
+     6,
+     2300
+    ],
+    [
+     7,
+     2300
+    ],
+    [
+     8,
+     2300
+    ],
+    [
+     9,
+     2300
+    ]
+   ],
+   "expect": null
+  }
+ ],
+ "day_total": [
+  {
+   "name": "calories only: the rest is unknown",
+   "entries": [
+    {
+     "grams": 100,
+     "nutrients": {
+      "kcal": 700
+     }
+    }
+   ],
+   "expect": {
+    "calories": 700,
+    "protein_g": null,
+    "carbs_g": null,
+    "fat_g": null,
+    "micros": {}
+   }
+  },
+  {
+   "name": "known parts are added up",
+   "entries": [
+    {
+     "grams": 100,
+     "nutrients": {
+      "kcal": 700
+     }
+    },
+    {
+     "grams": 50,
+     "nutrients": {
+      "kcal": 100,
+      "protein_g": 20,
+      "fiber_g": 4
+     }
+    }
+   ],
+   "expect": {
+    "calories": 750,
+    "protein_g": 10,
+    "carbs_g": null,
+    "fat_g": null,
+    "micros": {
+     "fiber_g": 2
+    }
+   }
+  },
+  {
+   "name": "a stated zero stays zero",
+   "entries": [
+    {
+     "grams": 100,
+     "nutrients": {
+      "kcal": 0,
+      "protein_g": 0,
+      "carbs_g": 0,
+      "fat_g": 0
+     }
+    }
+   ],
+   "expect": {
+    "calories": 0,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 0,
+    "micros": {}
+   }
+  }
+ ],
+ "local_day": [
+  {
+   "zone": "America/Sao_Paulo",
+   "moment": "2026-12-10T00:30:00.000000",
+   "day": "2026-12-09"
+  },
+  {
+   "zone": "America/Sao_Paulo",
+   "moment": "2026-12-10T03:00:00.000000",
+   "day": "2026-12-10"
+  },
+  {
+   "zone": "Europe/Berlin",
+   "moment": "2026-12-09T23:10:00.000000",
+   "day": "2026-12-10"
+  },
+  {
+   "zone": "Europe/Berlin",
+   "moment": "2026-07-09T22:10:00.000000",
+   "day": "2026-07-10"
+  }
+ ]
+}

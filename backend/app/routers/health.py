@@ -23,6 +23,7 @@ from datetime import date, datetime
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from sqlalchemy.orm import Session as DBSession
 
+from app.core.localtime import local_today
 from app.core.auth import require_auth, require_ingest_auth
 from app.core.db import get_db
 from app.models import AppSettings, NutritionDay, SleepLog, StepsLog, User, WeightLog
@@ -416,7 +417,7 @@ def health_sync_status(
     interpolated weights, demo seed data) are excluded, so a chart full of
     estimates can never report itself as up to date.
     """
-    today = date.today()
+    today = local_today()
     metrics: dict[str, HealthMetricFreshness] = {}
 
     for name, model in (
@@ -459,7 +460,7 @@ def get_weight_log(
     current_user: User = Depends(require_auth),
 ):
     from datetime import timedelta
-    since = date.today() - timedelta(days=days)
+    since = local_today() - timedelta(days=days)
     return (
         db.query(WeightLog)
         .filter(WeightLog.user_id == current_user.id, WeightLog.date >= since)
@@ -511,7 +512,7 @@ def get_steps_log(
     current_user: User = Depends(require_auth),
 ):
     from datetime import timedelta
-    since = date.today() - timedelta(days=days)
+    since = local_today() - timedelta(days=days)
     return (
         db.query(StepsLog)
         .filter(StepsLog.user_id == current_user.id, StepsLog.date >= since)
@@ -538,7 +539,7 @@ def get_sleep_log(
     current_user: User = Depends(require_auth),
 ):
     from datetime import timedelta
-    since = date.today() - timedelta(days=days)
+    since = local_today() - timedelta(days=days)
     return (
         db.query(SleepLog)
         .filter(SleepLog.user_id == current_user.id, SleepLog.date >= since)
@@ -570,7 +571,7 @@ def get_nutrition_log(
 ):
     """Same data as GET /api/nutrition, exposed under the /api/health/* scheme."""
     from datetime import timedelta
-    since = date.today() - timedelta(days=days)
+    since = local_today() - timedelta(days=days)
     return (
         db.query(NutritionDay)
         .filter(NutritionDay.user_id == current_user.id, NutritionDay.date >= since)

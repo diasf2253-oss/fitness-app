@@ -69,6 +69,8 @@ export async function apiFetch(path, options = {}) {
 
 async function networkFetch(path, options = {}) {
   const headers = {
+    // Which day a workout or "today" belongs to depends on where the person is
+    'X-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone || '',
     ...(options.body ? { 'Content-Type': 'application/json' } : {}),
     ...(await authHeaders()),
     ...(options.headers || {}),

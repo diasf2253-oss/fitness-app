@@ -3,7 +3,7 @@
  *
  * The files live in /exercise-videos/, and lib/exerciseVideos.js knows which
  * clip belongs to which `media_slug`. An exercise without a clip shows
- * `children` instead; so does a clip that cannot be loaded.
+ * nothing here; so does a clip that cannot be loaded.
  *
  * A clip plays only while it is on screen. With "reduce motion" on, or when
  * the phone blocks autoplay (low power mode), it waits for a tap.
@@ -15,7 +15,7 @@ import { isClosestMatch, videoFor } from '../../lib/exerciseVideos'
 const FILL = { position: 'absolute', inset: 0, width: '100%', height: '100%' }
 const PLAY = { ...FILL, borderRadius: 0, boxShadow: 'none', background: 'transparent', color: 'var(--color-primary)', fontSize: 44, lineHeight: 1 }
 
-export default function ExerciseVideo({ exercise, children = null }) {
+export default function ExerciseVideo({ exercise }) {
   const { t } = useT()
   const ref = useRef(null)
   const clip = videoFor(exercise.media_slug)
@@ -49,7 +49,7 @@ export default function ExerciseVideo({ exercise, children = null }) {
     return () => { observer.disconnect(); video.pause() }
   }, [clip, tries])
 
-  if (!clip || tries > 1) return children
+  if (!clip || tries > 1) return null
 
   const label = t('exMedia.alt', { name: exercise.name })
   const start = () => ref.current?.play()?.then(() => setPaused(false), () => {})

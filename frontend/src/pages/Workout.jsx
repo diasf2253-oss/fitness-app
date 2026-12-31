@@ -9,20 +9,22 @@
  * Persistence: every change is written to the DB immediately, so closing the
  * tab mid-workout is safe — on reload we fetch the in-progress session back.
  */
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import ExercisePicker from '../components/training/ExercisePicker'
 import { ExerciseThumb } from '../components/training/ExerciseMedia'
+import SetList, { EXIT_MS, Fold, nextNumber } from '../components/training/SetList'
 import RestTimer from '../components/training/RestTimer'
 import * as restTimer from '../components/training/restTimerLogic'
 import { tick } from '../lib/haptics'
 import { scheduleRest, cancelRest } from '../lib/push'
 import RestAlertsPrompt from '../components/training/RestAlertsPrompt'
-import { RankBadge, rankAccent, useExerciseRanks } from '../components/training/RankBadge'
+import { rankAccent, rankText } from '../components/training/RankBadge'
+import { LpLine, SessionRankSummary, useRises, useSessionRanks } from '../components/training/SessionRanks'
+import { exitTime, useGlide } from '../lib/motion'
 import { Loading, ErrorBox } from '../components/ui/States'
 import { playWorkoutComplete, playRestOver } from '../lib/audio'
-import { parseDecimal } from '../lib/num'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import RankEmblem, { overallRank } from '../components/training/RankEmblem'
 import { confirmAction } from '../components/ui/ConfirmSheet'
@@ -65,7 +67,7 @@ function SessionNotes({ session }) {
       {canAdd && (
         <div className="row" style={{ gap: '0.5rem', marginTop: notes.length ? '0.7rem' : 0 }}>
           <input value={text} onChange={e => setText(e.target.value)}
-            placeholder={t('workout.notes.placeholder')} style={{ flex: 1 }} />
+            placeholder={t('workout.notes.placeholder')} aria-label={t('workout.notes.placeholder')} style={{ flex: 1 }} />
           <button className="secondary" onClick={addNote} disabled={saving || !text.trim()} style={{ minWidth: 70 }}>
             {added ? '✓' : t('workout.notes.add')}
           </button>
@@ -82,12 +84,15 @@ export default function Workout() {
   const [error, setError] = useState(null)
   const [summary, setSummary] = useState(null)  // set when workout finished
 
-  // On mount: if Routines passed a sessionId, load it; else look for an active session
+  // On mount: if Routines passed a sessionId, load it; else look for an active
+  // session. The browser remembers the passed id across reloads, so a workout
+  // that is over (or gone) by then must not open again.
   useEffect(() => {
     const passedId = location.state?.sessionId
+    const active = () => apiFetch('/api/sessions/active')
     const loader = passedId
-      ? apiFetch(`/api/sessions/${passedId}`)
-      : apiFetch('/api/sessions/active')
+      ? apiFetch(`/api/sessions/${passedId}`).then(s => (s && !s.ended_at ? s : active()), active)
+      : active()
     loader
       .then(s => setSession(s))           // may be null (no active session)
       .catch(err => setError(err.message))
@@ -150,7 +155,7 @@ function RankButton() {
       <RankEmblem tier={overall?.tier} division={overall?.division} color={overall?.color} size={52} />
       <span className="rank-button-text">
         <WidgetLabel>{t('workout.rank.label')}</WidgetLabel>
-        <span className="rank-button-tier" style={{ color: overall?.color }}>
+        <span className="rank-button-tier" style={{ color: rankText(overall?.color) }}>
           {overall ? `${term('ranks.tiers', overall.tier)} ${overall.division}` : t('ranks.unranked')}
         </span>
       </span>
@@ -229,7 +234,11 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
   const [restKey, setRestKey] = useState(0)              // bumped only when a set completes, to (re)start the timer
   const [restByExercise, setRestByExercise] = useState({})  // exercise_id -> rest seconds (from routine)
   const [targetsByExercise, setTargetsByExercise] = useState({})  // exercise_id -> {sets, rep_low, rep_high, rir}
-  const exerciseRanks = useExerciseRanks()   // exercise_id -> rank (colour + tier)
+  const { ranks, reload: reloadRanks } = useSessionRanks(session.id)   // exercise_id -> rank + LP gained
+  const [leaving, setLeaving] = useState(null)          // the exercise card folding away
+  const known = useRef(new Set(session.exercises.map(se => se.id)))  // cards here from the start don't unfold
+  const saving = useRef(Promise.resolve())              // order changes, saved one after the other
+  const glide = useGlide(session.exercises.map(se => se.id))
   const [brands, setBrands] = useState({})   // exercise_uuid -> machine brand
   const [defaultRest, setDefaultRest] = useState(120)       // settings.default_rest_seconds
   const [elapsed, setElapsed] = useState('')
@@ -242,6 +251,24 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
       .then(s => { setDefaultRest(s.default_rest_seconds ?? 120); setBrands(s.exercise_brands || {}) })
       .catch(() => {})  // non-critical; 120s fallback applies
   }, [])
+
+  // After any change to the sets: the session from the DB, and the ranks.
+  async function changed() {
+    await saving.current   // or the answer could still have the old order
+    await Promise.all([refresh(), reloadRanks()])
+  }
+
+  // Swap an exercise with its neighbour: on screen at once, then saved.
+  function moveExercise(index, step) {
+    tick()
+    const exercises = [...session.exercises]
+    glide.beforeMove(exercises[index].id)
+    ;[exercises[index], exercises[index + step]] = [exercises[index + step], exercises[index]]
+    setSession(s => ({ ...s, exercises }))
+    saving.current = saving.current.then(() => apiFetch(`/api/sessions/${session.id}/exercises/order`, {
+      method: 'PUT', body: JSON.stringify({ order: exercises.map(se => se.id) }),
+    })).catch(err => { setError(err.message); refresh() })
+  }
 
   // Give the workout a custom name (tap the title). Optimistic + PATCH.
   async function renameSession(newName) {
@@ -352,11 +379,11 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
         method: 'POST',
         body: JSON.stringify({
           exercise_id: ex.id,
-          position: session.exercises.length,
+          position: nextNumber(session.exercises, 'position', 0),
           sets: [{ set_number: 1, weight_kg: 0, reps: 0 }],
         }),
       })
-      refresh()
+      changed()
     } catch (err) {
       setError(err.message)
     }
@@ -367,21 +394,41 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
       title: t('workout.remove.title'), message: t('workout.remove.message'),
       confirmLabel: t('workout.remove.confirm'), danger: true,
     }))) return
+    setLeaving(seId)
     try {
-      await apiFetch(`/api/sessions/${session.id}/exercises/${seId}`, { method: 'DELETE' })
-      refresh()
+      await Promise.all([
+        apiFetch(`/api/sessions/${session.id}/exercises/${seId}`, { method: 'DELETE' }),
+        exitTime(EXIT_MS),
+      ])
+      await changed()
     } catch (err) {
       setError(err.message)
     }
+    setLeaving(null)
   }
 
   async function finishWorkout() {
     tick()
-    if (!(await confirmAction({
-      title: t('workout.finish.title'), message: t('workout.finish.message'),
-      confirmLabel: t('workout.finish.confirm'),
-    }))) return
     try {
+      // Sets with numbers but no tick don't count for anything: say so first.
+      // (From the DB: typing alone doesn't refresh the session held here.)
+      const now = await apiFetch(`/api/sessions/${session.id}`)
+      const unticked = now.exercises.flatMap(se =>
+        se.sets.filter(s => !s.is_completed && s.reps > 0).map(s => ({ se, s })))
+      const answer = await confirmAction(unticked.length ? {
+        title: t('workout.finish.untickedTitle', { count: unticked.length }),
+        message: t('workout.finish.untickedMessage'),
+        confirmLabel: t('workout.finish.tickAndFinish'), altLabel: t('workout.finish.leaveOut'),
+      } : {
+        title: t('workout.finish.title'), message: t('workout.finish.message'),
+        confirmLabel: t('workout.finish.confirm'),
+      })
+      if (!answer) return
+      if (unticked.length && answer !== 'alt') {
+        await Promise.all(unticked.map(({ se, s }) => apiFetch(
+          `/api/sessions/${session.id}/exercises/${se.id}/sets/${s.id}`,
+          { method: 'PATCH', body: JSON.stringify({ is_completed: true }) })))
+      }
       const nowUtc = new Date().toISOString().slice(0, 19)  // naive UTC for backend
       await apiFetch(`/api/sessions/${session.id}`, {
         method: 'PATCH',
@@ -451,20 +498,23 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
 
       <SessionNotes session={session} />
 
-      <div className="col" style={{ gap: '1rem', marginTop: '1rem' }}>
-        {session.exercises.map(se => (
+      <div>
+        {session.exercises.map((se, i) => (
+          <Fold key={se.id} nodeRef={glide.itemRef(se.id)} enter={!known.current.has(se.id)} leave={leaving === se.id} gap="1rem">
           <ExerciseCard
-            key={se.id}
             sessionId={session.id}
             se={se}
-            onChanged={refresh}
+            onChanged={changed}
+            onMoveUp={i > 0 ? () => moveExercise(i, -1) : null}
+            onMoveDown={i < session.exercises.length - 1 ? () => moveExercise(i, 1) : null}
             onRemove={() => removeExercise(se.id)}
             onSetCompleted={() => startRest(se.exercise_id)}
             target={targetsByExercise[se.exercise_id]}
-            rank={exerciseRanks[se.exercise_id]}
+            rank={ranks[se.exercise_id]}
             brand={brands[se.exercise.uuid]}
             setError={setError}
           />
+          </Fold>
         ))}
       </div>
 
@@ -501,6 +551,17 @@ function ActiveSession({ session, setSession, refresh, onFinish, error, setError
 // Exercise card with set rows
 // ---------------------------------------------------------------------------
 
+function MoveButton({ up, onClick }) {
+  const { t } = useT()
+  return (
+    <button className="secondary ex-move" onClick={onClick} disabled={!onClick} aria-label={t(up ? 'routines.moveUp' : 'routines.moveDown')}>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={up ? 'M8 13V3M3.5 7.5 8 3l4.5 4.5' : 'M8 3v10M3.5 8.5 8 13l4.5-4.5'} />
+      </svg>
+    </button>
+  )
+}
+
 /** Rep range for the target badge: taken from the planned sets when the
  *  routine has a per-set plan, otherwise the stored rep_low–rep_high. */
 function plannedRepRange(target) {
@@ -513,9 +574,10 @@ function plannedRepRange(target) {
   return `${target.rep_low}–${target.rep_high}`
 }
 
-function ExerciseCard({ sessionId, se, onChanged, onRemove, onSetCompleted, target, rank, brand, setError }) {
+function ExerciseCard({ sessionId, se, onChanged, onRemove, onMoveUp, onMoveDown, onSetCompleted, target, rank, brand, setError }) {
   const { t, term } = useT()
   const [prevSets, setPrevSets] = useState([])
+  const rises = useRises(rank)
 
   // Fetch what was lifted last time, to pre-fill placeholders
   useEffect(() => {
@@ -524,44 +586,25 @@ function ExerciseCard({ sessionId, se, onChanged, onRemove, onSetCompleted, targ
       .catch(() => {})
   }, [sessionId, se.exercise_id])
 
-  // Look up the previous set by set_number for a placeholder hint
-  function prevFor(setNumber) {
-    return prevSets.find(p => p.set_number === setNumber)
-  }
-
-  async function addSet() {
-    try {
-      const nextNum = se.sets.length + 1
-      await apiFetch(`/api/sessions/${sessionId}/exercises/${se.id}/sets`, {
-        method: 'POST',
-        body: JSON.stringify({ set_number: nextNum, weight_kg: 0, reps: 0 }),
-      })
-      onChanged()
-    } catch (err) {
-      setError(err.message)
-    }
-  }
-
-  async function deleteSet(setId) {
-    try {
-      await apiFetch(`/api/sessions/${sessionId}/exercises/${se.id}/sets/${setId}`, { method: 'DELETE' })
-      onChanged()
-    } catch (err) {
-      setError(err.message)
-    }
-  }
-
   return (
     <div className="card" style={{ margin: 0, ...rankAccent(rank) }}>
       <div className="row" style={{ gap: '0.5rem' }}>
         <ExerciseThumb exercise={se.exercise} />
         <h3 style={{ flex: 1, minWidth: 0, margin: 0 }}>{se.exercise.name}</h3>
-        <RankBadge rank={rank} />
-        <button className="secondary" style={{ minWidth: 40, padding: '0.3rem 0.5rem' }} onClick={onRemove}>✕</button>
+        <button className="secondary" style={{ minWidth: 44, padding: '0.3rem 0.5rem' }} onClick={onRemove} aria-label={t('routines.removeExercise', { name: se.exercise.name })}>✕</button>
       </div>
-      <div className="muted" style={{ fontSize: '0.75rem', marginBottom: '0.5rem' }}>
+      <div className="row" style={{ marginBottom: '0.5rem' }}>
+      <div className="muted" style={{ fontSize: '0.75rem', flex: 1 }}>
         {term('muscles', se.exercise.primary_muscle)}{se.exercise.equipment ? ` · ${term('equipment', se.exercise.equipment)}` : ''}
         {brand ? ` · ${brand}` : ''}
+        <LpLine rank={rank} rises={rises} />
+      </div>
+      {(onMoveUp || onMoveDown) && (
+        <>
+          <MoveButton up onClick={onMoveUp} />
+          <MoveButton onClick={onMoveDown} />
+        </>
+      )}
       </div>
       {target && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.5rem' }}>
@@ -570,181 +613,11 @@ function ExerciseCard({ sessionId, se, onChanged, onRemove, onSetCompleted, targ
         </div>
       )}
 
-      {/* Column headers */}
-      <div className="row" style={{ fontSize: '0.7rem', color: 'var(--color-muted)', padding: '0 0.25rem', gap: '0.4rem' }}>
-        <span style={{ width: 28, textAlign: 'center' }}>{t('workout.cols.set')}</span>
-        <span style={{ flex: 1 }}>{t('workout.cols.kg')}</span>
-        <span style={{ flex: 1 }}>{t('workout.cols.reps')}</span>
-        <span style={{ width: 48, textAlign: 'center' }}>RIR</span>
-        <span style={{ width: 44, textAlign: 'center' }}>✓</span>
-        <span style={{ width: 30 }} />
-      </div>
-
-      <div className="col" style={{ gap: '0.4rem', marginTop: '0.25rem' }}>
-        {se.sets.map(set => (
-          <SetRow
-            key={set.id}
-            sessionId={sessionId}
-            seId={se.id}
-            set={set}
-            prev={prevFor(set.set_number)}
-            planned={target?.planned?.[set.set_number - 1]}
-            onChanged={onChanged}
-            onCompleted={onSetCompleted}
-            onDelete={() => deleteSet(set.id)}
-            setError={setError}
-          />
-        ))}
-      </div>
-
-      <button className="secondary" onClick={addSet} style={{ width: '100%', marginTop: '0.5rem', padding: '0.4rem' }}>
-        {t('workout.addSet')}
-      </button>
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Single set row — weight, reps, RIR, warmup, complete checkbox
-// ---------------------------------------------------------------------------
-
-export function SetRow({ sessionId, seId, set, prev, planned, onChanged, onCompleted, onDelete, setError }) {
-  const { t, fmtNumber } = useT()
-  const kgHint = v => fmtNumber(v, { useGrouping: false })
-  // Local input state. Initialise from the set; if untouched (0) leave blank
-  // so the previous-session value shows as a placeholder.
-  const [weight, setWeight] = useState(set.weight_kg || '')
-  const [reps, setReps] = useState(set.reps || '')
-  const [rir, setRir] = useState(set.rir ?? '')
-  const [completed, setCompleted] = useState(set.is_completed)
-  const [isWarmup, setIsWarmup] = useState(set.is_warmup)
-
-  const base = `/api/sessions/${sessionId}/exercises/${seId}/sets/${set.id}`
-
-  // Persist a partial update to the DB
-  async function patch(payload) {
-    try {
-      await apiFetch(base, { method: 'PATCH', body: JSON.stringify(payload) })
-    } catch (err) {
-      setError(err.message)
-    }
-  }
-
-  // Save weight/reps/rir on blur (avoids a request per keystroke)
-  function saveField() {
-    patch({
-      weight_kg: parseDecimal(weight) ?? 0,
-      reps: reps === '' ? 0 : Number(reps),
-      rir: rir === '' ? null : Number(rir),
-    })
-  }
-
-  async function toggleComplete() {
-    const next = !completed
-    if (next) tick()   // must run inside the tap, before any await (iOS)
-    setCompleted(next)
-    // A blank field commits whatever the placeholder showed: the routine's
-    // plan if there is one, else last session's value. Nothing is logged until
-    // the lifter types or ticks — see the placeholders above.
-    const fallbackW = planned?.weight_kg ?? prev?.weight_kg ?? 0
-    const fallbackR = planned?.reps ?? prev?.reps ?? 0
-    const w = parseDecimal(weight) ?? fallbackW
-    const r = reps === '' ? fallbackR : Number(reps)
-    if (weight === '' && fallbackW) setWeight(fallbackW)
-    if (reps === '' && fallbackR) setReps(fallbackR)
-    await patch({
-      weight_kg: w,
-      reps: r,
-      rir: rir === '' ? (planned?.rir ?? null) : Number(rir),
-      is_completed: next,
-      is_warmup: isWarmup,
-    })
-    if (next) onCompleted()   // start rest timer
-    onChanged()
-  }
-
-  async function toggleWarmup() {
-    const next = !isWarmup
-    setIsWarmup(next)
-    await patch({ is_warmup: next })
-  }
-
-  const rowBg = completed
-    ? 'var(--tint-success)'
-    : 'transparent'
-
-  return (
-    <div
-      className="row"
-      style={{ gap: '0.4rem', background: rowBg, borderRadius: 10, padding: '0.2rem 0.25rem', transition: 'background 0.2s var(--ease)' }}
-    >
-      {/* Set number — tap to toggle warmup. 44px controls: gym thumbs. */}
-      <button
-        onClick={toggleWarmup}
-        title={t('workout.set.warmupHint')}
-        className="secondary"
-        style={{
-          width: 28, minWidth: 28, height: 44, minHeight: 44, padding: 0,
-          fontSize: '0.8rem',
-          color: isWarmup ? 'var(--color-warning)' : 'var(--color-text)',
-          background: 'transparent', border: 'none',
-        }}
-      >
-        {isWarmup ? t('workout.set.warmupShort') : set.set_number}
-      </button>
-
-      <input
-        style={{ flex: 1, minHeight: 44, textAlign: 'center' }}
-        type="text" inputMode="decimal" aria-label={t('workout.set.weightAria')}
-        placeholder={planned?.weight_kg != null ? kgHint(planned.weight_kg)
-                     : prev ? kgHint(prev.weight_kg) : '0'}
-        value={weight}
-        onChange={e => setWeight(e.target.value)}
-        onBlur={saveField}
+      <SetList
+        sessionId={sessionId} se={se} setError={setError}
+        prevSets={prevSets} planned={target?.planned}
+        onChanged={onChanged} onCompleted={onSetCompleted}
       />
-      <input
-        style={{ flex: 1, minHeight: 44, textAlign: 'center' }}
-        type="number" inputMode="numeric" aria-label={t('workout.set.repsAria')}
-        placeholder={planned?.reps != null ? String(planned.reps)
-                     : prev ? String(prev.reps) : '0'}
-        value={reps}
-        onChange={e => setReps(e.target.value)}
-        onBlur={saveField}
-      />
-      <input
-        style={{ width: 48, minHeight: 44, textAlign: 'center', padding: '0.3rem' }}
-        type="number" inputMode="numeric" aria-label="RIR"
-        placeholder={planned?.rir != null ? String(planned.rir) : '–'}
-        value={rir}
-        onChange={e => setRir(e.target.value)}
-        onBlur={saveField}
-      />
-      <button
-        onClick={toggleComplete}
-        aria-label={completed ? t('workout.set.markIncomplete') : t('workout.set.markComplete')}
-        style={{
-          width: 44, minWidth: 44, height: 44, minHeight: 44, padding: 0,
-          background: completed ? 'var(--color-success)' : 'var(--color-surface2)',
-          color: completed ? 'var(--color-on-primary)' : 'var(--color-text)',
-          fontSize: '1.05rem', boxShadow: 'none',
-          transition: 'background 0.18s var(--ease), color 0.18s var(--ease)',
-        }}
-      >
-        ✓
-      </button>
-      {/* Delete this set — muted and slim to avoid mis-taps next to ✓ */}
-      <button
-        onClick={onDelete}
-        title={t('workout.set.delete')}
-        aria-label={t('workout.set.delete')}
-        style={{
-          width: 30, minWidth: 30, height: 44, minHeight: 44, padding: 0,
-          background: 'transparent', border: 'none', boxShadow: 'none',
-          color: 'var(--color-muted)', fontSize: '0.95rem',
-        }}
-      >
-        ✕
-      </button>
     </div>
   )
 }
@@ -781,6 +654,8 @@ function WorkoutSummary({ summary, onDone }) {
         </div>
       </div>
 
+      <SessionRankSummary sessionId={summary.session_id} />
+
       {summary.prs_hit.length > 0 ? (
         <div className="card">
           <h2>{t('workout.summary.newPrs', { em: <em>({summary.prs_hit.length})</em> })}</h2>
@@ -792,9 +667,9 @@ function WorkoutSummary({ summary, onDone }) {
                   <div className="muted" style={{ fontSize: '0.8rem' }}>{term('prsLong', pr.kind)}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <span className="text-success" style={{ fontWeight: 700 }}>{pr.value}</span>
+                  <span className="text-success" style={{ fontWeight: 700 }}>{fmtNumber(pr.value)}</span>
                   {pr.previous_best != null && (
-                    <div className="muted" style={{ fontSize: '0.75rem' }}>{t('workout.summary.prev', { value: pr.previous_best })}</div>
+                    <div className="muted" style={{ fontSize: '0.75rem' }}>{t('workout.summary.prev', { value: fmtNumber(pr.previous_best) })}</div>
                   )}
                 </div>
               </div>

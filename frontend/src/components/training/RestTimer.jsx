@@ -23,6 +23,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { t } from '../../i18n'
 import { tick } from '../../lib/haptics'
+import { exitTime } from '../../lib/motion'
 import { remainingFrom, isPaused, pause, resume } from './restTimerLogic'
 
 // Android only (iOS Safari has no Vibration API; there the rest-over push
@@ -53,6 +54,7 @@ export default function RestTimer({ timer, onChange, onDone, onClose }) {
   const [now, setNow] = useState(() => Date.now())
   const remaining = remainingFrom(timer, now)
   const paused = isPaused(timer)
+  const [leaving, setLeaving] = useState(false)
   // A timer restored already-finished shouldn't buzz again.
   const firedRef = useRef(remaining <= 0)
 
@@ -87,40 +89,24 @@ export default function RestTimer({ timer, onChange, onDone, onClose }) {
     setNow(at)
   }
 
-  function close() {
+  async function close() {
+    if (leaving) return
     tick()
+    setLeaving(true)
+    await exitTime(180)   // .rest-bar.leaving
     onClose?.()
   }
 
   const isDone = remaining <= 0
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: 'calc(86px + env(safe-area-inset-bottom))',
-        left: 14,
-        right: 14,
-        maxWidth: 560,
-        margin: '0 auto',
-        background: isDone ? 'var(--color-success)' : 'var(--color-primary)',
-        color: 'var(--color-on-primary)',
-        opacity: paused && !isDone ? 0.9 : 1,
-        padding: '0.5rem 0.6rem 0.5rem 1.1rem',
-        borderRadius: 'var(--radius-pill)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.5rem',
-        zIndex: 150,
-        boxShadow: 'var(--shadow-lg)',
-        animation: 'rise-in 0.22s var(--ease)',
-      }}
-    >
-      <span style={{ fontSize: '1.5rem', fontWeight: 500, fontVariantNumeric: 'tabular-nums', minWidth: 66 }}>
-        {isDone ? 'Done' : fmt(remaining)}
-      </span>
-      <span style={{ fontSize: '0.72rem', letterSpacing: '0.1em', textTransform: 'uppercase', opacity: 0.65 }}>
-        {paused && !isDone ? 'paused' : 'rest'}
+    <div className={`rest-bar${isDone ? ' done' : paused ? ' paused' : ''}${leaving ? ' leaving' : ''}`}>
+      {!isDone && (
+        <span className="rest-level" aria-hidden="true" style={{ transform: `scaleX(${timer.total ? Math.min(1, remaining / timer.total) : 0})` }} />
+      )}
+      <span className="rest-time">{isDone ? t('common.done') : fmt(remaining)}</span>
+      <span style={{ fontSize: '0.8125rem', opacity: 0.75 }}>
+        {t(paused && !isDone ? 'restTimer.paused' : 'restTimer.rest')}
       </span>
       <span className="spacer" />
       {!isDone && (
@@ -129,14 +115,15 @@ export default function RestTimer({ timer, onChange, onDone, onClose }) {
           style={ctrlBtn}
           onClick={togglePause}
         >
-          {paused ? '▶ Resume' : '⏸ Pause'}
+          <span className={paused ? 'pp-icon play' : 'pp-icon'} aria-hidden="true"><i /><i /></span>
+          {t(paused ? 'restTimer.resumeShort' : 'restTimer.pauseShort')}
         </button>
       )}
       <button
         style={{ ...ctrlBtn, minWidth: 76, background: 'color-mix(in srgb, var(--color-on-primary) 22%, transparent)' }}
         onClick={close}
       >
-        {isDone ? 'Dismiss' : 'Skip'}
+        {t(isDone ? 'restTimer.dismiss' : 'restTimer.skip')}
       </button>
     </div>
   )
