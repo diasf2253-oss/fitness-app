@@ -14,13 +14,103 @@
     <meta name="apple-mobile-web-app-title" content="Tracker" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- media=print until loaded: a slow font server must not keep the screen blank -->
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap"
       rel="stylesheet"
       crossorigin
+      media="print"
+      onload="this.media='all'"
     />
+    <!-- The opening screen (src/components/loading/splash.js says when it leaves).
+         Here, so it shows before any of the app's code has arrived. Only whole
+         elements move, by transform and opacity: the phone keeps those going
+         while it is busy starting the app. The rings are AreaMark.jsx's. -->
+    <style>
+      .splash { --m: 116px; position: fixed; inset: 0; z-index: 500; background: #0b1738; color: #f5f0e9; font: 400 15px/1.5 Inter, system-ui, -apple-system, sans-serif; }
+      .splash-zoom { position: absolute; left: 50%; top: 50%; width: var(--m); height: var(--m); margin: calc(var(--m) / -2) 0 0 calc(var(--m) / -2); }
+      .splash-mark { position: relative; width: 100%; height: 100%; transform-origin: 50% 53%; animation: splash-turn 3.9s linear 0.95s infinite; }
+      .splash-mark > svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: splash-fade 0.14s linear 0.74s backwards; }
+      .splash-ring { position: absolute; width: 55%; height: 55%; }
+      .splash-ring:nth-child(1) { left: 22.5%; top: 5.5%; --c: #c9cacb; --i: 0; }
+      .splash-ring:nth-child(2) { left: 5.5%; top: 35.5%; --c: #5f80c9; --i: 1; }
+      .splash-ring:nth-child(3) { left: 39.5%; top: 35.5%; --c: #6fb18f; --i: 2; }
+      .splash-ring *, .splash-ring { box-sizing: border-box; }
+      /* A ring is two half circles turning out from behind a straight edge */
+      .splash-half { position: absolute; top: 0; width: 50%; height: 100%; overflow: hidden; }
+      .splash-half.r { left: 50%; }
+      .splash-half.l { left: 0; }
+      .splash-half > i { position: absolute; top: 0; width: 200%; height: 100%; border-radius: 50%; border: calc(var(--m) * 0.09) solid; border-color: var(--c) var(--c) transparent transparent; }
+      .splash-half.r > i { left: -100%; transform: rotate(45deg); animation: splash-r 0.2s cubic-bezier(0.5, 0, 0.9, 0.7) calc(var(--i) * 0.15s) backwards; }
+      .splash-half.l > i { left: 0; transform: rotate(225deg); animation: splash-l 0.24s cubic-bezier(0.1, 0.4, 0.3, 1) calc(var(--i) * 0.15s + 0.2s) backwards; }
+      /* ...and a whole one that closes the seam between them */
+      .splash-ring > b { position: absolute; inset: 0; border-radius: 50%; border: calc(var(--m) * 0.09) solid var(--c); animation: splash-fade 0.05s linear calc(var(--i) * 0.15s + 0.39s) backwards; }
+      @keyframes splash-r { from { transform: rotate(-135deg); opacity: 0; } 4% { opacity: 1; } }
+      @keyframes splash-l { from { transform: rotate(45deg); opacity: 0; } 4% { opacity: 1; } }
+      @keyframes splash-fade { from { opacity: 0; } }
+      /* A third of a turn at a time */
+      @keyframes splash-turn {
+        0% { transform: rotate(0); animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1); }
+        28% { transform: rotate(120deg); }
+        33.3% { transform: rotate(120deg); animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1); }
+        61.3% { transform: rotate(240deg); }
+        66.6% { transform: rotate(240deg); animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1); }
+        94.6%, 100% { transform: rotate(360deg); }
+      }
+      .splash-below { position: absolute; left: 50%; top: calc(50% + var(--m) * 0.5 + 26px); width: min(290px, 84%); transform: translateX(-50%); }
+      .splash-note { margin: 0; text-align: center; opacity: 0.75; animation: splash-fade 0.4s ease 6s backwards; }
+      .splash-steps { list-style: none; margin: 0 auto; padding: 0; width: max-content; max-width: 100%; display: grid; gap: 11px; }
+      .splash-steps:not(:empty) { margin-bottom: 20px; animation: splash-fade 0.3s ease; }
+      .splash-steps li { display: flex; align-items: center; gap: 10px; opacity: 0.55; transition: opacity 0.25s; }
+      .splash-steps .now, .splash-steps .done { opacity: 1; }
+      .splash-dot { position: relative; box-sizing: border-box; width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%; border: 2px solid rgba(245, 240, 233, 0.26); }
+      .splash-dot svg { display: none; }
+      .now > .splash-dot { border-top-color: #e0c58f; animation: splash-spin 0.8s linear infinite; }
+      .done > .splash-dot { border-color: transparent; background: #6fb18f; color: #0b1738; }
+      .done > .splash-dot svg { display: block; position: absolute; inset: -1px; width: 16px; height: 16px; }
+      @keyframes splash-spin { to { transform: rotate(1turn); } }
+      /* Leaving: through the rings into the page */
+      .splash.is-leaving { pointer-events: none; animation: splash-leave 0.36s ease-out forwards; }
+      .is-leaving .splash-zoom { animation: splash-zoom 0.36s cubic-bezier(0.4, 0, 0.7, 0.4) forwards; }
+      .is-leaving .splash-below { display: none; }
+      @keyframes splash-leave { 25% { opacity: 1; } to { opacity: 0; } }
+      @keyframes splash-zoom { to { transform: scale(2.1); } }
+      @media (prefers-reduced-motion: reduce) {
+        .splash, .splash *:not(.splash-note) { animation: none !important; }
+        .splash.is-leaving { opacity: 0; }
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" class="splash" role="status">
+      <div class="splash-zoom" aria-hidden="true">
+        <div class="splash-mark">
+          <div>
+            <div class="splash-ring"><span class="splash-half r"><i></i></span><span class="splash-half l"><i></i></span><b></b></div>
+            <div class="splash-ring"><span class="splash-half r"><i></i></span><span class="splash-half l"><i></i></span><b></b></div>
+            <div class="splash-ring"><span class="splash-half r"><i></i></span><span class="splash-half l"><i></i></span><b></b></div>
+          </div>
+          <svg viewBox="0 0 100 100" fill="none" stroke-width="9">
+            <circle cx="50" cy="33" r="23" stroke="#c9cacb" />
+            <circle cx="33" cy="63" r="23" stroke="#5f80c9" />
+            <circle cx="67" cy="63" r="23" stroke="#6fb18f" />
+            <path stroke="#c9cacb" d="M33.2 48.7A23 23 0 0 1 27.1 31.0M72.9 31.0A23 23 0 0 1 66.8 48.7" />
+            <path stroke="#5f80c9" d="M54.8 70.2A23 23 0 0 1 42.2 84.1" />
+          </svg>
+        </div>
+      </div>
+      <div class="splash-below">
+        <ul class="splash-steps"></ul>
+        <p class="splash-note">Still loading. Your connection may be slow.</p>
+      </div>
+    </div>
+    <script>
+      // The note in this device's language (splash.slow in src/i18n; a test keeps them equal)
+      try {
+        var slow = { 'pt-BR': 'Ainda carregando. Sua conexão pode estar lenta.', de: 'Lädt noch. Deine Verbindung ist vielleicht langsam.' }[localStorage.getItem('language')]
+        if (slow) document.querySelector('.splash-note').textContent = slow
+      } catch (e) { /* storage blocked: English */ }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

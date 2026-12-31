@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import { Loading, ErrorBox, EmptyState } from '../components/ui/States'
+import Skeleton from '../components/loading/Skeleton'
 import { confirmAction } from '../components/ui/ConfirmSheet'
 import SetList from '../components/training/SetList'
 import SetsPerMuscle from '../components/training/SetsPerMuscle'
@@ -137,7 +138,7 @@ function Workouts() {
   return (
     <>
       <ErrorBox error={error} />
-      {loading && <Loading />}
+      {loading && <Skeleton kind="list" />}
 
       {!loading && sessions.length === 0 && (
         <EmptyState>{t('history.empty')}</EmptyState>

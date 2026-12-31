@@ -5,7 +5,8 @@
  */
 import React, { useEffect, useState } from 'react'
 import { apiFetch } from '../../lib/api'
-import { Loading, ErrorBox } from '../../components/ui/States'
+import { ErrorBox } from '../../components/ui/States'
+import Skeleton from '../../components/loading/Skeleton'
 import PageHero from '../../components/ui/PageHero'
 import WidgetLabel from '../../components/ui/WidgetLabel'
 import WeightCard from '../../components/health/WeightCard'
@@ -102,7 +103,7 @@ export default function DietGoal() {
       />
 
       <ErrorBox error={error} />
-      {loading && <Loading />}
+      {loading && <Skeleton kind="cards" />}
 
       {data && (
         <>

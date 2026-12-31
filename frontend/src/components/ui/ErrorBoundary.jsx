@@ -5,6 +5,7 @@
  */
 import React from 'react'
 import { t } from '../../i18n'
+import { settleSplash } from '../loading/splash'
 
 export default class ErrorBoundary extends React.Component {
   state = { failed: false }
@@ -15,6 +16,7 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error('[screen crashed]', error, info?.componentStack)
+    settleSplash()   // never leave the opening screen over the message
   }
 
   render() {

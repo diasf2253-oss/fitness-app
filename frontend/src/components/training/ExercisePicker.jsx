@@ -8,9 +8,11 @@
  *   onClose()           — close without selecting
  */
 import React, { useEffect, useState } from 'react'
+import SaveButton from '../loading/SaveButton'
 import { apiFetch } from '../../lib/api'
 import Modal from '../ui/Modal'
-import { Loading, ErrorBox } from '../ui/States'
+import { ErrorBox } from '../ui/States'
+import Skeleton from '../loading/Skeleton'
 import { ExerciseThumb } from './ExerciseMedia'
 import ExerciseFilters, { ShowMore, useExerciseFilter } from './ExerciseFilters'
 import { useT } from '../../i18n/I18nProvider'
@@ -61,7 +63,7 @@ export default function ExercisePicker({ onSelect, onClose }) {
         {search.trim() ? t('picker.newNamed', { name: search.trim() }) : t('picker.new')}
       </button>
 
-      {loading && <Loading />}
+      {loading && <Skeleton kind="list" />}
       <ErrorBox error={error} />
 
       {!loading && filter.matches.length === 0 && (
@@ -147,7 +149,7 @@ function CreateExerciseForm({ initialName, onCancel, onCreated }) {
           </select>
         </div>
       </div>
-      <button type="submit" disabled={saving}>{saving ? t('common.saving') : t('picker.createAdd')}</button>
+      <SaveButton type="submit" busy={saving}>{t('picker.createAdd')}</SaveButton>
       <button type="button" className="secondary" onClick={onCancel}>{t('common.cancel')}</button>
     </form>
   )

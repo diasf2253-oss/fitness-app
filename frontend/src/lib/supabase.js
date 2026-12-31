@@ -69,6 +69,16 @@ export const supabase = supabaseConfigured
     }
   : null
 
+/** Who is signed in according to this device alone (no network, may have
+ *  lapsed), or a value that matches nobody. */
+export function savedSessionUser() {
+  try {
+    return JSON.parse(localStorage.getItem(sessionKey(SUPABASE_URL)))?.user?.id || 'nobody'
+  } catch {
+    return 'nobody'
+  }
+}
+
 /** The current access token, or null when nobody is signed in. Renews an
  *  expired one first when it can; never throws. */
 export async function getAccessToken() {

@@ -5,10 +5,12 @@
  * - Delete custom exercises (built-ins are protected by the API)
  */
 import React, { useEffect, useState } from 'react'
+import SaveButton from '../components/loading/SaveButton'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
 import Modal from '../components/ui/Modal'
-import { Loading, ErrorBox } from '../components/ui/States'
+import { ErrorBox } from '../components/ui/States'
+import Skeleton from '../components/loading/Skeleton'
 import { RankBadge, rankAccent, useExerciseRanks } from '../components/training/RankBadge'
 import { confirmAction } from '../components/ui/ConfirmSheet'
 import { ExerciseThumb, ExerciseCredits } from '../components/training/ExerciseMedia'
@@ -93,7 +95,7 @@ export default function Exercises() {
       </div>
 
       <ErrorBox error={error} />
-      {loading && <Loading />}
+      {loading && <Skeleton kind="list" />}
 
       {!loading && (
         <div className="col" style={{ gap: '0.5rem' }}>
@@ -206,7 +208,7 @@ function CreateExerciseModal({ onClose, onCreated }) {
           <label>{t('exercises.notes')}</label>
           <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} />
         </div>
-        <button type="submit" disabled={saving}>{saving ? t('common.saving') : t('exercises.create')}</button>
+        <SaveButton type="submit" busy={saving}>{t('exercises.create')}</SaveButton>
       </form>
     </Modal>
   )

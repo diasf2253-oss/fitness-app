@@ -23,7 +23,8 @@ import RestAlertsPrompt from '../components/training/RestAlertsPrompt'
 import { rankAccent, rankText } from '../components/training/RankBadge'
 import { LpLine, SessionRankSummary, useRises, useSessionRanks } from '../components/training/SessionRanks'
 import { exitTime, useGlide } from '../lib/motion'
-import { Loading, ErrorBox } from '../components/ui/States'
+import { ErrorBox } from '../components/ui/States'
+import Skeleton, { PageSkeleton } from '../components/loading/Skeleton'
 import { playWorkoutComplete, playRestOver } from '../lib/audio'
 import WidgetLabel from '../components/ui/WidgetLabel'
 import RankEmblem, { overallRank } from '../components/training/RankEmblem'
@@ -112,7 +113,7 @@ export default function Workout() {
 
   useWorkoutBackdrop(Boolean(session) && !summary)
 
-  if (loading) return <div className="page"><Loading /></div>
+  if (loading) return <PageSkeleton path="/workout" />
 
   if (summary) {
     return <WorkoutSummary summary={summary} onDone={() => { setSummary(null); setSession(null) }} />
@@ -202,7 +203,7 @@ function StartScreen({ onStarted, setError, error }) {
       </button>
 
       <h3 className="on-scene">{t('workout.start.fromRoutine')}</h3>
-      {loading && <Loading />}
+      {loading && <Skeleton kind="list" />}
       {routines.length > 0 && (
         <div className="list-group" style={{ marginTop: '0.5rem' }}>
           {routines.map(r => (

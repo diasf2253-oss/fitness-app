@@ -8,7 +8,8 @@ import { Link } from 'react-router-dom'
 import DayNav from '../../components/diet/DayNav'
 import Diary from '../../components/diet/Diary'
 import MealTracker from '../../components/diet/MealTracker'
-import { ErrorBox, Loading } from '../../components/ui/States'
+import { ErrorBox } from '../../components/ui/States'
+import Skeleton from '../../components/loading/Skeleton'
 import WidgetLabel from '../../components/ui/WidgetLabel'
 import { useT } from '../../i18n/I18nProvider'
 import { apiFetch } from '../../lib/api'
@@ -89,7 +90,7 @@ export default function DietToday() {
       <h1>{t('areas.tabs.today')}</h1>
       <DayNav day={day} onChange={setDay} />
       <ErrorBox error={error || diaryError} />
-      {loading && <Loading />}
+      {loading && <Skeleton kind="diet" />}
 
       {left !== null && (
         <div className="card">

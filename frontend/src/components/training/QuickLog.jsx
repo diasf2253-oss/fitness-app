@@ -13,6 +13,7 @@
  * HEALTH_DATA_CHANGED so the open page and the weigh-in nudge refresh.
  */
 import React, { useEffect, useRef, useState } from 'react'
+import SaveButton from '../loading/SaveButton'
 import { Link } from 'react-router-dom'
 import { useAreas } from '../../areas/AreasContext'
 import { apiFetch } from '../../lib/api'
@@ -217,9 +218,7 @@ export function QuickLogForm({ initialMetric = 'weight', onDone }) {
 
       {error && <p className="set-error" role="alert" style={{ padding: 0 }}>{error}</p>}
 
-      <button type="submit" disabled={busy || saved} style={{ width: '100%' }}>
-        {saved ? t('common.saved') : busy ? t('common.saving') : t(`quickLog.save.${metric}`)}
-      </button>
+      <SaveButton type="submit" busy={busy} done={saved} style={{ width: '100%' }}>{t(`quickLog.save.${metric}`)}</SaveButton>
       {areas.includes('health') && (
         <Link to={`/calendar?date=${date}`} className="muted ql-more" onClick={() => onDone?.()}>
           {t('quickLog.more')}

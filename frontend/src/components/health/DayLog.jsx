@@ -4,6 +4,7 @@
  * quick-log sheet is the fast lane; this is the full form.
  */
 import React, { useEffect, useState } from 'react'
+import SaveButton from '../loading/SaveButton'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../../lib/api'
 import { ErrorBox } from '../ui/States'
@@ -41,9 +42,7 @@ function LogCard({ title, onSave, children }) {
     <div className="card">
       <div className="row">
         <h3 style={{ flex: 1, margin: 0 }}>{title}</h3>
-        <button onClick={handleSave} disabled={saving} style={{ minWidth: 92, padding: '0.45rem 1rem' }}>
-          {saved ? t('log.saved') : saving ? t('common.saving') : t('common.save')}
-        </button>
+        <SaveButton onClick={handleSave} busy={saving} done={saved} style={{ minWidth: 92, padding: '0.45rem 1rem' }}>{t('common.save')}</SaveButton>
       </div>
       <ErrorBox error={error} />
       <div className="col" style={{ marginTop: '0.6rem' }}>{children}</div>
